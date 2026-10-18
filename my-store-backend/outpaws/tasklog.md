@@ -78,6 +78,69 @@ a currency label and created `price` rows with `currency_code = '[usd]'`.
 - If a future import introduces bad codes, re-run:
   `npx medusa exec ./src/scripts/fix-invalid-currency-codes.ts`.
 
+## P3.4 — Page background, grain overlay, base typography (storefront)
+**Date:** 2026-10-18
+**Status:** Done & type-checked (`npx tsc --noEmit` → **0 errors**)
+
+### Scope
+Homepage (zine) vs. every other page (dossier) chrome: page paper background,
+ONE site-wide grain overlay, base body font, and link hover color — using the
+SAME variant approach as the header (a `usePathname` path check: bare
+`/{countryCode}` = zine, any extra segment = dossier). No starter page
+components were restyled.
+
+### Changes
+- **Modified:** `apps/storefront/src/app/layout.tsx`
+  - Fixed the 5 pre-existing `font.variable` TS errors: in Next 15.5 the
+    `next/font/google` types only return `NextFontWithVariable` (which has
+    `.variable`) when a `variable` option is passed
+    (`T extends undefined ? NextFont : NextFontWithVariable`). Each of the
+    five font calls now passes its explicit name — `--font-bodoni`,
+    `--font-bodoni-italic`, `--font-space-mono`, `--font-plex-mono`,
+    `--font-black-ops` — the exact same CSS variable names as before, so
+    runtime output is unchanged.
+  - Added `<head>` with a tiny inline script that sets
+    `html[data-zine]` from the URL before first paint (no wrong-paper/font
+    flash on the homepage).
+  - Mounted the new `<PageChrome />` client component in `<body>`.
+- **Created:** `apps/storefront/src/modules/layout/components/page-chrome/index.tsx`
+  - Client component, `"use client"`, same segment check as
+    `components/header/index.tsx`.
+  - Renders the ONE fixed, full-viewport grain overlay:
+    `grain-zine` (.16) on the homepage / `grain-dossier` (.09) elsewhere,
+    `pointer-events-none`, `aria-hidden`, at `z-40` — above page content
+    (z-0…z-20), below the sticky header, mobile CTA bar, cart dropdown and
+    modals (all z-50), so it never blocks clicks or covers interactive
+    overlays.
+  - `useLayoutEffect` keeps `html[data-zine]` in sync on client-side
+    navigation (initial value comes from the inline script).
+- **Modified:** `apps/storefront/src/styles/globals.css`
+  - New P3.4 block inside `@layer components` (so existing utilities like
+    `font-*`/`text-*`/`hover:text-*` still win):
+    - `html` background: dossier paper by default, zine paper when
+      `html[data-zine="true"]`; ink (`--dossier-ink`) as default text color.
+    - `body` font: IBM Plex Mono by default, Space Mono on the zine page.
+    - `a { color: inherit }` (ink); `a:hover` → dossier navy, zine cobalt on
+      the homepage. No site-wide heading font (per TOKENS.md).
+- **Modified:** `apps/storefront/src/modules/layout/components/footer/zine-footer.tsx`
+  - Background only: removed `bg-zine-paper` from `<footer>` so the footer
+    inherits the page's paper on both variants. Ink rule, text, padding,
+    and hover colors untouched.
+- **Not touched:** `tailwind.config.js` (all utilities — `z-40`,
+  `bg-*-paper`, `font-*` — already existed).
+- **Appended:** this task log entry.
+
+### Verification
+- `npx tsc --noEmit` (in `apps/storefront`) → exit 0, **zero errors**
+  (before: 5 × TS2339 `Property 'variable' does not exist on type 'NextFont'`
+  in `src/app/layout.tsx`).
+- Grain layering audited against the storefront's z-index usage: header
+  `z-50`, cart dropdown `z-50`, mobile CTA bar `z-50`, in-content layers
+  `z-0`…`z-20` → overlay at `z-40` sits above content, below all overlays.
+- Click-through: overlay is `pointer-events: none` (also in the shared
+  `.grain-*` rule), so links, buttons, and forms are unaffected.
+
+---
 ## Resolution confirmed
 - **2026-10-18** — Verified end-to-end: the Medusa admin panel now loads the
   product list, the product page, and the variant editor without any

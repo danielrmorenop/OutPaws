@@ -69,6 +69,44 @@
 }
 
 @layer components {
+  /* P3.4 — Page chrome. Driven by html[data-zine] (see
+     components/page-chrome: the inline script in layout.tsx sets it before
+     first paint, the client component keeps it in sync on navigation).
+     Dossier is the DEFAULT (correct on every non-homepage route); the zine
+     overrides apply on the homepage. Kept in the components layer so
+     component-level utilities (font-*, text-*, hover:text-*, …) still win.
+     Deliberately NO site-wide heading font — headings keep their own tokens. */
+  html {
+    background-color: var(--dossier-paper);
+    color: var(--dossier-ink);
+  }
+
+  html[data-zine="true"] {
+    background-color: var(--zine-paper);
+  }
+
+  /* Body text: IBM Plex Mono everywhere, Space Mono on the homepage. */
+  body {
+    font-family: var(--font-plex-mono), ui-monospace, monospace;
+  }
+
+  html[data-zine="true"] body {
+    font-family: var(--font-space-mono), ui-monospace, monospace;
+  }
+
+  /* Links: ink by default (both inks share #3B2616), hover per variant. */
+  a {
+    color: inherit;
+  }
+
+  a:hover {
+    color: var(--dossier-navy);
+  }
+
+  html[data-zine="true"] a:hover {
+    color: var(--zine-cobalt);
+  }
+
   /* Grain (fractal-noise film) overlay — port of the inline <svg> noise layer from the
      design pages. Apply on a relatively-positioned section:
        <div class="relative"> …content… <div class="grain-zine" aria-hidden="true"></div> </div> */

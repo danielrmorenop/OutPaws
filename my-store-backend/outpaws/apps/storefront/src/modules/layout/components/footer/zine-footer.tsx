@@ -28,7 +28,7 @@ import LocalizedClientLink from "@modules/common/components/localized-client-lin
  */
 export default function ZineFooter() {
   return (
-    <footer className="bg-zine-paper">
+    <footer>
       {/* Full-width 2px ink rule (design line 95). */}
       <div className="h-[2px] w-full bg-zine-ink" />
 
