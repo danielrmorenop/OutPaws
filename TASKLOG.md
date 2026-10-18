@@ -50,4 +50,33 @@ Short entry per task: step, what changed, files touched, anything left unverifie
 - **Root cause (my mistake):** I deleted `apps/storefront/.next` while the storefront dev server (PID 61912, started 2:37 PM) was **still running**. Turbopack's on-disk + in-memory cache got orphaned → that live instance 500s on every request (verified: `GET localhost:8000/us` → 500). The subsequent 4:25 PM restart only restarted the turbo/Medusa stack — the zombie storefront was never killed and still holds its port, so a fresh `next dev` can't bind.
 - **Key facts:** storefront dev script is `next dev --turbopack -p 8000` (port **8000**, not 3000); port 3000 on this machine is Docker Desktop / Open WebUI (unrelated). Backend healthy on 9000. Source code untouched throughout — no code bug involved.
 - **Fix (user-executed):** `taskkill /PID 61912 /T /F` (plus 2:37 PM stragglers 56464/58628/65244 if same session) → delete `apps/storefront/.next` (I run this once the process is dead — safe with nothing holding it) → start `npm run dev` in `apps/storefront`. Verify `http://localhost:8000/us` renders.
+
 - **Lesson (rule for future cache clears):** NEVER delete `.next` with the dev server running. Order must be: stop dev server → delete `.next` → start dev server. Same on Windows (in-use files) and macOS.
+
+## P3.2 — Footer (zine + dossier variants) — 2026-10-18
+
+**What changed**
+- Replaced the starter "Medusa Store" footer completely with one `Footer` component and two variants, built from TOKENS.md tokens only (no hardcoded hex/font names; flex layout, no absolute coordinates).
+  - **Zine (homepage only):** full-width 2px `zine-ink` rule, then one line in `font-space` (Space Mono) 12px / .1em: "© OUTPAWS / SHIPS FROM MIAMI / INSTAGRAM / EMAIL THE ZINE". Aligned to the zine header's left edge (design left:56px → `px-6` / `medium:px-14`). Links: INSTAGRAM → `#` (placeholder, plain anchor so it gets no countryCode prefix), EMAIL THE ZINE → `/zine` (placeholder via `LocalizedClientLink`); both hover to `zine-cobalt`.
+  - **Dossier (every other page):** 1.5px `dossier-ink` rule, `mt-14` (56px) + `pt-[18px]`, one line in `font-plex` (IBM Plex Mono) 11px / .14em, uppercase: "© OUTPAWS BUREAU OF CONTRABAND / SHIPS FROM MIAMI". Aligned to the page's content left edge with the SAME horizontal padding as the dossier header (`px-6` / `medium:px-16` / `large:px-[120px]`). No links (the design shows none).
+- **Variant selection: path check — the SAME approach as the header.** `templates/footer/index.tsx` (still the single server-side mount point the (main) layout renders) now just renders a client `Footer` wrapper that uses `usePathname()` — bare `/{countryCode}` = zine, anything deeper = dossier. Mirrors `components/header/index.tsx`.
+- Removed the page's own bureau footer line from `(main)/zine/page.tsx` so the global footer isn't duplicated on /zine (only that block touched — nothing else in the file changed).
+- `globals.css`: **not needed** — existing tokens covered everything.
+
+**Files touched**
+- `apps/storefront/src/modules/layout/templates/footer/index.tsx` (rewritten — was the starter Medusa footer)
+- `apps/storefront/src/modules/layout/components/footer/index.tsx` (new — client, variant pick)
+- `apps/storefront/src/modules/layout/components/footer/zine-footer.tsx` (new)
+- `apps/storefront/src/modules/layout/components/footer/dossier-footer.tsx` (new)
+- `apps/storefront/src/app/[countryCode]/(main)/zine/page.tsx` (removed the page-local bureau footer line only)
+- `TASKLOG.md` (this entry)
+
+**Flags (need confirmation)**
+- ⚠ **"SHIPS FROM MIAMI"** appears as copy in BOTH variants — the design mock reads "SHIPS FROM [CITY]"; confirm Miami is the final city.
+- ⚠ **Link placeholders:** zine INSTAGRAM → `#` (no real handle yet) and EMAIL THE ZINE → `/zine` (placeholder target). Confirm the real Instagram URL and the intended "email the zine" destination. No legal links added yet (decide later); both variants are flex rows so more items/links can be appended.
+
+**Checkout layout finding (reported, NOT changed)**
+- `app/[countryCode]/(checkout)/layout.tsx` does **not** render the `Footer` (it's outside the (main) layout group and only mounts its own minimal dossier header) — so checkout currently has **no footer at all**. If checkout should show the dossier footer, it needs `<Footer />` added there; left untouched per scope.
+
+**Unverified**
+- Not run in a browser this session (no servers per task rules). Consistent with the existing client header; TypeScript of the touched files expected clean (only the pre-existing `font.variable` typing errors in `src/app/layout.tsx` from Phase 1 remain). Visual check at 1440px (zine full-bleed rule + indented line; dossier rule/line aligned with the header; correct Space Mono vs IBM Plex Mono fonts) is left to the review step.

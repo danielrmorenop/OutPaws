@@ -77,3 +77,16 @@ a currency label and created `price` rows with `currency_code = '[usd]'`.
   `Variant Price EUR`.
 - If a future import introduces bad codes, re-run:
   `npx medusa exec ./src/scripts/fix-invalid-currency-codes.ts`.
+
+## Resolution confirmed
+- **2026-10-18** — Verified end-to-end: the Medusa admin panel now loads the
+  product list, the product page, and the variant editor without any
+  `Invalid currency code : [usd]` error. Prices render correctly and all
+  products (including La Chancla and PAW Cone) can be viewed and edited.
+- Final DB state: `price` contains only valid codes — `usd` (60), `eur` (24);
+  zero malformed rows.
+- Remaining note: the transient upload byproduct
+  `apps/backend/static/private-1792350879935-1792350879910-outpaws-products-import-clean.csv-1.json`
+  still lists `[usd]` in its `variant_prices`. It is not the re-import source
+  (the CSVs are, and they are cleaned), so it is harmless — remove or strip it
+  only if you plan to re-import from that exact JSON payload.

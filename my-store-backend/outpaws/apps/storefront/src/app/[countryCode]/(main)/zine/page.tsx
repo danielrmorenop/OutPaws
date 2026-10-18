@@ -272,11 +272,6 @@ export default function ZinePage() {
         </div>
       </section>
 
-      {/* Bureau footer line (design bottom rule) */}
-      <div className="mx-auto mt-24 border-t-[1.5px] border-zine-ink pt-4 text-center text-[11px] tracking-[0.14em] sm:text-left">
-        © OUTPAWS BUREAU OF CONTRABAND / SHIPS FROM [CITY]
-      </div>
-
       {/* Paper grain (design: full-page feTurbulence overlay, 9% multiply) */}
       <svg className="pointer-events-none absolute inset-0 h-full w-full opacity-[0.09] mix-blend-multiply" aria-hidden="true">
         <filter id="zine-grain">
