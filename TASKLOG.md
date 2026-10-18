@@ -80,3 +80,25 @@ Short entry per task: step, what changed, files touched, anything left unverifie
 
 **Unverified**
 - Not run in a browser this session (no servers per task rules). Consistent with the existing client header; TypeScript of the touched files expected clean (only the pre-existing `font.variable` typing errors in `src/app/layout.tsx` from Phase 1 remain). Visual check at 1440px (zine full-bleed rule + indented line; dossier rule/line aligned with the header; correct Space Mono vs IBM Plex Mono fonts) is left to the review step.
+
+## P3.2 follow-up — One footer (zine) on every page + header slash fix — 2026-10-18
+
+**What changed**
+- **Dossier footer variant removed entirely.** The footer is now the zine footer on EVERY main-layout page (homepage, /store, product pages, /zine, /cart, /account, …). `components/footer/index.tsx` no longer does the path check — it just renders `<ZineFooter />` (the `usePathname` import is gone).
+- **Footer text updated** (per request): "© OUTPAWS / BUREAU OF CONTRABAND / SHIPS FROM MIAMI / INSTAGRAM / EMAIL THE ZINE" — same Space Mono 12px / .1em line, same 2px `zine-ink` rule, same links (INSTAGRAM → `#`, EMAIL THE ZINE → `/zine`), same `zine-cobalt` hover.
+- **Bottom padding:** footer line `pb-8` → `pb-12` (48px) so nothing is cut off on short pages.
+- **Dossier header:** removed the stray leading "/" before THE STASH — the nav is now one combined item list (links + cart) and the "/" separator renders only when `index > 0`. All testids (`nav-account-link`, `nav-cart-link`), aria-current and active-underline behavior preserved; `key` moved to `link.href` (labels now include the cart count).
+- **Checkout layout:** confirmed it renders NO footer (own layout group, minimal header only) — left alone per task.
+
+**Files touched**
+- `apps/storefront/src/modules/layout/components/footer/index.tsx` (rewritten — always renders the zine footer)
+- `apps/storefront/src/modules/layout/components/footer/zine-footer.tsx` (new text line incl. BUREAU OF CONTRABAND, `pb-12`, comment updated to "EVERY page")
+- `apps/storefront/src/modules/layout/components/footer/dossier-footer.tsx` (**deleted** — no remaining references, verified by grep)
+- `apps/storefront/src/modules/layout/templates/footer/index.tsx` (stale variant-pick comment updated)
+- `apps/storefront/src/modules/layout/components/header/dossier-header.tsx` (slash only between items)
+- `TASKLOG.md` (this entry)
+
+**Verification**
+- `tsc --noEmit` in `apps/storefront`: clean except the 5 pre-existing `font.variable` errors in `src/app/layout.tsx` (Phase 1, untouched).
+- Grep for `dossier-footer|DossierFooter` across `src`: zero hits.
+- Not run in a browser this session (no servers per task rules). Left to review: same footer visible on `/`, `/store`, a product page and `/zine` with nothing cut off, and no "/" before THE STASH in the dossier header.

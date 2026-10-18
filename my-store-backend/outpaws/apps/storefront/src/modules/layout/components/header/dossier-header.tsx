@@ -55,40 +55,36 @@ export default function DossierHeader({ cartCount }: { cartCount: number }) {
           aria-label="Main"
           className="flex min-w-0 items-center gap-x-3 font-plex text-xs tracking-[0.16em] uppercase"
         >
-          {links.map((link) => (
-            <span key={link.label} className="flex items-center gap-x-3">
-              <span aria-hidden="true" className="text-dossier-ink-soft">
-                /
+          {/* Slashes appear ONLY between items — never before the first one. */}
+          {[...links, { label: `Cart (${cartCount})`, href: "/cart", activeOn: "/cart" }].map(
+            (link, index) => (
+              <span key={link.href} className="flex items-center gap-x-3">
+                {index > 0 && (
+                  <span aria-hidden="true" className="text-dossier-ink-soft">
+                    /
+                  </span>
+                )}
+                <LocalizedClientLink
+                  href={link.href}
+                  data-testid={
+                    link.label === "Account"
+                      ? "nav-account-link"
+                      : link.href === "/cart"
+                        ? "nav-cart-link"
+                        : undefined
+                  }
+                  aria-current={isActive(link.activeOn) ? "page" : undefined}
+                  className={`${linkClass} ${
+                    isActive(link.activeOn)
+                      ? "font-bold decoration-2"
+                      : "font-normal decoration-1"
+                  }`}
+                >
+                  {link.label}
+                </LocalizedClientLink>
               </span>
-              <LocalizedClientLink
-                href={link.href}
-                data-testid={link.label === "Account" ? "nav-account-link" : undefined}
-                aria-current={isActive(link.activeOn) ? "page" : undefined}
-                className={`${linkClass} ${
-                  isActive(link.activeOn)
-                    ? "font-bold decoration-2"
-                    : "font-normal decoration-1"
-                }`}
-              >
-                {link.label}
-              </LocalizedClientLink>
-            </span>
-          ))}
-          <span className="flex items-center gap-x-3">
-            <span aria-hidden="true" className="text-dossier-ink-soft">
-              /
-            </span>
-            <LocalizedClientLink
-              href="/cart"
-              data-testid="nav-cart-link"
-              aria-current={isActive("/cart") ? "page" : undefined}
-              className={`${linkClass} ${
-                isActive("/cart") ? "font-bold decoration-2" : "font-normal decoration-1"
-              }`}
-            >
-              Cart ({cartCount})
-            </LocalizedClientLink>
-          </span>
+            )
+          )}
         </nav>
       </div>
 
