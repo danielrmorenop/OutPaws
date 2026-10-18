@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>OutPaws Homepage</title>
+<script src="./vendor/react.js"></script>
+<script src="./vendor/react-dom.js"></script>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,wght@0,500;0,700;1,500&amp;family=Space+Mono:wght@400;700&amp;display=swap">
+<style>
+body{margin:0}
+.s{font-family:'Bodoni Moda','Didot',serif}
+.m{font-family:'Space Mono',monospace}
+.a{position:absolute}
+.ph{background:repeating-linear-gradient(0deg,rgba(255,253,246,.06) 0 1px,transparent 1px 3px),linear-gradient(145deg,#7488ab,#3b2616);border:12px solid #FFFDF6;box-shadow:6px 8px 0 rgba(59,38,22,.22);color:#FFFDF6;font:11px/1.4 'Space Mono',monospace;display:flex;align-items:flex-end;padding:10px;box-sizing:border-box}
+.tape{position:absolute;width:110px;height:30px;background:rgba(255,253,246,.62);border:1px solid rgba(59,38,22,.12)}
+.btn{display:inline-block;background:repeating-linear-gradient(90deg,rgba(255,253,246,.07) 0 2px,transparent 2px 5px),#3B2616;color:#EFE6D2;font:700 14px 'Space Mono',monospace;letter-spacing:.08em;text-transform:uppercase;padding:16px 28px;text-decoration:none;transform:rotate(-1deg)}
+.btn:hover{background:#4A6A9E;color:#FFFDF6}
+a{color:#3B2616}a:hover{color:#4A6A9E}
+</style>
+</helmet>
+<div style="position:relative;width:1440px;height:3760px;background:#EFE6D2;color:#3B2616;overflow:hidden">
+
+<div class="a s" style="left:56px;top:30px;font-size:38px;font-weight:700;transform:rotate(-2deg)">OutPaws<span style="font-size:14px;vertical-align:top">®</span></div>
+<a class="a m" href="#shop" style="left:560px;top:46px;font-size:13px;letter-spacing:.14em;text-transform:uppercase">Shop</a>
+<a class="a m" href="#stash" style="left:660px;top:30px;font-size:13px;letter-spacing:.14em;text-transform:uppercase">The Stash</a>
+<a class="a m" href="#zine" style="left:800px;top:54px;font-size:13px;letter-spacing:.14em;text-transform:uppercase">Zine</a>
+<a class="a m" href="#stockists" style="left:890px;top:36px;font-size:13px;letter-spacing:.14em;text-transform:uppercase">Stockists</a>
+<a class="a m" href="#cart" style="right:56px;top:38px;font-size:13px;letter-spacing:.14em;text-transform:uppercase;background:#FFFDF6;padding:6px 12px;transform:rotate(2deg)">Cart (0)</a>
+<div class="a" style="left:0;top:96px;width:1440px;height:2px;background:#3B2616;transform:rotate(-.25deg)"></div>
+
+<div class="a m" style="left:60px;top:122px;font-size:12px;letter-spacing:.2em;color:#4A6A9E">ISSUE 01 / THE COASTAL ZINE</div>
+<h1 class="a s" style="margin:0;left:52px;top:150px;width:800px;font-size:158px;line-height:.88;font-weight:700;letter-spacing:-.03em">Bad habits.<br><i style="font-weight:500;color:#4A6A9E">Good dog.</i></h1>
+<p class="a m" style="margin:0;left:64px;top:520px;width:380px;font-size:15px;line-height:1.6">Vice-inspired toys for dogs who’ve seen things. Squeaks included. Apologies not.</p>
+<a class="a btn" href="#stash" style="left:64px;top:660px">Raid the stash →</a>
+<div class="ph a" style="left:830px;top:130px;width:520px;height:660px;transform:rotate(3deg)">[35MM / HARD FLASH — dog asleep on a messy rug, bottle toy mid-chew]</div>
+<div class="tape" style="left:1030px;top:118px;transform:rotate(-6deg)"></div>
+<div class="ph a" style="left:470px;top:560px;width:270px;height:330px;transform:rotate(-5deg)">[PORCH, 4PM — dog squinting into sun]</div>
+<div class="tape" style="left:540px;top:548px;transform:rotate(4deg)"></div>
+<div class="a m" style="left:700px;top:420px;width:130px;height:130px;border:3px dashed #4A6A9E;border-radius:50%;display:flex;align-items:center;justify-content:center;text-align:center;font-size:12px;font-weight:700;color:#4A6A9E;transform:rotate(12deg);letter-spacing:.1em">NEW<br>DROP<br>VOL. 01</div>
+<div class="a m" style="left:840px;top:830px;font-size:11px;letter-spacing:.12em">FIG. 01 — [DOG NAME], 2:14 AM, FLASH ON.</div>
+
+<div id="shop" class="a m" style="left:56px;top:960px;font-size:12px;letter-spacing:.2em;color:#4A6A9E">§ 02 — THE VICE DRAWER</div>
+<h2 class="a s" style="margin:0;left:52px;top:990px;font-size:88px;line-height:1;font-weight:700">Contraband,<br><i style="font-weight:500">but cute.</i></h2>
+<div class="a" style="left:56px;top:1250px;width:380px;transform:rotate(-1.5deg)">
+<div class="ph" style="height:400px">[PRODUCT — plush vodka bottle, on tile floor]</div>
+<div class="tape" style="left:140px;top:-14px"></div>
+<div class="m" style="font-size:14px;font-weight:700;margin-top:14px;text-transform:uppercase;letter-spacing:.06em">Top Shelf Squeaker</div>
+<div class="m" style="font-size:12px;margin-top:4px">Plush bottle. Crinkle neck. [PRICE]</div>
+</div>
+<div class="a" style="left:520px;top:1340px;width:400px;transform:rotate(1.2deg)">
+<div class="ph" style="height:420px">[PRODUCT — PAW cones, scattered on a rug]</div>
+<div class="tape" style="left:150px;top:-14px;transform:rotate(5deg)"></div>
+<div class="m" style="font-size:14px;font-weight:700;margin-top:14px;text-transform:uppercase;letter-spacing:.06em">PAW Cones, Pack</div>
+<div class="m" style="font-size:12px;margin-top:4px">Hemp-feel fetch cones. Zero judgment. [PRICE]</div>
+</div>
+<div class="a" style="left:1000px;top:1230px;width:380px;transform:rotate(-.8deg)">
+<div class="ph" style="height:400px">[PRODUCT — rope toy, late-night lounge]</div>
+<div class="tape" style="left:120px;top:-14px;transform:rotate(-3deg)"></div>
+<div class="m" style="font-size:14px;font-weight:700;margin-top:14px;text-transform:uppercase;letter-spacing:.06em">Last Call Rope</div>
+<div class="m" style="font-size:12px;margin-top:4px">Tug till closing. [PRICE]</div>
+</div>
+<a class="a m" href="#shop" style="left:1000px;top:1760px;font-size:13px;letter-spacing:.12em;text-transform:uppercase">See the whole drawer →</a>
+
+<div class="a" style="left:0;top:1850px;width:1440px;height:560px;background:#4A6A9E;clip-path:polygon(0 7%,100% 0,100% 93%,0 100%)"></div>
+<div id="zine" class="a m" style="left:80px;top:1950px;font-size:12px;letter-spacing:.2em;color:#FFFDF6">§ 03 — THE MANIFESTO</div>
+<h2 class="a s" style="margin:0;left:76px;top:1990px;width:860px;font-size:80px;line-height:1;font-weight:700;color:#FFFDF6">We don’t make toys. <i style="font-weight:500">We make evidence.</i></h2>
+<div class="a m" style="left:1000px;top:1980px;width:340px;font-size:15px;line-height:1.7;color:#FFFDF6;background:rgba(59,38,22,.85);padding:24px;transform:rotate(1.5deg)">01 — Dogs don’t do polite.<br>02 — Taste is a lifestyle, not a price tag.<br>03 — If it isn’t a little messy, it isn’t ours.<br><br>— The Editors</div>
+<div class="tape" style="left:1100px;top:1968px"></div>
+<div class="a m" style="left:80px;top:2280px;font-size:12px;letter-spacing:.14em;color:#FFFDF6">[KEEP COPY TO 40 WORDS. LEAVE THE EDGES RAGGED.]</div>
+
+<div id="stash" class="a m" style="left:56px;top:2480px;font-size:12px;letter-spacing:.2em;color:#4A6A9E">§ 04 — THE STASH</div>
+<h2 class="a s" style="margin:0;left:52px;top:2510px;font-size:88px;line-height:1;font-weight:700">Everything <i style="font-weight:500">we’ve got.</i></h2>
+<div class="a m" style="left:880px;top:2560px;font-size:13px;letter-spacing:.12em;text-transform:uppercase">All / Toys / PAW / Merch / Gift</div>
+<div class="ph a" style="left:56px;top:2700px;width:400px;height:500px;transform:rotate(-1deg)">[STASH 01 — large, hero product]</div>
+<div class="ph a" style="left:500px;top:2670px;width:290px;height:290px;transform:rotate(1.5deg)">[STASH 02]</div>
+<div class="ph a" style="left:520px;top:3000px;width:250px;height:330px;transform:rotate(-1.5deg)">[STASH 03]</div>
+<div class="ph a" style="left:840px;top:2740px;width:240px;height:240px;transform:rotate(-2deg)">[STASH 04]</div>
+<div class="ph a" style="left:1110px;top:2690px;width:270px;height:380px;transform:rotate(1deg)">[STASH 05]</div>
+<div class="a" style="left:840px;top:3070px;width:330px;height:240px;background:#3B2616;color:#EFE6D2;padding:28px;box-sizing:border-box;transform:rotate(1deg)"><div class="s" style="font-size:44px;line-height:1">Still looking?</div><a class="m" href="#shop" style="color:#FFFDF6;font-size:13px;letter-spacing:.1em;text-transform:uppercase;display:inline-block;margin-top:34px">View all →</a></div>
+
+<div class="a m" style="left:56px;top:3400px;font-size:12px;letter-spacing:.2em;color:#4A6A9E">§ 05 — CAUGHT ON FILM</div>
+<h2 class="a s" style="margin:0;left:52px;top:3428px;font-size:64px;line-height:1;font-weight:700">@outpaws <i style="font-weight:500">in the wild</i></h2>
+<div class="ph a" style="left:700px;top:3380px;width:150px;height:190px;transform:rotate(-4deg)">[UGC]</div>
+<div class="ph a" style="left:880px;top:3410px;width:150px;height:190px;transform:rotate(2deg)">[UGC]</div>
+<div class="ph a" style="left:1060px;top:3370px;width:150px;height:190px;transform:rotate(-2deg)">[UGC]</div>
+<div class="ph a" style="left:1240px;top:3400px;width:150px;height:190px;transform:rotate(5deg)">[UGC]</div>
+<div class="a m" style="left:56px;top:3560px;font-size:13px;line-height:1.6;width:520px">Tag #outpaws. Flash on. Mess in frame. Best shots run in the next issue.</div>
+
+<div class="a" style="left:0;top:3680px;width:1440px;height:2px;background:#3B2616"></div>
+<div class="a m" style="left:56px;top:3706px;font-size:12px;letter-spacing:.1em">© OUTPAWS / SHIPS FROM [CITY] / INSTAGRAM / EMAIL THE ZINE</div>
+
+<svg class="a" width="1440" height="3760" style="left:0;top:0;pointer-events:none;opacity:.16;mix-blend-mode:multiply" aria-hidden="true"><filter id="g"><feTurbulence type="fractalNoise" baseFrequency=".8" numOctaves="2"></feTurbulence><feColorMatrix type="saturate" values="0"></feColorMatrix></filter><rect width="100%" height="100%" filter="url(#g)"></rect></svg>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":3760}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

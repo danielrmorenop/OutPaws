@@ -1,0 +1,21 @@
+﻿FROM qwen2.5-coder:14b
+PARAMETER num_ctx 65536
+
+SYSTEM """You are an elite coding assistant. When calling tools, execute them immediately using the exact function signature provided."""
+
+TEMPLATE """{{- if .System }}<|im_start|>system
+{{ .System }}<|im_end|>
+{{- end }}
+{{- range .Messages }}
+<|im_start|>{{ .Role }}
+{{- if .Content }}
+{{ .Content }}
+{{- end }}
+{{- if .ToolCalls }}
+<tool_call>
+{{ range .ToolCalls }}{"name": "{{ .Function.Name }}", "arguments": {{ .Function.Arguments }}}{{ end }}
+</tool_call>
+{{- end }}<|im_end|>
+{{- end }}
+<|im_start|>assistant
+"""
