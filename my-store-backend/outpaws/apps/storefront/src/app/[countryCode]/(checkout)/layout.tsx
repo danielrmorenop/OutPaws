@@ -1,42 +1,54 @@
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import ChevronDown from "@modules/common/icons/chevron-down"
-import MedusaCTA from "@modules/layout/components/medusa-cta"
 
+/**
+ * Checkout chrome — OutPaws "dossier" theme (follow-up to P3.1).
+ * Replaces the starter's white "Medusa Store" bar: same structure
+ * (back-to-cart link, brand mark, spacer), themed with the dossier
+ * tokens — IBM Plex Mono (font-plex), ink on paper, navy hover, 1px ink
+ * rule. The starter's MedusaCTA block was dropped; branding is OutPaws only.
+ */
 export default function CheckoutLayout({
   children,
 }: {
   children: React.ReactNode
 }) {
   return (
-    <div className="w-full bg-white relative small:min-h-screen">
-      <div className="h-16 bg-white border-b ">
-        <nav className="flex h-full items-center content-container justify-between">
+    <div className="w-full bg-dossier-paper relative small:min-h-screen">
+      <header className="overflow-x-clip border-b border-dossier-ink bg-dossier-paper text-dossier-ink">
+        <nav className="flex h-14 items-center justify-between gap-x-6 px-6 medium:px-16 large:px-[120px]">
           <LocalizedClientLink
             href="/cart"
-            className="text-small-semi text-ui-fg-base flex items-center gap-x-2 uppercase flex-1 basis-0"
+            className="flex min-w-0 items-center gap-x-2 whitespace-nowrap font-plex text-xs tracking-[0.16em] uppercase underline underline-offset-4 hover:text-dossier-navy"
             data-testid="back-to-cart-link"
           >
-            <ChevronDown className="rotate-90" size={16} />
-            <span className="mt-px hidden small:block txt-compact-plus text-ui-fg-subtle hover:text-ui-fg-base ">
+            <ChevronDown className="shrink-0 rotate-90 text-dossier-ink-soft" size={16} />
+            <span className="mt-px hidden small:inline">
               Back to shopping cart
             </span>
-            <span className="mt-px block small:hidden txt-compact-plus text-ui-fg-subtle hover:text-ui-fg-base">
+            <span className="mt-px inline small:hidden">
               Back
             </span>
           </LocalizedClientLink>
+
+          <span aria-hidden="true" className="shrink-0 font-plex text-xs tracking-[0.16em] text-dossier-ink-soft">
+            /
+          </span>
+
           <LocalizedClientLink
             href="/"
-            className="txt-compact-xlarge-plus text-ui-fg-subtle hover:text-ui-fg-base uppercase"
+            className="shrink-0 whitespace-nowrap font-plex text-[18px] font-bold tracking-[0.14em] text-dossier-ink hover:text-dossier-navy"
             data-testid="store-link"
           >
-            Medusa Store
+            OUTPAWS
+            <span aria-hidden="true">®</span>
           </LocalizedClientLink>
-          <div className="flex-1 basis-0" />
+
+          <span className="flex-1 basis-0" />
         </nav>
-      </div>
-      <div className="relative" data-testid="checkout-container">{children}</div>
-      <div className="py-4 w-full flex items-center justify-center">
-        <MedusaCTA />
+      </header>
+      <div className="relative" data-testid="checkout-container">
+        {children}
       </div>
     </div>
   )
