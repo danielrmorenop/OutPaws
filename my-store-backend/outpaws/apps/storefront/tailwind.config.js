@@ -20,6 +20,23 @@ module.exports = {
         padding: "padding-top padding-right padding-bottom padding-left",
       },
       colors: {
+        /* OutPaws "zine" group — Homepage (see TOKENS.md). Do not merge with dossier. */
+        zine: {
+          paper: "#EFE6D2",
+          ink: "#3B2616",
+          cobalt: "#4A6A9E",
+          white: "#FFFDF6",
+        },
+        /* OutPaws "dossier" group — PDP + all other pages (see TOKENS.md). */
+        dossier: {
+          paper: "#F8F4E7",
+          card: "#FFFDF7",
+          band: "#EFE8D3",
+          ink: "#3B2616",
+          "ink-soft": "#6B5440",
+          navy: "#3F5F98",
+          stamp: "#B5382B",
+        },
         grey: {
           0: "#FFFFFF",
           5: "#F9FAFB",
@@ -58,6 +75,12 @@ module.exports = {
         "3xl": "2rem",
       },
       fontFamily: {
+        /* OutPaws type tokens — CSS vars are set via next/font in src/app/layout.tsx (see TOKENS.md).
+           Space Mono and IBM Plex Mono are intentionally exposed as SEPARATE tokens. */
+        serif: ["var(--font-bodoni)", "var(--font-bodoni-italic)", "Didot", "serif"],
+        space: ["var(--font-space-mono)", "ui-monospace", "monospace"],
+        plex: ["var(--font-plex-mono)", "ui-monospace", "monospace"],
+        stencil: ["var(--font-black-ops)", "Impact", "sans-serif"],
         sans: [
           "Inter",
           "-apple-system",
