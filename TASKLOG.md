@@ -250,3 +250,40 @@ Short entry per task: step, what changed, files touched, anything left unverifie
 - `npx tsc --noEmit` in `apps/storefront`: **exit 0, clean** (only the pre-existing npm `auto-install-peers` stderr config warning).
 - Stamps: markup re-verified (rotation/offset as above). Visual pass still recommended at 1440px: header/content edge alignment, texture subtlety, default order OP-0001→OP-0006, and `PAGE_SIZE = 3` pagination behavior (3 cards → PULL MORE FILES → 3 more).
 
+## P4.2a — PDP top half (dossier buybox + info band + related files), 2026-10-18
+
+**Scope** (per MASTERPLAN P4.2, top half only — spec table / witness statements are the P4.2b remainder): case-file layout for the left column (taped photo), the right-column title / price / redacted description, option chips, and the keycap "EXECUTE" add-to-cart — all over the live Medusa Store API data.
+
+**What changed**
+- **`templates/product-info-band.tsx` (new)** — the 4-cell top band over the left photo: OFFICIAL RECORD (SKU · barcode), CASE NO. + alias (from product metadata `case_no` / `alias`, with fallbacks), STATUS (AT LARGE / CONFISCATED derived from variant inventory, same P4.1 rule: managed inventory → `inventory_quantity` / `allow_backorder`), FILED (`created_at` via `Intl.DateTimeFormat("en-US", { timeZone: "UTC" })` — explicit locale + UTC so SSR/client never diverge).
+- **`components/pdp-buybox/index.tsx` (new, client)** — Subject label, Black Ops One title (ink border + −1.5° tilt per design `.pt`), Bounty price (`getProductPrice`, same source as P4.1's cards), description paragraphs with `[[...]]` runs rendered as width-sized black `.redaction-bar` spans (hidden text `aria-hidden`, width ≈ chars × 0.72ch — design's `.rb` rule). Option chips (design `.opt`): selected = ink fill; a value is struck/disabled when NO in-stock variant carries it. **Keycap state machine** (design `.kw/.kc/.kt/.ks`, CSS press effect in globals.css): `SELECT OPTION` (disabled) → `EXECUTE` → `EXECUTING…` (during `addToCart`) → `IN CUSTODY` for 2s → reset; OOS selection → `CONFISCATED` (disabled + greyed). Sub-line `ADD TO CART - $price`. Reuses the starter `product-actions` state logic verbatim in intent (option map, `isEqual` variant match, purchasability) and the starter `addToCart` action; starter components left in place and untouched.
+- **`components/related-case-files/index.tsx` (new)** — "RELATED CASE FILES" section: same-collection products first (newest, max 2), falling back to other products; 2 flat dossier cards (photo, name, case no, price, AT LARGE/CONFISCATED stamp) reusing P4.1's price/status helpers.
+- **`templates/index.tsx` (rewritten)** — assembles band + taped `<Photo>` (14/17, `tape="dossier"`) left column over PdpBuybox right column, then RelatedCaseFiles; horizontal padding matches header + P4.1 (120px @1440 / 64 @1280 / 24 below).
+- **`styles/globals.css`** — added `.kw/.kc/.kt/.ks` keycap styles (from PDP.dc.html: 10px steps, 3px shadow, `.press:active` translate) and `.redaction-bar` (ink block, 60% height, inline-block baseline).
+
+**Files touched**
+- `apps/storefront/src/modules/products/templates/product-info-band.tsx` (new)
+- `apps/storefront/src/modules/products/components/pdp-buybox/index.tsx` (new)
+- `apps/storefront/src/modules/products/components/related-case-files/index.tsx` (new)
+- `apps/storefront/src/modules/products/templates/index.tsx` (rewritten)
+- `apps/storefront/src/styles/globals.css` (keycap + redaction-bar CSS)
+- `TASKLOG.md` (this entry)
+
+**Verification**
+- `npx tsc --noEmit` in `apps/storefront`: **exit 0, clean**.
+- ESLint on all new/changed files: **0 errors** (note: `npx next lint` served one stale cached "region unused" error from a prior revision — `npx eslint` on the same files confirms clean).
+- Browser pass pending (needs `:9000` + `:8000`): full PDP at 1440px (band cells, tape, keycap states), add-to-cart flow incl. IN CUSTODY reset, option chip sold-out strike-through (needs a variant with 0 stock), related-files section with 6 seeded products.
+
+**Flags (need confirmation)**
+- **"Shipping + Returns" link in the buybox is a `href="#"` placeholder** — wording/destination decision is still open (THETASK.md P4.2 "Shipping & returns" call).
+- Redaction width uses `0.72ch` per hidden char as a CSS-free approximation of the design's `width: calc(...0.72em)` — visually confirm bars match intended lengths.
+- Case no. / alias read from product `metadata` (`case_no`, `alias`); the 6 seeded products don't have these keys, so the band falls back to SKU-derived labels — confirm the metadata convention before seeding real products.
+- Bottom half of P4.2 (spec table from metadata, static witness statements) not started — that's P4.2b.
+
+### P4.2a follow-ups (same day)
+- **Image collapse bug fixed** (`templates/index.tsx`): the left-column `<Photo>` rendered at 0px width — its root is a block with only absolutely-positioned children, so as a flex item it shrank to nothing (frame, image *and* placeholder invisible). Fixed by giving the Photo `className="w-full"`. Also confirmed `next.config.js` allows `http://localhost` remote images (`unoptimized: true`), so the real product photo loads once the frame has width.
+- **Title made 1:1 with PDP.dc.html** (`components/pdp-buybox/index.tsx`): reference h1 is `inline-block; 62px/1; font-weight:400; border:5px solid ink; padding:10px 18px; rotate(-1.5deg); no background`. Removed the `bg-dossier-card` white fill (was reading as a slab extending past the name) and set exact values: `px-[18px] py-[10px] text-[62px] font-normal leading-none`, transparent box hugging the name at the same −1.5° tilt.
+- **Custody line wording fixed** (`components/pdp-buybox/index.tsx`): now the exact spec wording — "Press to take custody. Ships in a plain brown sleeve." + `Shipping & returns` placeholder link.
+- **Button sub text made spec-exact** (same file): removed the in-custody variant ("LOGGED TO YOUR CASE FILE") so the sub line is always "ADD TO CART - $price" in all states.
+- **Verification:** `tsc --noEmit` exit 0; ESLint 0 errors on both changed files.
+
