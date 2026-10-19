@@ -1,0 +1,102 @@
+# ===================================================================
+#  OutPaws — Render Blueprint  (Medusa 2 BACKEND only)
+# ===================================================================
+#  Deploys the Medusa backend + Postgres + Redis to Render.
+#  The Next.js storefront deploys to VERCEL — see VERCEL-ENV.md.
+#
+#  Location   : git repo root  (OutPaws/render.yaml)
+#  Monorepo   : my-store-backend/outpaws   (npm workspaces + turbo, node >=22)
+#  Reference  : https://render.com/docs/blueprint-spec
+#
+#  Before the first deploy:
+#    1. Replace the YOUR-STORE / YOUR-BACKEND CORS placeholders below.
+#    2. Create the project on Render and apply this blueprint
+#       (Dashboard -> New -> Blueprint, or:  render deploy -f render.yaml).
+# ===================================================================
+
+services:
+  - type: web
+    name: outpaws-backend
+    runtime: node
+    plan: standard                 # web plan; upgrade (pro) for production traffic
+    rootDir: my-store-backend/outpaws
+    # Node >=22 is required (root package.json "engines": ">=22.22.0").
+    # Render resolves the Node version from package.json `engines`; if it ever
+    # defaults to a lower version, set Node 22 explicitly in the service settings.
+    #
+    # Install once at the monorepo root (npm workspaces), then build the backend.
+    buildCommand: npm ci && npm run build -w apps/backend
+    # Migrations are idempotent and run just before the server starts, so the
+    # schema is always current on deploy. (Prefer to migrate manually instead?
+    # Replace this line with:  cd apps/backend && npx medusa start)
+    startCommand: cd apps/backend && npx medusa db:migrate && npx medusa start
+    healthCheckPath: /health       # Medusa 2 exposes /health when ready
+    autoDeploy: true
+
+    # --- Persistent storage for file uploads ----------------------------
+    # apps/backend/static/ is gitignored (Medusa media uploads + CSV imports).
+    # Render checks out the repo at /opt/render/src, so the absolute path is:
+    #   /opt/render/src/my-store-backend/outpaws/apps/backend/static
+    # Without this disk, uploaded files are lost on every rebuild.
+    disk:
+      name: outpaws-media
+      mountPath: /opt/render/src/my-store-backend/outpaws/apps/backend/static
+      sizeGB: 1
+
+    envVars:
+      # Runtime environment
+      - key: NODE_ENV
+        value: production
+
+      # Wired automatically from the `databases` section below.
+      - key: DATABASE_URL
+        fromDatabase:
+          name: outpaws-postgres
+          property: connectionString
+      - key: REDIS_URL
+        fromDatabase:
+          name: outpaws-redis
+          property: connectionString
+
+      # Secrets — Render auto-generates a unique random value for each.
+      # (Regenerate later from the dashboard if you ever suspect a leak.)
+      - key: JWT_SECRET
+        generateValue: true
+      - key: COOKIE_SECRET
+        generateValue: true
+      - key: AUTH_MFA_ENCRYPTION_KEY
+        generateValue: true
+
+      # CORS — point at the real Vercel storefront origin before go-live.
+      # Comma-separate multiple origins, e.g. https://a.com,https://b.com
+      - key: STORE_CORS
+        value: https://YOUR-STORE.vercel.app
+      # The Medusa admin dashboard is served by this backend at /admin.
+      - key: ADMIN_CORS
+        value: https://YOUR-BACKEND.onrender.com
+      - key: AUTH_CORS
+        value: https://YOUR-BACKEND.onrender.com
+
+      # Optional — Medusa admin onboarding. Leave unset to use the built-in
+      # dashboard at https://YOUR-BACKEND.onrender.com/admin
+      # - key: MEDUSA_ADMIN_ONBOARDING_TYPE
+      #   value: ""
+      # - key: MEDUSA_ADMIN_ONBOARDING_NEXTJS_DIRECTORY
+      #   value: ""
+
+databases:
+  # Postgres — primary data store (regions, products, carts, orders, …)
+  - name: outpaws-postgres
+    plan: 0.1c-256mb               # starter; upgrade (0.5c-2gb, 2c-8gb) for production
+    postgresMajorVersion: '16'
+    databaseName: outpaws
+    connectionPool: pgbouncer      # helps stay within the connection limit
+    ipAllowList: []                # [] = allow connections from Render only (internal)
+
+  # Redis (Key Value) — required by `medusa start` (cache + job queue).
+  # `medusa build` tolerates its absence (uses a fake redis); `medusa start` does not.
+  - type: keyvalue
+    name: outpaws-redis
+    plan: 256mb                    # starter; upgrade (1gb, 5gb) for production
+    persistenceMode: journal-snapshot
+    ipAllowList: []                # [] = allow connections from Render only (internal)
