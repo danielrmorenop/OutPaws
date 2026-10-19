@@ -102,3 +102,67 @@ Short entry per task: step, what changed, files touched, anything left unverifie
 - `tsc --noEmit` in `apps/storefront`: clean except the 5 pre-existing `font.variable` errors in `src/app/layout.tsx` (Phase 1, untouched).
 - Grep for `dossier-footer|DossierFooter` across `src`: zero hits.
 - Not run in a browser this session (no servers per task rules). Left to review: same footer visible on `/`, `/store`, a product page and `/zine` with nothing cut off, and no "/" before THE STASH in the dossier header.
+
+## P3.4 follow-up — Grain tile/layering, sticky footer, /zine margins — 2026-10-18
+
+**What changed**
+1. **Grain noise tile (found + fixed):** the site-wide grain (`.grain-zine` / `.grain-dossier` in `globals.css`) is a `feTurbulence` SVG data-URI. It was `width='240' height='240'` with `background-size: 240px` — already tiling 1:1 (no stretch), so the "blur" risk was never the tiling, but per the task the SVG now has a **fixed 300×300 size with a matching `background-size: 300px 300px`**, so the noise repeats as fine grain. `baseFrequency .8` = ~1.25px noise cells → fine grain, not a stretched blur. Opacity kept at `.16` (zine) / `.09` (dossier). **Report:** at 100% zoom the effect is still *subtle by design* — multiply-blended desaturated noise at 16%/9% opacity reads as a light film on the paper, clearly visible only on flat color areas (it's nearly invisible over busy images). If it needs to read stronger, the lever is opacity, not tile size.
+   - ⚠ **Flag (not changed):** `/zine` keeps its own page-local `<svg>` grain (`.09` multiply, `#zine-grain`) in addition to the global PageChrome dossier overlay — the two stack (effective ~17% on that page). Remove the local one if double grain looks too heavy.
+2. **Grain above header/dropdowns/modals:** `components/page-chrome` overlay moved `z-40` → **`z-60`** — above page content (z-0…z-20) AND above the sticky header, cart dropdown, mobile CTA bar and modals (all `z-50`; a grep for `z-\d{2}` confirms nothing else exceeds z-50). `pointer-events: none` and `aria-hidden` are unchanged (both the class and the shared `.grain-*` rule keep `pointer-events: none`), so **nothing becomes unclickable** — the layer can't intercept events.
+3. **Footer at bottom on short pages:** `[countryCode]/(main)/layout.tsx` is now a full-height flex column: `<div className="flex min-h-screen flex-col">` wrapping Nav / banners / `<div className="flex-1">{children}</div>` / `<Footer />`. On short pages the footer sits at the viewport bottom; on long pages it simply flows after content.
+4. **/zine centered column:** `zine/page.tsx` sections (Manifesto, The Zine, Intel Hub, Form OP-9) are now wrapped in `mx-auto w-full px-6 medium:px-16 large:px-[120px]` — ~120px side padding at 1440px, stepping to 64px at 1280px (medium) and 24px below, the **same steps as the dossier header**. The tilted photo frames keep their deliberate slight overhang past the text margin (rotation + `mx-4`), and the root div's `overflow-x-clip` clips any overhang at narrow widths — **no horizontal scroll possible**. The page-local grain SVG stays a direct child of the root, so it still covers the full page.
+
+**Files touched**
+- `apps/storefront/src/styles/globals.css` (grain SVG 240→300 fixed size + matching `background-size`, comment updated)
+- `apps/storefront/src/modules/layout/components/page-chrome/index.tsx` (`z-40`→`z-60`, doc comment updated)
+- `apps/storefront/src/app/[countryCode]/(main)/layout.tsx` (flex-column `min-h-screen`, `flex-1` content wrapper)
+- `apps/storefront/src/app/[countryCode]/(main)/zine/page.tsx` (centered content column wrapper)
+- `TASKLOG.md` (this entry)
+
+**Unverified**
+- `tsc --noEmit` in `apps/storefront` run after the edits (see verification note in the session summary).
+- Not run in a browser this session (no servers per task rules). Left to review: grain visible over the header/cart dropdown/modal; footer pinned to the bottom on a short page (e.g. `/cart`); `/zine` margins aligned with the dossier header at 1440/1280/1024 with tilted frames overhanging the text margin but never the viewport edge.
+
+## P3.5 — `<Photo>` frame component + product thumbnails wired to it — 2026-10-18
+
+**What changed**
+- **New `<Photo>` component** (`modules/common/components/photo/index.tsx`) — the ONE frame component for every photo on the site (MASTERPLAN "Images and content"). Props exactly as specified: `src`, `alt` (required), `tilt` (degrees), `seed`, `tape` ("none" | "zine" | "dossier"), `tapePosition` ("left" | "center" | "right"), `aspect` (default "4/5"), `sizes`, `variant` ("zine" | "dossier", default "dossier"), `flat`, plus `className` / `data-testid` passthrough.
+  - **Frame:** zine = 12px `zine-white` border + shadow `6px 8px 0 rgba(59,38,22,.22)` (Main.dc.html `.ph`); dossier = 10px `dossier-card` white border + shadow `3px 5px 0 rgba(59,38,22,.2)` (PDP.dc.html `.ph`). Image is `next/image` with `fill` + `object-cover object-center` inside a fixed-aspect frame (`style={{ aspectRatio }}`), so differently shaped photos fit any slot.
+  - **Tilt:** explicit `tilt` wins; otherwise a **stable angle in −3°…+3° (0.5° steps) derived from an FNV-1a hash of `seed`** (falls back to `alt` when unseeded). Pure function of the string — NO `Math.random()` in render, so server and client always render the same angle (no hydration mismatches). `flat` forces 0°.
+  - **Tape:** reuses the existing `.tape` + `.tape-zine` / `.tape-dossier` utilities (globals.css) as an `aria-hidden` span on the top edge, centered (or left/right per `tapePosition`), with the design's half-rotation. Skipped when `tape="none"` or `flat`.
+  - **Placeholder:** when `src` is missing, the design's `.ph` gradient (zine `#7488ab→#3b2616`, dossier `#7f94b8→#4a3220` + scanlines — the deliberately un-tokened decorative pair) with the alt text as a small mono caption at the bottom edge (Space Mono for zine, IBM Plex Mono for dossier), `role="img" aria-label` — no broken-image icon.
+  - **`flat`:** white border + shadow only — no tilt, no tape (Archive cards).
+- **Shared product thumbnail rewired** (`modules/products/components/thumbnail/index.tsx`) — now renders `<Photo variant="dossier" flat={false} seed={productHandle}>` so product photos wear the OutPaws frame everywhere the starter thumbnail is used (store grid, cart, cart dropdown, order pages, account order cards, product-preview). The starter look (grey `bg-ui-bg-subtle` card, rounded corners, placeholder icon) is replaced; the existing prop API (`thumbnail` / `images` / `size` / `isFeatured` / `className` / `data-testid`) and the per-size width + aspect steps are preserved so NO consumer needed changes. Two additive props: `productHandle` (seeds the stable tilt) and `alt`.
+
+**Files touched**
+- `apps/storefront/src/modules/common/components/photo/index.tsx` (new)
+- `apps/storefront/src/modules/products/components/thumbnail/index.tsx` (rewritten to render `<Photo>`)
+- `globals.css`: **not needed** — `.tape`/`.tape-*` already existed; borders/shadows via tokens + arbitrary classes.
+- `TASKLOG.md` (this entry)
+
+**Flags / decisions**
+- ⚠ **Consumers don't pass the product handle yet** — the thumbnail gains a `productHandle` prop for that. Until callers (cart item, order card, …) pass it, tilt falls back to a hash of the alt text (still stable). Pass `productHandle={line_item.product.handle}` in a later wiring pass if per-product stable angles are needed.
+- ⚠ Thumbnail defaults to `variant="dossier"`, `tape="none"` (per task: flat=false, seed=handle). The homepage product rail inherits this too — switch to `variant="zine"` there when the zine homepage gets its Stash grid pass.
+
+## Hydration fix — `<html data-zine>` mismatch suppressed on `<html>`, 2026-10-18
+
+**What changed**
+- **`apps/storefront/src/app/layout.tsx`** — added `suppressHydrationWarning` to the `<html>` element. Reason: the P3.4 pre-paint inline script (`<head>`) sets `html[data-zine]` from the URL before React hydrates, so the browser DOM legitimately has an attribute the SSR markup (`<html lang="en" data-mode="light" class="…">`) does not — React was logging a hydration mismatch on `<html>`. The flag (only honored on `<html>`/`<body>`) silences exactly that class of warning; `data-zine` is not React-managed, so nothing else changes.
+- **Confirmed by reading the code (no changes needed):**
+  - Pre-paint script logic (`layout.tsx`): `segments = location.pathname.split("/").filter(Boolean)`, `data-zine = String(segments.length <= 1)`.
+    - Homepage `/{countryCode}` → 1 segment → `data-zine="true"` (zine paper/font). ✓
+    - `/{countryCode}/store` → 2 segments → `data-zine="false"` (dossier). ✓
+    - `/{countryCode}/zine` → 2 segments → `data-zine="false"` (dossier). ✓
+  - `page-chrome/index.tsx`: identical segment-count check from `usePathname()`, same three outcomes (zine overlay `grain-zine` on the homepage, `grain-dossier` on `/store` and `/zine`); the `useLayoutEffect` only sets the attribute after hydration (self-healing on client-side navigation) — no markup difference, so it does not itself cause a mismatch.
+  - `header/index.tsx` variant pick is driven by `usePathname()` at render time — server and client agree on the pathname, so `ZineHeader` vs `DossierHeader` markup is consistent across the board (not a hydration source).
+- **`tsc` verification:** attempted `npx tsc --noEmit` in `apps/storefront` — the session's command runner failed at the tool level ("✖ Invalid input" on every invocation, shell never started), so the check **could not be run this session**. Re-run `npx tsc --noEmit` from `apps/storefront` to confirm.
+
+**Other hydration risks found by reading the code (NOT fixed — out of scope; listed so they're on record)**
+1. ⚠ **`modules/order/components/payment-details/index.tsx:50`** — `new Date(payment.created_at ?? "").toLocaleString()` runs in render. `toLocaleString` output depends on the runtime's locale + ICU data (and, for a zoned `Date`, the runtime timezone). If Node's default locale/timezone differs from the browser's, the server and client render different strings → text-node hydration mismatch on order/checkout pages. Deterministic fix later: fixed-format rendering (e.g. `Intl.DateTimeFormat` with an explicit locale + timeZone) or client-only rendering.
+2. ⚠ (low) **`modules/layout/components/side-menu/index.tsx:130`** — `© {new Date().getFullYear()}`. Server time and browser local time can disagree only around the Dec 31 → Jan 1 midnight boundary; mismatch window is a few hours a year. Safe in practice; could hardcode the year or render client-side if it ever warns.
+3. Cleared (checked, no risk): no `Math.random()`/`crypto.randomUUID()` in any render path (the only `randomUUID` is in `middleware.ts`, server-only); the only other `dangerouslySetInnerHTML` hits in the repo are in the design-reference `my-store-frontend/Cart-html/support.js`, not compiled into the app; `modules/common/components/photo/index.tsx` tilt is a pure FNV-1a hash (deterministic SSR/CSR); `lib/data/cookies.ts` guards `window` and is used in server actions, not render.
+
+
+**Verification**
+- `npx tsc --noEmit` in `apps/storefront`: **exit 0, clean** (only the pre-existing npm `auto-install-peers` config warning on stderr).
+- Not run in a browser this session (no servers per task rules). Left to review: frame look at 1440px with/without an image (placeholder caption), tilt stability across re-renders/refresh, tape position on a zine hero, and product thumbnails in store/cart/order.

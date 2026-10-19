@@ -91,6 +91,14 @@ const flashFrames = [
 export default function ZinePage() {
   return (
     <div className="relative overflow-x-clip pb-20 font-plex text-zine-ink">
+      {/* P3.4 follow-up — centered content column: ~120px side padding at
+          1440px, stepping down to 64px at 1280px and 24px below — the SAME
+          steps as the dossier header (`px-6 medium:px-16 large:px-[120px]`).
+          The tilted photo frames keep their deliberate slight overhang past
+          the text margin (rotated corners + mx-4); the root's overflow-x-clip
+          guarantees that overhang never extends past the viewport edge (no
+          horizontal scroll on narrow screens). */}
+      <div className="mx-auto w-full px-6 medium:px-16 large:px-[120px]">
       {/* § 01 — THE MANIFESTO */}
       <section className="pt-16">
         <span className="block text-xs tracking-[0.24em] uppercase text-zine-cobalt">
@@ -271,6 +279,7 @@ export default function ZinePage() {
           </form>
         </div>
       </section>
+      </div>
 
       {/* Paper grain (design: full-page feTurbulence overlay, 9% multiply) */}
       <svg className="pointer-events-none absolute inset-0 h-full w-full opacity-[0.09] mix-blend-multiply" aria-hidden="true">

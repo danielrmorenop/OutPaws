@@ -22,9 +22,10 @@ import { usePathname } from "next/navigation"
  *
  * This component renders the ONE grain overlay for the whole site: fixed,
  * full-viewport, aria-hidden, pointer-events:none (it never intercepts clicks
- * on links, buttons, or forms), and layered at z-40 — above the page content
- * (z-0…z-20) and BELOW the sticky header, mobile CTA bar, cart dropdown, and
- * modals (all z-50), so it never covers interactive overlays.
+ * on links, buttons, or forms — nothing underneath becomes unclickable), and
+ * layered at z-60 — ABOVE the page content (z-0…z-20) AND above the sticky
+ * header, mobile CTA bar, cart dropdown, and modals (all z-50), so the film
+ * sits on top of everything including the header, dropdowns and modals.
  */
 export default function PageChrome() {
   const pathname = usePathname() ?? "/"
@@ -45,7 +46,7 @@ export default function PageChrome() {
   return (
     <div
       aria-hidden="true"
-      className={`pointer-events-none fixed inset-0 z-40 ${
+      className={`pointer-events-none fixed inset-0 z-60 ${
         isZine ? "grain-zine" : "grain-dossier"
       }`}
     />

@@ -25,7 +25,10 @@ export default async function PageLayout(props: { children: React.ReactNode }) {
   }
 
   return (
-    <>
+    /* P3.4 follow-up — full-height flex column: the page content is flex-1,
+       so on short pages the <Footer /> is pushed to the bottom of the
+       viewport instead of floating right under the content. */
+    <div className="flex min-h-screen flex-col">
       <Nav />
       {customer && cart && (
         <CartMismatchBanner customer={customer} cart={cart} />
@@ -38,8 +41,8 @@ export default async function PageLayout(props: { children: React.ReactNode }) {
           shippingOptions={shippingOptions}
         />
       )}
-      {props.children}
+      <div className="flex-1">{props.children}</div>
       <Footer />
-    </>
+    </div>
   )
 }

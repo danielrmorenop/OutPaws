@@ -54,6 +54,12 @@ export default function RootLayout(props: { children: React.ReactNode }) {
       lang="en"
       data-mode="light"
       className={`${bodoni.variable} ${bodoniItalic.variable} ${spaceMono.variable} ${ibmPlexMono.variable} ${blackOpsOne.variable}`}
+      // The pre-paint script below mutates <html> (adds data-zine) AFTER the
+      // server-rendered markup ships but BEFORE React hydrates, so the browser
+      // DOM legitimately carries an attribute the SSR markup does not. Tell
+      // React not to report that (any attribute) as a hydration mismatch.
+      // suppressHydrationWarning is only honored on <html>/<body>.
+      suppressHydrationWarning
     >
       <head>
         {/* P3.4 — set html[data-zine] from the URL BEFORE first paint so the
