@@ -1,0 +1,14 @@
+   ▲ Next.js 15.5.24 (Turbopack)
+   - Local:        http://localhost:8011
+   - Network:      http://10.2.0.2:8011
+   - Environments: .env.local
+
+ ✓ Starting...
+ ✓ Compiled middleware in 112ms
+ ✓ Ready in 1481ms
+ ○ Compiling /_not-found/page ...
+ ✓ Compiled /_not-found/page in 2.9s
+ GET /us/404 404 in 3302ms
+ GET /us/404 404 in 128ms
+ GET /us/doesnotexist 404 in 130ms
+ GET /us/404 404 in 126ms

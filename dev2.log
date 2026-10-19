@@ -1,0 +1,20 @@
+npm warn Unknown project config "auto-install-peers". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+ ⚠ Warning: Next.js inferred your workspace root, but it may not be correct.
+ We detected multiple lockfiles and selected the directory of C:\Users\Owner\package-lock.json as the root directory.
+ To silence this warning, set `turbopack.root` in your Next.js config, or consider removing one of the lockfiles if it's not needed.
+   See https://nextjs.org/docs/app/api-reference/config/next-config-js/turbopack#root-directory for more information.
+ Detected additional lockfiles: 
+   * C:\Users\Owner\Documents\OutPaws\my-store-backend\outpaws\package-lock.json
+   * C:\Users\Owner\Documents\package-lock.json
+
+   ▲ Next.js 15.5.24 (Turbopack)
+   - Local:        http://localhost:8012
+   - Network:      http://10.2.0.2:8012
+   - Environments: .env.local
+
+ ✓ Starting...
+ ✓ Compiled middleware in 109ms
+ ✓ Ready in 1442ms
+ ○ Compiling /_not-found/page ...
+ ✓ Compiled /_not-found/page in 1603ms
+ GET /us/nonexistent-xyz-123 404 in 1971ms

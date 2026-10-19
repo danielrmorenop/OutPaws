@@ -1,10 +1,5 @@
 import { getBaseURL } from "@lib/util/env"
-import {
-  Black_Ops_One,
-  Bodoni_Moda,
-  IBM_Plex_Mono,
-  Space_Mono,
-} from "next/font/google"
+import localFont from "next/font/local"
 import { Metadata } from "next"
 import PageChrome from "@modules/layout/components/page-chrome"
 import "styles/globals.css"
@@ -13,38 +8,49 @@ export const metadata: Metadata = {
   metadataBase: new URL(getBaseURL()),
 }
 
-/* OutPaws brand type — loaded at the exact design weights (see TOKENS.md).
-   Space Mono and IBM Plex Mono are kept as separate tokens; no picking.
-   Each call passes its explicit `variable` name (the same --font-* names as
-   before): next/font's types only expose `.variable` on the return value
-   when a `variable` argument is given (T extends undefined ? NextFont :
-   NextFontWithVariable), so this also fixes the five `font.variable` type
-   errors. */
-const bodoni = Bodoni_Moda({
-  weight: ["500", "700"],
-  style: "normal",
-  subsets: ["latin"],
+/* OutPaws brand type — SELF-HOSTED via next/font/local (see TOKENS.md).
+   We vendor the latin woff2 files under ./fonts instead of fetching from
+   Google. Google intermittently answers the css2 request with extensionless
+   `/l/font?kit=...` URLs, which Turbopack's next/font/google resolver can't
+   infer a type for and bails with
+     Module not found: Can't resolve '@vercel/turbopack-next/internal/font/google/font'
+   ("next/font/google queries have exactly one entry") — vercel/next.js#99114.
+   Vending the files removes that CDN failure mode from the build entirely.
+   Same --font-* variable names as before, so nothing else in the app changes.
+   Each call passes its explicit `variable` name: next/font's types only
+   expose `.variable` on the return value when a `variable` argument is given
+   (T extends undefined ? NextFont : NextFontWithVariable). */
+const bodoni = localFont({
+  src: [
+    { path: "./fonts/bodoni-moda-500-normal.woff2", weight: "500", style: "normal" },
+    { path: "./fonts/bodoni-moda-700-normal.woff2", weight: "700", style: "normal" },
+  ],
   variable: "--font-bodoni",
 })
-const bodoniItalic = Bodoni_Moda({
-  weight: "500",
-  style: "italic",
-  subsets: ["latin"],
+const bodoniItalic = localFont({
+  src: [
+    { path: "./fonts/bodoni-moda-500-italic.woff2", weight: "500", style: "italic" },
+  ],
   variable: "--font-bodoni-italic",
 })
-const spaceMono = Space_Mono({
-  weight: ["400", "700"],
-  subsets: ["latin"],
+const spaceMono = localFont({
+  src: [
+    { path: "./fonts/space-mono-400.woff2", weight: "400", style: "normal" },
+    { path: "./fonts/space-mono-700.woff2", weight: "700", style: "normal" },
+  ],
   variable: "--font-space-mono",
 })
-const ibmPlexMono = IBM_Plex_Mono({
-  weight: ["400", "500", "700"],
-  subsets: ["latin"],
+const ibmPlexMono = localFont({
+  src: [
+    { path: "./fonts/ibm-plex-mono-400.woff2", weight: "400", style: "normal" },
+    { path: "./fonts/ibm-plex-mono-500.woff2", weight: "500", style: "normal" },
+    { path: "./fonts/ibm-plex-mono-700.woff2", weight: "700", style: "normal" },
+  ],
   variable: "--font-plex-mono",
 })
-const blackOpsOne = Black_Ops_One({
+const blackOpsOne = localFont({
+  src: "./fonts/black-ops-one-400.woff2",
   weight: "400",
-  subsets: ["latin"],
   variable: "--font-black-ops",
 })
 

@@ -344,3 +344,56 @@ Short entry per task: step, what changed, files touched, anything left unverifie
 - **SSR render pass done** (2026-10-19, fresh `next dev --turbopack` instances): home 200; PDP `top-shelf-squeaker` 200. Placeholders OFF → TECHNICAL REPORT + FORM OP-TR-01 + THREAT LEVEL (HIGH) render; Exhibits + Witness correctly hidden. `NEXT_PUBLIC_SHOW_PLACEHOLDERS=true` → all sections present in HTML: EXHIBIT B/C/D, FORM OP-TR-01, THREAT LEVEL, WITNESS STATEMENTS, STATEMENT 001–003, VERDICT, RELATED CASE FILES. Pixel-level visual pass at 1440 still worth a click.
 - **500-on-every-page report investigated (2026-10-19):** NOT caused by P4.2b — stash test showed the homepage 500ing with all P4.2b files removed (and the homepage doesn't import them). Root cause: the long-running dev server on :8000 (process started prior day) serving 500s on every page while fresh servers on the same code returned 200 → stale server state. `.next` deleted for a clean slate; the stale process couldn't be killed from this session (access denied), so the user must restart their own `npm run dev`.
 - The `/404` prerender build failure (React #31) above is **still open** and separate from the 500 issue.
+
+### P4.2b re-verification pass, 2026-10-19
+- Re-checked every P4.2b requirement against the on-disk code: placeholder guard (`showPlaceholders()` exact env-string check), Exhibits B–D (1.5fr/1fr/1fr, 2.25rem gap, images 2–4 only, dossier `Photo` + tape, EXHIBIT B/C/D tags, `[EXHIBIT B - MACRO]` / `[C - DETAIL]` / `[D - SCALE]` placeholder captions, slot/section hiding rules), Technical Report (FORM OP-TR-01, all 7 rows with the right sources, dimensions only when L/W/H all exist, grams→oz 1 decimal, **no "Crinkle" row**, row/group hiding, threat box: default level 4, `metadata.threat_level` integer 1–5 override, MILD/LOW/MODERATE/HIGH/EXTREME, 5 squares, exact caption), Witness Statements (3 cards, flat `[SNAP]` hidden with placeholders, VERDICT now a **score N/5** instead of the design's "[ONE WORD]", data solely from the clearly-marked `src/lib/placeholder-witness-statements.ts`, section hidden with the guard off, no schema.org / structured data anywhere). All confirmed present and correct — no code changes were needed in this pass.
+- **Fields string re-confirmed, unchanged** (`lib/data/products.ts`): P4.1's `+variants.inventory_quantity` intact; `material` / `weight` / `length` / `width` / `height` are root-default product fields (kept by the `+`-prefixed fields syntax) and `+metadata` is already explicit — the spec table's data sources are all requested.
+- `npx tsc --noEmit` in `apps/storefront`: **exit 0, clean** (command runner worked; no fallback needed).
+- **Flag (cosmetic, out of scope):** the design's witness `[SNAP]` corners have a 5px white border; the shared `Photo` (flat, common module — not in the allowed edit set) gives the standard dossier 10px border. Position/size/behaviour match; border weight does not. Left as-is.
+- **By user request (2026-10-19):** `NEXT_PUBLIC_SHOW_PLACEHOLDERS=true` added to `apps/storefront/.env.local` so the PDP placeholder sections (witness statements, exhibit B–D frames, bracket spec values) render for local testing. `NEXT_PUBLIC_*` is read at server start — restart required. Remove/set to any other value to hide again. (User added it to their local `.env.local` only; do not commit.)
+
+## Build fix — self-hosted fonts (drop `next/font/google`), 2026-10-19
+
+**Root cause** — `next dev --turbopack` intermittently refused to start:
+`Failed to resolve src for import "./node_modules/next/dist/compiled/@next/font/dist/targets/app-page/google-fonts/400"`. The extensionless `400` is the `wght@400` weight axis that Google Fonts inlines into its `@font-face` `url(...)`. Google's CDN response is flaky — a real `woff2` URL one request, a bare `400` the next — and Turbopack's font-URL resolver only accepts a resolvable file extension and throws on the bare one. Known upstream issue: **vercel/next.js#99114**. Not a code bug — the same `next/font/google` setup is stock in every Medusa/Next starter and works whenever the CDN returns the full `.woff2` URL.
+
+**Workarounds ruled out** — `output: 'standalone'` is already set (next.config + build.log `outputFileTracingRoot: "standalone"`) and doesn't touch fonts; `typescript.ignoreBuildErrors` is unrelated. `next build` (webpack) hit the same problem via a *different* path: this build (15.5.24) reads the `src` array to emit `@font-face`, and its validator (`…/local/validate-local-font-function-call.js`) throws `Unexpected file \`${fontFile.path}\`` — i.e. **in this version, array `src` entries must use the key `path`, not `src`**. A single-string `src` is normalised to `{ path: src }` internally, which is why a one-file family works.
+
+**Fix** — self-host all five families with `next/font/local`, removing the CDN dependency entirely:
+- `apps/storefront/src/app/fonts/` (new) — 9 latin `.woff2` vendored from Google Fonts: Bodoni Moda 500/700 normal + 500 italic, Space Mono 400/700, IBM Plex Mono 400/500/700, Black Ops One 400. (Italic Bodoni Moda is its own woff2 on Google; Space Mono & IBM Plex Mono are regular-only families — no synthetic italic — exactly matching the original `next/font/google` configs.)
+- `apps/storefront/src/app/layout.tsx` — `import localFont from "next/font/local"` (default export; `next/font/google` is named, so `import { … } from "next/font/local"` throws "does not provide an export named 'Bodoni_Moda'"). Each family's `src` now points at the vendored files, and array entries use `path`. **Same five CSS variables** (`--font-bodoni`, `--font-bodoni-italic`, `--font-space-mono`, `--font-plex-mono`, `--font-black-ops`) → **no other file touched** (`globals.css`, `tailwind.config.js`, and every `font-[…]` consumer unchanged).
+
+**Verification**
+- `npm run build` (webpack) in `apps/storefront`: the font-resolution error is **gone** — reaches `✓ Compiled successfully` (it used to die at the font stage before compiling).
+- Under `next dev --turbopack`, the `Failed to resolve src for import …/google-fonts/400` crash is resolved because no Google CDN `@font-face` is generated — the fonts are served from `apps/storefront/src/app/fonts/`.
+- **Still failing (pre-existing, NOT this change):** the build then fails prerendering `/404` (React error #31, "object with keys {$$typeof…}") — the exact already-tracked issue in the P4.2b entry above (proven pre-existing there via a `git stash -u` test; still open). The 404 page imports nothing touched here.
+
+**Files touched**
+- `apps/storefront/src/app/layout.tsx` (edited)
+- `apps/storefront/src/app/fonts/*.woff2` (9 new, vendored)
+- `TASKLOG.md` (this entry)
+- `apps/storefront/build.log` — transient verification artifact (deleted; not part of the change)
+
+## Header/footer restoration + dual-React build forensics — 2026-10-19
+
+**Symptom** — Every storefront page (home, /store, PDP, …) rendered with **no header, no footer, no banners**, despite `templates/nav` and `templates/footer` being intact.
+
+**Root cause** — `apps/storefront/src/app/[countryCode]/(main)/layout.tsx` had been gutted during a previous debug session (the "500-on-every-page" incident, P4.2b era): all imports and JSX were removed, leaving a bare `<>{props.children}</>`. The (main) layout group wraps every non-checkout page, so the whole site lost its chrome at once. Nothing in `templates/nav`, `templates/footer`, or the components underneath was ever the problem.
+
+**Fix** — `git restore -- apps/storefront/src/app/[countryCode]/(main)/layout.tsx` → back to HEAD, which renders `<Nav />`, `<CartMismatchBanner />`, `<FreeShippingPriceNudge />`, `<div className="flex-1">{children}</div>`, `<Footer />` in a `flex min-h-screen flex-col`. `npx tsc --noEmit` passes (exit 0). File no longer shows in `git status`.
+
+**Files touched (final state)**
+- `apps/storefront/src/app/[countryCode]/(main)/layout.tsx` — **restored to HEAD** (the fix).
+- `apps/storefront/src/app/not-found.tsx` — gutted to a bare `<div>` during diagnosis, then `git restore`d to HEAD. **No net change.**
+- `apps/storefront/next.config.js` — a `console.error` alias-probe was added, then removed. **Net state = the prior session's single-React webpack alias block, untouched by this session.**
+- `TASKLOG.md` (this entry).
+- Leftover diagnostic artifacts at repo root (delete at leisure): `c:\Users\Owner\Documents\OutPaws\build-probe.log`, `build-probe2.log`.
+
+**Dual-React forensics (diagnostics only — no code changes left behind)**
+- `npm run build` still fails at prerender (pre-existing, tracked since P4.2b), now with sharper evidence:
+  - Probe inside the `webpack()` hook confirmed the React alias **is applied** in all three compilations (server ×2, client), pointing at `apps/storefront/node_modules/react` (19.0.5).
+  - **Bare 404 page (zero imports, one `<div>`) prerenders fine** → root layout, `next/font/local` fonts, `PageChrome`, pre-paint script are all exonerated.
+  - With the original 404 imports (`@medusajs/icons` + `next/link` + `Text`/forwardRef) it fails again; and once a bare 404 passes, the failure **moves to the default `/500` page** — same React #31 ("object with keys {$$typeof, type, key, ref, props}").
+  - Workspace state confirmed: root `package.json` pins `react: 18.3.1` (backend/Medusa) and `apps/storefront/package.json` pins `react: 19.0.5`; `next` and `@medusajs/icons` are **hoisted to the workspace root**, so by plain Node resolution they resolve `react` → 18.3.1.
+- **Stable as of now:** the dev store (`npm run dev --turbopack`, :8000) is fine — header/footer/banners are back on every (main)-group page. The failure is **production-build-only** (SSG of 404/500) and does not affect the running dev site.
+- **OPEN — user's call, do not act until instructed:** align the workspace to a single React 19 for the storefront build (candidate routes: npm `overrides`/reinstall so `next` + `@medusajs/icons` resolve the storefront's 19.0.5 copy, a dedicated local copy under `apps/storefront/node_modules`, or a custom minimal `/500`+`/404` pair that avoids the offending hoisted imports). The webpack alias alone does **not** fix it (proven: alias fires, build still dies).
