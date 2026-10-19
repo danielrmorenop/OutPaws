@@ -7,7 +7,10 @@
  *   Fill                → product.metadata.spec_fill
  *   Dimensions          → product.length/width/height (cm) — only when ALL
  *                         three exist, e.g. "23 x 7 x 6 CM"
- *   Weight              → product.weight (grams) → ounces, 1 decimal
+ *   Weight              → product.weight (grams) → ounces, 1 decimal —
+ *                         P4.3a: the whole row is omitted when weight is
+ *                         missing or converts to 0.0 OZ (placeholder [OZ]
+ *                         included)
  *   Audible output      → product.metadata.spec_audible_output
  *   Recommended for     → product.metadata.spec_recommended_for
  *   Cleaning            → product.metadata.spec_cleaning
@@ -75,6 +78,18 @@ export default function TechnicalReport({
 }) {
   const ph = showPlaceholders()
 
+  // P4.3a — Weight row: omitted entirely when product.weight is missing
+  // (or <= 0) or converts to 0.0 OZ — with the placeholder guard on, even
+  // the [OZ] placeholder is not shown for such products.
+  const weightOz =
+    product.weight != null && product.weight > 0
+      ? gramsToOunces(product.weight)
+      : null
+  const weightRow: Row | null =
+    weightOz && weightOz !== "0.0 OZ"
+      ? { label: "Weight", real: weightOz, placeholder: "[OZ]" }
+      : null
+
   // Real value first; the design's copy is the placeholder shown only when
   // placeholders are on (e.g. [FILL], "Loud", [WASH INSTRUCTIONS]).
   const rawGroups: Group[] = [
@@ -101,11 +116,7 @@ export default function TechnicalReport({
               : null,
           placeholder: "[L × W × H]",
         },
-        {
-          label: "Weight",
-          real: product.weight != null ? gramsToOunces(product.weight) : null,
-          placeholder: "[OZ]",
-        },
+        ...(weightRow ? [weightRow] : []),
       ],
     },
     {

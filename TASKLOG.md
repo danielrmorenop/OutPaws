@@ -419,3 +419,31 @@ Short entry per task: step, what changed, files touched, anything left unverifie
 **Caveats / not yet verified**
 - Verified the **build** end-to-end; a live browser session against the running backend (Postgres + live API env) was not exercised in this session. If a deployed environment still misbehaves, suspect stale artifacts / build cache → force a fresh deploy; if local `npm run dev` misbehaves → restart the dev server. Runtime 500s at that point would be env/config, not React.
 - If React is ever bumped across the workspace, the rule of thumb now encoded in `next.config.js`: **do not** alias `react`/`react-dom` in Next 15.x app builds — the vendored-React aliasing is the intended single-React mechanism.
+
+## P4.3a — Homepage (Hero + Vice Drawer), 2026-10-19
+
+**Scope** (per task): replace the starter homepage on `/{countryCode}` with the zine Hero + Vice Drawer sections from `Main.dc.html`, using the **container-query (`cqw`) scaling method** on the 1440px design canvas, on top of the existing rem/`.page-frame` system.
+
+**What changed**
+- **`styles/globals.css`** — `.page-frame` capped at **90rem** max-width with **7.5rem** horizontal padding (homepage frame); added **`.stage`** (the cqw container: `container-type: inline-size`, so all descendants scale by `1cqw = design px ÷ 14.4`), **`.hp-btn`** (keycap-style CTA) and **`.hp-card-link`** (drawer card underlined link) component classes, all on dossier/zine tokens.
+- **`lib/home-images.ts` (new)** — `heroLarge` / `heroSmall` slot structure for the two hero photos; `src: null` for now (real image URLs pending), `Photo` renders its seeded placeholder until then.
+- **`modules/home/stages/hero-stage.tsx` (new)** — full Hero composition: kicker, headline, intro, CTA, two tilted `Photo`s, rotating stamp, FIG.01 caption. Every child absolutely positioned in **`cqw`** (design px ÷ 14.4) so the whole section scales proportionally with the stage width and never overflows horizontally.
+- **`modules/home/stages/vice-drawer-stage.tsx` (new)** — 3 product cards with the design-specific tilts, prices via the existing `getProductPrice` helper, "See the whole drawer" link out to `/store`.
+- **`app/[countryCode]/(main)/page.tsx` (rewritten)** — starter template removed. Server component fetches the **Vice Drawer** products: resolves the `vice-files` collection by handle → product IDs → re-fetches with region-scoped pricing; falls back to the **3 newest products** if the collection is missing/short. Renders `<HeroStage/>` + `<ViceDrawerStage/>`.
+- **`modules/products/components/pdp-report/technical-report.tsx`** — Weight row: when the product has **no weight**, the row is **omitted** (previously it rendered a bogus value); a weight that converts to 0 is shown as **0.0 OZ** rather than hidden.
+
+**Deliberate deviation**
+- ⚠ **Headline is 140px (9.7222cqw), not the design mock's 158px** — at 158px the third line overlaps the large hero photo. Kept on the design's line-break structure; revisit once real copy/images are in.
+
+**Flags**
+- ⚠ **Hero photos are placeholders** — `home-images.ts` slots exist; drop in real `src` URLs when assets land.
+- ⚠ **Vice Drawer data source** — if `vice-files` collection is ever renamed/removed, the fallback (3 newest products) silently takes over; no alert either way.
+
+**Verification**
+- `npx tsc --noEmit` → **exit 0 (clean)**.
+- ESLint on all 5 changed/created files → **0 errors** (the whole repo sits under the project's lint ignore patterns, consistent with prior P4.2a entries).
+- **SSR HTML check (dev server, `GET /us` → 200):** both `class="stage"` sections present; hero kicker "ISSUE 01", `<h1>` "Bad habits. / Good dog." at `9.7222cqw`, FIG.01 caption ("FLASH ON"), tape, 3 `<img>`s, drawer prices `$14.10 / $24.10 / $26.50`, "See the whole drawer" link — all in the server-rendered markup. Compiled CSS (single linked stylesheet) contains `container-type:inline-size` (`.stage`), `overflow-x`, `.hp-btn`, `.hp-card-link`, `.page-frame`. Inline `aspectRatio` confirmed in source: hero `5 / 3` (design 1440×864), drawer `1440 / 890`.
+- **Not verified:** pixel-level visual pass in a real browser at 1440px and narrower (exact hero composition vs `Main.dc.html`, perceived card tilts, horizontal-overflow behavior), and real-image rendering once `home-images.ts` is populated.
+
+**Follow-up (resolved)**
+- ✅ Orphaned starter components **deleted** (`modules/home/components/hero/index.tsx`, `featured-products/index.tsx`, `featured-products/product-rail/index.tsx`) after a full-`src` grep confirmed the only reference to `home/components` was `featured-products` importing its own `product-rail` — nothing outside the folder imported either. Post-deletion: `npx tsc --noEmit` exit 0 and `GET /us` → 200.

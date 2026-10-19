@@ -25,14 +25,75 @@
 @layer utilities {
   /* P4.2b — Page frame: every page's INNER content goes in this. The
      designs are drawn at 1440px wide, where 1rem = 16px (see the html
-     font-size clamp below), so the padding is exactly 120px there, tapers
-     to 24px on narrow screens, and holds at 160px from 1920px up.
-     Content ceiling is 120rem (1920px at 1440-scale). Backgrounds and the
-     header/footer ink rules stay FULL-BLEED outside the frame. */
+     font-size clamp below), so the padding is exactly 120px there
+     (7.5rem), tapers to 24px on narrow screens, and holds at 7.5rem from
+     1440px up. Content ceiling is 90rem — P4.3a: was 120rem, the cap was
+     too large. Backgrounds and the header/footer ink rules stay
+     FULL-BLEED outside the frame. */
   .page-frame {
-    max-width: 120rem;
+    max-width: 90rem;
     margin-inline: auto;
-    padding-inline: clamp(1.5rem, 8.33vw, 10rem);
+    padding-inline: clamp(1.5rem, 8.33vw, 7.5rem);
+  }
+
+  /* P4.3a — Homepage "stage": a section drawn on the 1440px design
+     canvas. The section itself keeps this fixed shape (full-bleed apart
+     from the 90rem ceiling, centred); its aspect-ratio (design section
+     width/height) is set inline by each stage, and every child is
+     absolutely positioned in cqw units (design px / 14.4, since
+     1cqw = 1% of the stage width = 14.4px at 1440) — so the whole
+     composition scales proportionally at every width, no horizontal
+     overflow (rotated corners past the edge are clipped by the page
+     wrapper's overflow-x-clip). */
+  .stage {
+    position: relative;
+    width: 100%;
+    max-width: 90rem;
+    margin-inline: auto;
+    container-type: inline-size;
+  }
+
+  /* P4.3a — homepage "Raid the stash" button (design `.btn`): striped ink
+     slab, −1° tilt, hover swaps to solid cobalt with white text. Fonts /
+     size / padding are set inline by the hero stage (cqw, so it scales
+     with the stage); tokens below stay on the zine variables. */
+  .hp-btn {
+    display: inline-block;
+    background-color: var(--zine-ink);
+    /* stripe layer: 7% tints of zine.white (TOKENS.md "tints of zine.white") */
+    background-image: repeating-linear-gradient(
+      90deg,
+      rgba(255, 253, 246, 0.07) 0 2px,
+      transparent 2px 5px
+    );
+    color: var(--zine-paper);
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    text-decoration: none;
+    transform: rotate(-1deg);
+    transition:
+      background-color 120ms ease,
+      color 120ms ease;
+  }
+  .hp-btn:hover {
+    background-image: none;
+    background-color: var(--zine-cobalt);
+    color: var(--zine-white);
+  }
+  .hp-btn:focus-visible {
+    outline: 0.25rem solid var(--zine-cobalt);
+    outline-offset: 0.25rem;
+  }
+
+  /* P4.3a — homepage links (drawer product cards + "See the whole
+     drawer →"): ink, hover cobalt (design a / a:hover). */
+  .hp-card-link {
+    color: var(--zine-ink);
+    text-decoration: none;
+  }
+  .hp-card-link:hover {
+    color: var(--zine-cobalt);
   }
 
   /* Chrome, Safari and Opera */
