@@ -575,3 +575,68 @@ A product CSV import (in `apps/backend/static`) contained a column literally nam
 - The transient upload byproduct `apps/backend/static/private-1792350879935-1792350879910-outpaws-products-import-clean.csv-1.json` still lists `[usd]` in its `variant_prices`. It is not the re-import source (the CSVs are, and they are cleaned), so it is harmless — remove or strip it only if you plan to re-import from that exact JSON payload.
 - **Resolution confirmed 2026-10-18:** verified end-to-end — admin loads product list, product page and variant editor with no `Invalid currency code : [usd]` error; prices render correctly; all products (incl. La Chancla and PAW Cone) viewable/editable. Final DB state: only valid codes — `usd` (60), `eur` (24); zero malformed rows.
 
+## Phase A — Repo hygiene (gitignore, untrack artifacts/uploads, tasklog merge, env template) — 2026-10-19
+
+**Scope** — Make the repo clone- and deploy-clean: no secrets, build artifacts, or local uploads tracked in git; one root task log; complete env templates.
+
+**What changed**
+- **Root `.gitignore` (new)** — `.env*` (with `!.env.template`), `node_modules/`, build artifacts (`.next/`, `dist/`, `.turbo/`, `.medusa/`, coverage, `*.tsbuildinfo`), `apps/backend/static/` (Medusa uploads + CSV imports), `*.bak`.
+- **Untracked from the git index (kept on disk):** 31 files under `apps/backend/static/` + `apps/storefront/tsconfig.tsbuildinfo` — now ignored.
+- **Merged the nested `outpaws/tasklog.md` into this file** — the "Invalid currency code : [usd]" data-fix entry, the previously missing **P3.4 main entry** (PageChrome / `font.variable` TS fix / globals.css block) + its resolution note; the nested file was then deleted.
+- **`apps/backend/.env.template` completed** — added the missing `AUTH_MFA_ENCRYPTION_KEY` and `MEDUSA_ADMIN_ONBOARDING_TYPE` / `MEDUSA_ADMIN_ONBOARDING_NEXTJS_DIRECTORY`.
+- Both `Modelfile` and `Modelfle` (the typo) retained deliberately.
+
+**Files touched**
+- **Created:** `.gitignore` (repo root)
+- **Edited:** `TASKLOG.md` (P3.4 entry + merge + this entry), `apps/backend/.env.template`
+- **Deleted:** `my-store-backend/outpaws/tasklog.md` (merged above)
+- **Untracked (kept on disk):** `apps/backend/static/*` (31 files), `apps/storefront/tsconfig.tsbuildinfo`
+
+**Status:** Committed `f3576c5`, pushed to `origin/master`.
+
+## Phase B — Build verification (working tree + fresh clone) + DEPLOY-NOTES.md — 2026-10-19
+
+**Scope** — Prove the repo builds cleanly from scratch (fresh clone → `npm ci` → both app builds), then write the deploy reference (env vars + platform wiring) for the later Vercel + Render task.
+
+**Verification — all PASS**
+- `npm run build` in `apps/backend` (working tree): exit 0 — backend + admin bundle built.
+- `npm run build` in `apps/storefront` (working tree): exit 0 — compiled, 22/22 routes.
+- Fresh clone (in `%TEMP%`) → `npm ci`: exit 0, 1,914 packages, lockfile-driven.
+- Fresh clone → `apps/backend` build: exit 0 (8.3s backend / 24.7s admin bundle).
+- Fresh clone → `apps/storefront` build: exit 0, compiled, 22/22 routes (one transient "exit 1" was a PowerShell-redirect false positive — a direct re-run confirmed exit 0).
+- React dual pinning survives the lockfile: storefront **19.0.5** / backend **18.3.1** in the clone (root `overrides`).
+- All 9 vendored `.woff2` fonts committed + present in the clone (no build-time font fetch).
+
+**Notes from the builds**
+- `medusa build` warns `redisUrl not found. A fake redis instance will be used.` — harmless at build time; `medusa start` needs a real `REDIS_URL`.
+- `medusa build` passes without a live Postgres; `medusa start` needs `DATABASE_URL` + migrations applied.
+- Next.js "multiple lockfiles" warning = a stray `C:\Users\Owner\package-lock.json` **above** the git root, dev-machine only (not in the repo, won't exist on Vercel/Render). If it ever matters: set `outputFileTracingRoot` in `next.config.js`.
+- `npm audit` in the fresh clone: 75 vulnerabilities (19 moderate, 56 high) — recorded for a later security pass; not a build blocker.
+- Known npm noise: `npm warn Unknown project config "auto-install-peers"` (pre-existing `.npmrc`; harmless).
+
+**What changed**
+- **`DEPLOY-NOTES.md` (new, repo root)** — full deploy reference: repo layout + platform root directories, Node 22+ requirement, install/build/start commands, env-var tables (11 backend / 12 storefront with required/optional status), pre-deploy prerequisites, Render + Vercel wiring (incl. Postgres/Redis + persistent disk for uploads).
+
+**Files touched**
+- **Created:** `DEPLOY-NOTES.md`
+- **Transient (removed after verification):** fresh clone at `%TEMP%\outpaws-fresh-clone`, `build-attempt.log` × 2.
+
+**Status:** Committed `57fd140`, pushed to `origin/master`. **Phase B complete** — all three gates met.
+
+## Phase C — Deployment (Vercel + Render) — task list, NOT started (awaiting go-ahead) — 2026-10-19
+
+**Prerequisites, in order** (full detail in `DEPLOY-NOTES.md` §4):
+1. **`apps/backend/src/migration-scripts/initial-data-seed.ts`** — fix **EUR currency + demo products → USD / worldwide** BEFORE the first production database migration (admin UI crash risk on bad currency; demo data would land in production).
+2. **Payments** — configure `@medusajs/payment-stripe` (or Medusa Payments) on the backend, link it to the region, set `NEXT_PUBLIC_STRIPE_KEY` on the storefront (checkout cannot complete a real card order until then).
+3. **Admin user** — create the production admin account (or run onboarding once; then `MEDUSA_ADMIN_ONBOARDING_TYPE=none`).
+4. **Uploads persistence** — `apps/backend/static/` is gitignored; attach a Render **persistent disk** (or an S3 media provider) so file uploads + CSV imports survive rebuilds.
+
+**Platform wiring** (per `DEPLOY-NOTES.md` §5):
+- **Render (backend):** root `my-store-backend/outpaws`; Node **22+ set explicitly**; `npm ci` at the monorepo root (npm workspaces); build/start the `apps/backend` workspace; add **Postgres + Redis** services and wire `DATABASE_URL` / `REDIS_URL`; persistent disk for `static/`.
+- **Vercel (storefront):** root directory `my-store-backend/outpaws/apps/storefront`; `npm ci` from `my-store-backend/outpaws`; build `next build`; set the §3.2 env vars (`NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY`, `NEXT_PUBLIC_MEDUSA_BACKEND_URL`, `NEXT_PUBLIC_DEFAULT_REGION`, `NEXT_PUBLIC_BASE_URL` + optionals).
+- **CORS:** once domains are known, set `STORE_CORS` / `ADMIN_CORS` / `AUTH_CORS` on the backend to the real storefront origin(s).
+- **Secrets to generate:** `JWT_SECRET`, `COOKIE_SECRET`, `AUTH_MFA_ENCRYPTION_KEY` (32-byte hex).
+
+**Go-live switch:** `NEXT_PUBLIC_ALLOW_INDEXING=true` **+ Vercel rebuild** (site is `noindex, nofollow` by default — layout `metadata.robots` + `app/robots.ts`).
+
+**Status:** Task list only — no Phase C work started yet.
