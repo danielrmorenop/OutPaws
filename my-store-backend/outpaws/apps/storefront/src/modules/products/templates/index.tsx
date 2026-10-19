@@ -4,7 +4,9 @@ import { HttpTypes } from "@medusajs/types"
 import Photo from "@modules/common/components/photo"
 import PdpBuybox from "@modules/products/components/pdp-buybox"
 import RelatedCaseFiles from "@modules/products/components/related-case-files"
-import ProductTabs from "@modules/products/components/product-tabs"
+import Exhibits from "@modules/products/components/pdp-report/exhibits"
+import TechnicalReport from "@modules/products/components/pdp-report/technical-report"
+import WitnessStatements from "@modules/products/components/pdp-report/witness-statements"
 
 import ProductInfoBand from "./product-info-band"
 
@@ -16,10 +18,17 @@ import ProductInfoBand from "./product-info-band"
  *   2. two-column grid: tilted Photo (dossier variant, "EXHIBIT A") +
  *      the buybox (title / price / redacted description / option chips /
  *      EXECUTE keycap) — `pdp-buybox`
- *   3. RELATED CASE FILES — `related-case-files`
- *   4. the starter's "Product Information" + "Shipping & Returns"
- *      accordion — KEPT per THETASK.md (it is where the shipping/returns
- *      wording call will ultimately land)
+ *   3. EXHIBITS B–D (product images 2–4, placeholder frames behind the
+ *      NEXT_PUBLIC_SHOW_PLACEHOLDERS guard) — `pdp-report/exhibits`
+ *   4. TECHNICAL REPORT (FORM OP-TR-01 spec card + THREAT LEVEL box) —
+ *      `pdp-report/technical-report`
+ *   5. WITNESS STATEMENTS (placeholder copy only today — no endpoint;
+ *      hidden when the guard is off) — `pdp-report/witness-statements`
+ *   6. RELATED CASE FILES — `related-case-files`
+ *
+ * The starter's "Product Information" + "Shipping & Returns" accordion is
+ * REMOVED (P4.2b) — the technical report + the buybox custody line carry
+ * that content.
  *
  * Product data is fetched in the page route (`listProducts` — P4.1's
  * fields string untouched, per the TASKLOG warning). Horizontal padding is
@@ -36,7 +45,6 @@ type ProductTemplateProps = {
 
 const ProductTemplate = ({
   product,
-  region,
   countryCode,
   images,
 }: ProductTemplateProps) => {
@@ -91,14 +99,18 @@ const ProductTemplate = ({
         <PdpBuybox product={product} countryCode={countryCode} />
       </div>
 
-      {/* 3 — RELATED CASE FILES (design .rel) */}
-      <RelatedCaseFiles product={product} countryCode={countryCode} />
+      {/* 3 — EXHIBITS B–D (design: 1.5fr / 1fr / 1fr, 36px gap) */}
+      <Exhibits product={product} images={images} />
 
-      {/* 4 — the starter's accordion (Product Information / Shipping &
-          Returns) — kept for the pending wording call (THETASK.md). */}
-      <div className="mt-[4rem]" data-testid="product-tabs-container">
-        <ProductTabs product={product} />
-      </div>
+      {/* 4 — TECHNICAL REPORT (design: 1fr / 360px, 40px gap) */}
+      <TechnicalReport product={product} />
+
+      {/* 5 — WITNESS STATEMENTS (hidden when placeholders are off and no
+          real data exists yet) */}
+      <WitnessStatements />
+
+      {/* 6 — RELATED CASE FILES (design .rel) */}
+      <RelatedCaseFiles product={product} countryCode={countryCode} />
     </div>
   )
 }
