@@ -1,0 +1,76 @@
+# syntax=docker/dockerfile:1.7
+# ============================================================================
+# OutPaws backend — Medusa 2 production image
+#
+# Build context = monorepo root (my-store-backend/outpaws), NOT deploy/.
+# Local build:
+#   docker build -f deploy/backend.Dockerfile -t outpaws/backend my-store-backend/outpaws
+# CI build (see .github/workflows/build-images.yml):
+#   context: my-store-backend/outpaws   file: deploy/backend.Dockerfile
+#
+# The repo's own Render deploy (apps/backend/render.yaml) runs:
+#   npm ci && npm run build && npx medusa db:migrate && npx medusa start
+# from apps/backend. This Dockerfile mirrors that exact, known-good sequence
+# so the container behaves identically.
+#
+# Memory target on a t3.small (2 GB): hard-capped at 900m in docker-compose.yml.
+# ============================================================================
+
+# ---------------------------------------------------------------------------
+# Stage 1 — install the full workspace (backend needs peer deps + workspace links)
+# ---------------------------------------------------------------------------
+FROM node:22-slim AS deps
+WORKDIR /app
+# Copy only the manifests first so this layer caches until the lockfile changes.
+COPY package.json package-lock.json ./
+COPY apps/backend/package.json apps/backend/
+COPY apps/storefront/package.json apps/storefront/
+# `npm ci` uses the committed package-lock.json (reproducible). `.npmrc` sets
+# legacy-peer-deps / auto-install-peers for the mixed-React workspace.
+RUN npm ci
+
+# ---------------------------------------------------------------------------
+# Stage 2 — build Medusa (produces apps/backend/.medusa, incl. .medusa/server)
+# ---------------------------------------------------------------------------
+FROM node:22-slim AS build
+WORKDIR /app
+COPY --from=deps /app/node_modules ./node_modules
+COPY package.json package-lock.json ./
+COPY apps/backend apps/backend
+ENV NODE_ENV=production
+# `medusa build` via the workspace script (turbo filter @dtc/backend under the hood).
+RUN npm run build -w apps/backend
+
+# ---------------------------------------------------------------------------
+# Stage 3 — runtime: the fully-built tree + a non-root user + healthcheck
+# ---------------------------------------------------------------------------
+FROM node:22-slim AS runtime
+# ca-certificates: TLS for outbound calls. curl: container healthcheck.
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends ca-certificates curl \
+  && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+# Bring the complete build-stage filesystem (all node_modules + apps/backend +
+# the .medusa build output). This guarantees `medusa start` has every dependency
+# it used at build time (e.g. @swc/core, pulled in via @medusajs/framework).
+COPY --from=build /app ./
+
+# Non-root runtime user.
+RUN useradd -m -u 1000 medusa \
+  && mkdir -p apps/backend/static \
+  && chown -R medusa:medusa /app
+
+ENV NODE_ENV=production \
+    PORT=9000
+WORKDIR /app/apps/backend
+USER medusa
+EXPOSE 9000
+
+# Medusa exposes a /health route; give the JVM... er, Node heap time to boot.
+HEALTHCHECK --interval=30s --timeout=10s --start-period=90s --retries=5 \
+  CMD curl -fsS http://localhost:9000/health || exit 1
+
+# `db:migrate` is idempotent and runs on every start (matches render.yaml),
+# then `medusa start` serves the API + admin on :9000.
+CMD ["sh", "-c", "npx medusa db:migrate && npx medusa start"]

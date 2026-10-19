@@ -1,0 +1,166 @@
+# ============================================================================
+# OutPaws — single-host Docker Compose stack
+#
+# Postgres 16 + Redis 7 + Medusa backend + Next.js storefront + Caddy.
+# Only Caddy publishes ports (80/443); everything else stays on the internal
+# `internal` network. Memory is hard-capped to fit a t3.small (2 GB RAM).
+#
+# Usage:
+#   cd deploy
+#   cp .env.example .env   # then fill in secrets + domains
+#   docker compose up -d
+#
+# NOTE on memory: 900m (backend) + 400m (storefront) + PG + Redis + Caddy +
+# OS ≈ 1.6-1.9 GB. If you see OOM-kills, raise the box to t3.medium (4 GB)
+# or trim shared_buffers / the caps below.
+# ============================================================================
+
+name: outpaws   # fixed project name -> stable volume names (outpaws_postgres_data, ...)
+
+services:
+  # ------------------------------------------------------------- Postgres 16
+  postgres:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-outpaws}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in deploy/.env}
+      POSTGRES_DB: ${POSTGRES_DB:-outpaws}
+    # Tuned for a 2 GB box (default shared_buffers is 128MB, max_conn 100).
+    command:
+      - postgres
+      - -c
+      - shared_buffers=256MB
+      - -c
+      - effective_cache_size=1GB
+      - -c
+      - work_mem=4MB
+      - -c
+      - maintenance_work_mem=64MB
+      - -c
+      - max_connections=50
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks: [internal]
+    # No published ports — reachable only on the internal network.
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-outpaws} -d ${POSTGRES_DB:-outpaws}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+
+  # --------------------------------------------------------------- Redis 7
+  redis:
+    image: redis:7
+    restart: unless-stopped
+    # AOF persistence (Medusa uses Redis for caching + workflow/event state)
+    # with a hard cap. `noeviction` prefers an error over silently dropping
+    # workflow events; raise --maxmemory if you hit it.
+    command:
+      - redis-server
+      - --appendonly
+      - "yes"
+      - --maxmemory
+      - 128mb
+      - --maxmemory-policy
+      - noeviction
+    volumes:
+      - redis_data:/data
+    networks: [internal]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
+
+  # ------------------------------------------------------- Medusa backend
+  backend:
+    image: ghcr.io/${GITHUB_ORG:-outpaws}/backend:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: "9000"
+      DATABASE_URL: postgresql://${POSTGRES_USER:-outpaws}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-outpaws}
+      REDIS_URL: redis://redis:6379
+      # Medusa secrets (generate 32-byte hex values — see DEPLOY-AWS.md)
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in deploy/.env}
+      COOKIE_SECRET: ${COOKIE_SECRET:?set COOKIE_SECRET in deploy/.env}
+      AUTH_MFA_ENCRYPTION_KEY: ${AUTH_MFA_ENCRYPTION_KEY:?set AUTH_MFA_ENCRYPTION_KEY in deploy/.env}
+      # CORS: storefront + admin origins (AUTH_CORS must include BOTH)
+      STORE_CORS: ${STORE_CORS}
+      ADMIN_CORS: ${ADMIN_CORS}
+      AUTH_CORS: ${AUTH_CORS}
+      # Skip the interactive first-run wizard in production
+      MEDUSA_ADMIN_ONBOARDING_TYPE: ${MEDUSA_ADMIN_ONBOARDING_TYPE:-none}
+    volumes:
+      # Medusa writes uploaded product/customer images to apps/backend/static
+      - backend_uploads:/app/apps/backend/static
+    networks: [internal]
+    mem_limit: 900m
+    # No published ports — Caddy reverse-proxies to :9000.
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:9000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 90s
+
+  # ---------------------------------------------------- Next.js storefront
+  storefront:
+    image: ghcr.io/${GITHUB_ORG:-outpaws}/storefront:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_started
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      # NEXT_PUBLIC_* are already inlined at build time; set the backend URL
+      # here too so SSR (server-side) reads resolve to the public API host.
+      NEXT_PUBLIC_MEDUSA_BACKEND_URL: ${NEXT_PUBLIC_MEDUSA_BACKEND_URL}
+      NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY: ${NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY}
+    networks: [internal]
+    mem_limit: 400m
+    # No published ports — Caddy reverse-proxies to :3000.
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:3000/"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+
+  # -------------------------------------------------------------- Caddy
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "80:80"          # HTTP + ACME (Let's Encrypt) challenge
+      - "443:443"        # HTTPS
+      - "443:443/udp"    # HTTP/3 (QUIC)
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data      # ACME certs (persist across image updates)
+      - caddy_config:/config  # Caddy's on-disk config/state
+    depends_on:
+      - backend
+      - storefront
+    networks: [internal]
+    mem_limit: 128m
+
+volumes:
+  postgres_data:
+  redis_data:
+  backend_uploads:
+  caddy_data:
+  caddy_config:
+
+networks:
+  internal:
+    driver: bridge

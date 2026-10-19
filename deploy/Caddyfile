@@ -1,0 +1,61 @@
+# ============================================================================
+# OutPaws — Caddy reverse proxy (automatic HTTPS)
+#
+# Caddy obtains + renews Let's Encrypt certificates automatically for the two
+# hostnames below. That requires REAL DNS:
+#     A  store.your-domain.com  ->  <EC2 public IP>
+#     A  api.your-domain.com    ->  <EC2 public IP>
+# (use AAAA if you have an IPv6 address). Update the `your-domain.com` tokens
+# below to your actual domain, matching the DNS records exactly.
+#
+# Only Caddy is exposed to the internet (ports 80/443). Everything else on the
+# Compose network stays private.
+# ============================================================================
+
+# Global options
+{
+	# (Optional) Email for Let's Encrypt expiry notices:
+	# 	email you@example.com
+
+	# Serve HTTP/3 (QUIC) over the 443/udp port defined in docker-compose.yml
+	# 	http3
+}
+
+# ---------------------------------------------------------------------------
+# Storefront  (Next.js SSR)  ->  storefront:3000
+# ---------------------------------------------------------------------------
+store.your-domain.com {
+	# Security headers (Caddy already sets Referrer-Policy / X-Content-Type-Options
+	# by default; these make the intent explicit)
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Frame-Options "DENY"
+		-Server
+	}
+
+	# Compress text-ish responses (images / already-compressed payloads are skipped
+	# automatically because they don't match the compressible MIME allow-list)
+	encode gzip zstd
+
+	reverse_proxy storefront:3000
+}
+
+# ---------------------------------------------------------------------------
+# Backend  (Medusa API + Admin UI)  ->  backend:9000
+# ---------------------------------------------------------------------------
+api.your-domain.com {
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		-Server
+	}
+
+	encode gzip zstd
+
+	# Caddy proxies WebSockets automatically (Medusa admin live updates / SSE).
+	# Larger request bodies for product-image uploads:
+	request_body {
+		max_size 50MB
+	}
+
+	reverse_proxy backend:9000
+}

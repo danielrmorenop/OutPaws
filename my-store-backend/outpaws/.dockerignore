@@ -1,0 +1,42 @@
+# Keep Docker build context lean and reproducible.
+# The Dockerfiles live in deploy/ but the build context is this monorepo root,
+# so ignore build artifacts / local state that must never be baked in.
+
+# Node
+node_modules
+**/node_modules
+**/node_modules/.cache
+npm-debug.log*
+.yarn
+.yarnrc.yml
+
+# Medusa build output (regenerated inside the image)
+.medusa
+**/.medusa
+
+# Next.js build output (regenerated inside the image)
+.next
+**/.next
+out
+
+# Runtime uploads / local media (never commit into an image)
+apps/backend/static
+**/static/private
+**/public/uploads
+*.log
+
+# Local environment files (CI passes build args instead)
+.env
+.env.*
+!.env.example
+.env.local
+.env.development
+.env.production
+*.local
+
+# VCS + editor
+.git
+.gitignore
+.vscode
+.idea
+.DS_Store

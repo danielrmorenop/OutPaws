@@ -1,0 +1,131 @@
+# ============================================================================
+# OutPaws — build & push production images to GHCR
+#
+# Builds BOTH apps from the monorepo root (my-store-backend/outpaws) and pushes
+# to ghcr.io/<owner>/backend and ghcr.io/<owner>/storefront, tagged with the
+# commit SHA (and `latest`).
+#
+# Trigger: every push to `master`, plus manual runs (Actions → "Build & push").
+#
+# ---------------------------------------------------------------------------
+# SETUP (one-time, in your GitHub repo):
+#   1. Settings → Secrets and variables → Actions → Variables (NOT Secrets):
+#        NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY   = pk_...          (REQUIRED)
+#        NEXT_PUBLIC_MEDUSA_BACKEND_URL       = https://api.<domain>
+#        NEXT_PUBLIC_DEFAULT_REGION           = US (or your code)
+#        NEXT_PUBLIC_BASE_URL                 = https://store.<domain>
+#        NEXT_PUBLIC_STRIPE_KEY               = pk_live_...
+#        NEXT_PUBLIC_MEDUSA_PAYMENTS_PUBLISHABLE_KEY = pk_...
+#        NEXT_PUBLIC_MEDUSA_PAYMENTS_ACCOUNT_ID      = ba_...
+#        NEXT_PUBLIC_SHOW_PLACEHOLDERS        = true
+#        NEXT_PUBLIC_ALLOW_INDEXING           = true
+#      (NEXT_PUBLIC_* are public by nature — Variables, not Secrets, is correct.)
+#   2. Settings → Packages → (no extra setup; GITHUB_TOKEN gets `packages: write`).
+#   3. First time, run it manually so GHCR creates the two packages, then
+#      on the EC2 box we log in to pull them (see DEPLOY-AWS.md).
+# ============================================================================
+
+name: Build & push images
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  REGISTRY: ghcr.io
+  # Build context is the monorepo; Dockerfiles are in deploy/ (repo root).
+  CONTEXT: my-store-backend/outpaws
+  PLATFORMS: linux/amd64
+
+jobs:
+  # -------------------------------------------------------------------------
+  # Backend (Medusa). No build args needed — all config is runtime env.
+  # -------------------------------------------------------------------------
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up QEMU
+        uses: qemu/qemu-action@v3
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build & push backend
+        uses: docker/build-push-action@v6
+        with:
+          context: ${{ env.CONTEXT }}
+          file: deploy/backend.Dockerfile
+          platforms: ${{ env.PLATFORMS }}
+          push: true
+          tags: |
+            ghcr.io/${{ github.repository_owner }}/backend:latest
+            ghcr.io/${{ github.repository_owner }}/backend:sha-${{ github.sha }}
+          cache-from: type=gha,scope=backend
+          cache-to: type=gha,scope=backend,mode=max
+          labels: |
+            org.opencontainers.image.source=${{ github.repositoryUrl }}
+            org.opencontainers.image.revision=${{ github.sha }}
+
+  # -------------------------------------------------------------------------
+  # Storefront (Next.js). NEXT_PUBLIC_* MUST be build args or `next build`
+  # aborts (check-env-variables.js). Sourced from GitHub *Variables* (vars.*).
+  # -------------------------------------------------------------------------
+  storefront:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up QEMU
+        uses: qemu/qemu-action@v3
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build & push storefront
+        uses: docker/build-push-action@v6
+        with:
+          context: ${{ env.CONTEXT }}
+          file: deploy/storefront.Dockerfile
+          platforms: ${{ env.PLATFORMS }}
+          push: true
+          tags: |
+            ghcr.io/${{ github.repository_owner }}/storefront:latest
+            ghcr.io/${{ github.repository_owner }}/storefront:sha-${{ github.sha }}
+          build-args: |
+            NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY=${{ vars.NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY }}
+            NEXT_PUBLIC_MEDUSA_BACKEND_URL=${{ vars.NEXT_PUBLIC_MEDUSA_BACKEND_URL }}
+            NEXT_PUBLIC_DEFAULT_REGION=${{ vars.NEXT_PUBLIC_DEFAULT_REGION }}
+            NEXT_PUBLIC_BASE_URL=${{ vars.NEXT_PUBLIC_BASE_URL }}
+            NEXT_PUBLIC_STRIPE_KEY=${{ vars.NEXT_PUBLIC_STRIPE_KEY }}
+            NEXT_PUBLIC_MEDUSA_PAYMENTS_PUBLISHABLE_KEY=${{ vars.NEXT_PUBLIC_MEDUSA_PAYMENTS_PUBLISHABLE_KEY }}
+            NEXT_PUBLIC_MEDUSA_PAYMENTS_ACCOUNT_ID=${{ vars.NEXT_PUBLIC_MEDUSA_PAYMENTS_ACCOUNT_ID }}
+            NEXT_PUBLIC_SHOW_PLACEHOLDERS=${{ vars.NEXT_PUBLIC_SHOW_PLACEHOLDERS }}
+            NEXT_PUBLIC_ALLOW_INDEXING=${{ vars.NEXT_PUBLIC_ALLOW_INDEXING }}
+          cache-from: type=gha,scope=storefront
+          cache-to: type=gha,scope=storefront,mode=max
+          labels: |
+            org.opencontainers.image.source=${{ github.repositoryUrl }}
+            org.opencontainers.image.revision=${{ github.sha }}

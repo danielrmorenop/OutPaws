@@ -662,3 +662,35 @@ A product CSV import (in `apps/backend/static`) contained a column literally nam
 - ⚠ **`disk.mountPath`** assumes Render's app root is `/opt/render/src`; if uploads don't persist, confirm the app root via `render shell`.
 
 **Status** — Prep complete (Blueprint + env checklist ready). Remaining is manual/external: push to git, import into **Render** (Blueprint) + **Vercel** (root dir `my-store-backend/outpaws/apps/storefront`), fill the CORS vars + the prod `pk_…`, create the prod admin user, (optionally) wire Stripe, then flip go-live. Optional one-time seed after first deploy (Render Shell): `cd apps/backend && npx medusa seed -f src/migration-scripts/initial-data-seed.ts`.
+
+## Phase C.2 — Self-hosted deployment: single EC2 (t3.small) + Docker Compose + Caddy + GHCR — 2026-10-19
+
+**Scope** — Deliver the production stack on one EC2 box: Medusa backend + Next.js storefront + Postgres 16 + Redis 7 behind Caddy (automatic HTTPS). Images are built by GitHub Actions and pushed to GHCR. This supersedes the Render/Vercel plan (Phase C.1) with the same env-var contract.
+
+**What changed**
+- **`deploy/backend.Dockerfile`** — 3-stage `node:22-slim` (deps → build → runtime), built from the **monorepo root** (context `my-store-backend/outpaws`). `npm ci` (whole workspace) → `npm run build -w apps/backend` (→ `apps/backend/.medusa`) → runtime copies the built tree, drops to a non-root `medusa` user, `EXPOSE 9000`, starts `npx medusa db:migrate && npx medusa start` (idempotent migrations, mirrors `render.yaml`).
+- **`deploy/storefront.Dockerfile`** — 3-stage; `next build` with all 9 `NEXT_PUBLIC_*` build args (inlined at build time; the app hard-fails the build without `NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY`, per `check-env-variables.js`); runtime `next start -p 3000`, non-root `app`.
+- **`deploy/docker-compose.yml`** — 5 services on a private bridge net: Postgres 16 (256MB shared_buffers, 50 conns), Redis 7 (AOF, 128MB `noeviction`), backend (`:9000`, 900m cap), storefront (`:3000`, 400m cap), Caddy (80/443/443-udp, 128m). Only Caddy exposes ports. Volumes: `postgres_data` / `redis_data` / `backend_uploads` (→ `/app/apps/backend/static`) / `caddy_data` / `caddy_config`.
+- **`deploy/Caddyfile`** — `store.<domain>` → `storefront:3000`, `api.<domain>` → `backend:9000`; auto-HTTPS, HSTS + X-Frame-Options, `gzip`/`zstd`, 50MB request body, WebSockets for the admin.
+- **`deploy/DEPLOY-AWS.md`** — runbook: EC2 + security groups, DNS A/AAAA, Actions → GHCR, `deploy/.env` secrets, first-boot `docker compose up -d`, backup/restore, cost guardrails, troubleshooting.
+- **`deploy/.env.example`** — compose variable source: Postgres creds, 3 Medusa secrets, CORS origins, onboarding flag, `NEXT_PUBLIC_*`, optional S3 backup creds.
+- **`deploy/backup.sh` / `deploy/restore.sh`** (executable) — `pg_dump` + Redis `SAVE` into a timestamped bundle, optional S3 push + retention pruning; restore reconstructs both.
+- **`.github/workflows/build-images.yml`** — on push to `master` (or manual): build + push `ghcr.io/<owner>/backend` and `…/storefront` (`latest` + `sha-<sha>`, `linux/amd64`); storefront build args sourced from GitHub **Variables**.
+- **`my-store-backend/outpaws/.dockerignore`** — keeps `apps/**` while excluding `node_modules`, `.medusa`, `.next`, `apps/backend/static`, `.env*`, and VCS/editor files so the build context stays lean and no local state is baked in.
+
+**Verified (this session)**
+- Workspace build spec resolves from the monorepo root: `npm pkg get -w apps/backend name` → `@dtc/backend` (both the path and the name forms work).
+- Build tools present + hoisted to root `node_modules/.bin`: `medusa` (backend `build` script = `medusa build`), `next` (storefront `build` script = `next build`).
+- Build gate confirmed: `check-env-variables.js` requires `NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY` at `next build` — CI supplies it as a required build arg; the other 8 are optional.
+- Cross-file consistency: CI push names == compose pull names; compose ports/healthchecks == Dockerfile `EXPOSE` + Caddyfile upstreams; every compose `${VAR}` exists in `.env.example`; the `apps/backend/static` mount path matches the backend Dockerfile.
+
+**Flags**
+- ⚠ **No images on GHCR yet** — trigger `Actions → Build & push images` (or a `master` push) before the EC2 pull; the `deploy/` files are committed but the packages don't exist until that run.
+- ⚠ **`NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY`** must be a GitHub **Variable** (not a secret) before the first storefront build, or the build fails fast.
+- ⚠ **`deploy/.env` is not committed** — on the EC2 box, `cp .env.example .env`, then set a real `POSTGRES_PASSWORD`, the three 64-hex secrets, real CORS origins, and the prod `pk_…`.
+- ⚠ **Domains are placeholders** (`store.<domain>` / `api.<domain>`) in `Caddyfile` + `.env.example` + CORS — replace them and add matching DNS before boot.
+- ⚠ **t3.small is 2 GB RAM** — the caps are tight (900m / 400m / PG / Redis / Caddy); if containers OOM, move to `t3.medium` or trim `shared_buffers` / the caps.
+- ⚠ **`render.yaml` / `VERCEL-ENV.md`** (Phase C.1) still sit at the repo root; the `deploy/` EC2 path supersedes them — archive once EC2 is live.
+- ⚠ **Manual prerequisites remain** (Phase C.1): configure Stripe/Medusa Payments, create the prod admin, then optionally one-time seed: `cd apps/backend && npx medusa seed -f src/migration-scripts/initial-data-seed.ts`.
+
+**Status** — Deployment infrastructure complete and self-consistent (Dockerfiles, compose, Caddy, runbook, backup scripts, CI). Not yet deployed: needs the first GHCR image build, real secrets + domains in `deploy/.env`, and `docker compose up -d` on the provisioned EC2 box.
