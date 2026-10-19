@@ -183,3 +183,24 @@ Short entry per task: step, what changed, files touched, anything left unverifie
 - `npx tsc --noEmit` in `apps/storefront`: **exit 0, clean**.
 - Not run in a browser this session (no servers per task rules). Left to review at 1440px: tape clearly overlapping each top edge of all six frames, third top-row frame now visibly 4:3, placeholder captions readable.
 - Note: the old hand-rolled frames carried `contrast-[1.35] grayscale-[0.4]`; `<Photo>` placeholders don't (shared component stays neutral) — cosmetic only, flag if the washed-look matters for the placeholder pass.
+
+## P3.5 follow-up 2 — `<Photo>` zero-height frame collapse fixed, 2026-10-18
+
+**Root cause (why only tape + captions showed on /zine)**
+- `<Photo>`'s root was `className="relative inline-block"` with **no width**, and both of its children — the `next/image` `fill` image and the gradient placeholder — are `position:absolute`. An inline-block with `width:auto` sizes to its in-flow content; absolutely positioned content contributes nothing, so the root collapsed to **0px wide**. The frame div (`w-full` = 100% of an indefinite width → 0) then had `aspect-ratio` set but no definite width to derive height from → **0×0 frame**.
+- The only survivors were `.tape-dossier` (fixed 96×26px, absolutely positioned — unaffected by the zero width) and the `Fig.` `figcaption`s below the frame. Product thumbnails never showed the bug because the thumbnail consumer always passes explicit widths (`w-[180px]` etc.) via `className`.
+
+**What changed**
+- **`<Photo>` root made block-level** (`apps/storefront/src/modules/common/components/photo/index.tsx`) — `relative inline-block` → **`relative block`**, with a comment explaining the sizing contract. A block element with `width:auto` fills its containing block, so the frame's `aspect-ratio` always has a definite width to compute a real height from — with or without an image. The placeholder (`absolute inset-0`) already fills the frame exactly; the docblock now states the always-sized guarantee explicitly.
+- **Thumbnail consumer unaffected by design:** `clx` is plain `clsx` (no tailwind-merge), and in the compiled stylesheet `w-full` sorts AFTER `w-[180px]` — so adding a blanket `w-full` to the root would have broken every product thumbnail. `display:block` avoids that entirely: a block root honors the consumer's explicit `w-[180px]/w-[290px]/w-[440px]/w-full` width utilities directly, identical to the old inline-block behavior for those sizes.
+- **`/zine` § 02 aspects normalized to the design's slot ratios** (`apps/storefront/src/app/[countryCode]/(main)/zine/page.tsx`) — explicit aspect + verbatim caption per frame: **landscape 4/3** for the wide shots (porch, beach parking lot, messy rug, porch swing) and **portrait 4/5** for the tall ones (late-night lounge, tile floor). Replaced the mixed 13/10 · 6/8 · 3/4 · 16/10 set. Captions remain verbatim in `alt`, `Fig. 01` / `Fig. 04` `figcaption`s kept, tape (`z-10`, after the frame in DOM) still stacks above each top edge.
+
+**Files touched**
+- `apps/storefront/src/modules/common/components/photo/index.tsx` (root `inline-block` → `block` + sizing comment + docblock note)
+- `apps/storefront/src/app/[countryCode]/(main)/zine/page.tsx` (`flashFrames` aspects + comment only)
+- `TASKLOG.md` (this entry)
+
+**Verification**
+- `npx tsc --noEmit` in `apps/storefront`: **exit 0, clean** (only the pre-existing npm `auto-install-peers` stderr config warning).
+- 1440px layout verified **by static computation** (no servers allowed this session — a live browser pass is still worth a click): content column = 1440 − 2×120px = 1200px; `lg:grid-cols-3` with 48px gaps → 368px columns; `figure.mx-4` → each `<Photo>` root = **336px wide** (definite). Frames: 4/3 → ≈336×252px (+10px white border each side); 4/5 → ≈336×420px. Both non-zero, so all six frames render with their gradient placeholder + mono caption (`absolute inset-0` fills the padding box inside the border). Tape: 96×26px `.tape-dossier` at `-top-3 z-10`, painted above the top edge of every frame. `Fig. 01` / `Fig. 04` captions sit below their frames as before.
+- Not run in a browser this session (no servers per task rules) — final visual confirmation at 1440px (six visible frames, tape overlap, caption legibility) is a 10-second click when the dev server next runs.

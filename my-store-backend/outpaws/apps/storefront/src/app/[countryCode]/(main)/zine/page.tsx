@@ -81,14 +81,16 @@ const channelCards = [
 
 // Tilted 35mm flash frames — the design's placeholder captions, kept
 // verbatim ("[35MM FLASH — …]") with their per-frame tilts from the
-// artboard (degrees) and CSS aspect-ratios for the <Photo> frame.
+// artboard (degrees) and an explicit CSS aspect-ratio for the <Photo>
+// frame: landscape ~4/3 for the wide shots, portrait ~4/5 for the tall
+// ones (MASTERPLAN "Images and content" slot ratios).
 const flashFrames = [
-  { caption: "[35MM FLASH — dog on a sun-bleached porch]", tilt: -3, aspect: "13/10", fig: "Fig. 01 — porch, 4 p.m." },
-  { caption: "[LATE-NIGHT LOUNGE — dog near an ashtray-height table]", tilt: 2, aspect: "6/8" },
+  { caption: "[35MM FLASH — dog on a sun-bleached porch]", tilt: -3, aspect: "4/3", fig: "Fig. 01 — porch, 4 p.m." },
+  { caption: "[LATE-NIGHT LOUNGE — dog near an ashtray-height table]", tilt: 2, aspect: "4/5" },
   { caption: "[BEACH PARKING LOT — dog, hard flash]", tilt: 3, aspect: "4/3" },
-  { caption: "[MESSY RUG — dog and bottle plush, 2 A.M.]", tilt: -2, aspect: "13/10", fig: "Fig. 04 — 2:14 a.m." },
-  { caption: "[TILE FLOOR — dog, close crop]", tilt: 4, aspect: "3/4" },
-  { caption: "[PORCH SWING — dog, grain]", tilt: -3, aspect: "16/10" },
+  { caption: "[MESSY RUG — dog and bottle plush, 2 A.M.]", tilt: -2, aspect: "4/3", fig: "Fig. 04 — 2:14 a.m." },
+  { caption: "[TILE FLOOR — dog, close crop]", tilt: 4, aspect: "4/5" },
+  { caption: "[PORCH SWING — dog, grain]", tilt: -3, aspect: "4/3" },
 ]
 
 export default function ZinePage() {

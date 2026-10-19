@@ -18,6 +18,11 @@ import React from "react"
  *   11px caption at the bottom edge.
  *
  * Behavior notes (MASTERPLAN rules):
+ * - The frame ALWAYS has a size: a CSS `aspect-ratio` (default "4/5") is
+ *   applied to the frame whether or not a `src` is present, and the root
+ *   is block-level so the width resolves from the containing block —
+ *   never a zero-sized frame. The placeholder (gradient + mono caption,
+ *   `absolute inset-0`) fills the frame exactly like the image would.
  * - Photos of ANY shape are cropped with `object-cover` inside a fixed-aspect
  *   frame (`aspect`, e.g. "4/5") — hero tall, product ~4:5, macro ~4:3.
  * - Tilt is NOT stored anywhere. When no `tilt` prop is given it is derived
@@ -121,10 +126,21 @@ const Photo: React.FC<PhotoProps> = ({
       ? "border-[12px] border-zine-white shadow-[6px_8px_0_rgba(59,38,22,0.22)]"
       : "border-[10px] border-dossier-card shadow-[3px_5px_0_rgba(59,38,22,0.2)]"
 
+  /* The root must be BLOCK-LEVEL (width:auto), not inline-block: both of its
+     children (the `fill` Image and the gradient placeholder) are absolutely
+     positioned, so an inline-block sized to its content has 0 intrinsic
+     width. With no definite width the frame's `w-full` resolves to 0 and
+     `aspect-ratio` can never derive a height — the whole photo collapses to
+     zero (only the fixed-size tape strip survives, which is exactly the bug
+     seen on /zine). A block-level root with width:auto fills the containing
+     block instead, so the aspect-ratio always computes a real height — with
+     or without an image. Consumers that want a fixed size pass a width
+     utility via `className` (e.g. the product thumbnail's `w-[180px]`),
+     which a block root honors directly. */
   return (
     <div
       data-testid={dataTestid}
-      className={clx("relative inline-block", className)}
+      className={clx("relative block", className)}
       style={degrees !== 0 ? { transform: `rotate(${degrees}deg)` } : undefined}
     >
       {/* Fixed-aspect frame: differently shaped photos are cropped with
