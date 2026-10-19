@@ -23,13 +23,13 @@ export const homeImages: Record<
   HomeImageSlot
 > = {
   heroLarge: {
-    src: null,
-    alt: "Dog asleep on a messy rug, bottle toy mid-chew",
+    src: "/img/dog-messy-rug-toys.jpg",
+    alt: "Tan dog lying on a messy rug, torn green plush toy mid-crime",
     caption: "35MM / HARD FLASH — DOG ASLEEP ON A MESSY RUG, BOTTLE TOY MID-CHEW",
   },
   heroSmall: {
-    src: null,
-    alt: "Dog squinting into the sun on the porch",
+    src: "/img/dog-balcony-toy.jpg",
+    alt: "Beige dog on a balcony ledge, green toy in mouth",
     caption: "PORCH, 4PM — DOG SQUINTING INTO SUN",
   },
 
@@ -37,19 +37,22 @@ export const homeImages: Record<
      set `src` when the photos land; while null, the slot renders its
      placeholder only when showPlaceholders() is on, and the WHOLE section
      hides when no slot has a src and placeholders are off. */
+  /* ugc1–ugc3 carry the real photos (public/img — see repo-root /img
+     originals); ugc4 stays null until a fourth shot lands — with
+     placeholders off, the null slot is omitted rather than faked. */
   ugc1: {
-    src: null,
-    alt: "Customer dog mid-flip with a squeaker toy, hard flash",
+    src: "/img/dog-held-rope-toy.jpg",
+    alt: "Beagle mid-chew on a multicolored rope toy, grassy field",
     caption: "UGC 01",
   },
   ugc2: {
-    src: null,
-    alt: "Customer dog on the couch with the rope toy, morning light",
+    src: "/img/dog-messy-rug-toys.jpg",
+    alt: "Tan dog on a messy living-room rug, torn plush toy in the frame",
     caption: "UGC 02",
   },
   ugc3: {
-    src: null,
-    alt: "Customer dog with the PAW cones, rug chaos",
+    src: "/img/dog-balcony-toy.jpg",
+    alt: "Beige dog on the balcony rail, green toy in mouth",
     caption: "UGC 03",
   },
   ugc4: {

@@ -21,8 +21,9 @@
  *  - Social handles are @[HANDLE]; card links are `#` placeholders.
  *  - "SUBMIT STATEMENT" is type="button" — no backend wiring yet
  *    (form integration belongs to a later P3/P4 task).
- *  - Photo frames are the design's placeholder blocks ("[35MM FLASH — …]");
- *    real 35mm scans replace them when assets arrive.
+ *  - Photo frames now carry the real dog photos (public/img; originals in
+ *    the repo-root /img folder) — the design's bracket captions survive as
+ *    the placeholder-path text only.
  */
 
 import Photo from "@modules/common/components/photo"
@@ -79,18 +80,19 @@ const channelCards = [
   },
 ]
 
-// Tilted 35mm flash frames — the design's placeholder captions, kept
-// verbatim ("[35MM FLASH — …]") with their per-frame tilts from the
-// artboard (degrees) and an explicit CSS aspect-ratio for the <Photo>
-// frame: landscape ~4/3 for the wide shots, portrait ~4/5 for the tall
-// ones (MASTERPLAN "Images and content" slot ratios).
+/* Real photos (public/img, originals in the repo-root /img folder) drop
+ * into the design's six flash slots. `alt` describes the ACTUAL photo
+ * (accessibility text); `caption` keeps the design's bracket copy for the
+ * placeholder path. Assignment keeps the caption fit (porch→balcony,
+ * lounge/messy-rug→rug shot, outdoor slots→field shot) and no column
+ * repeats the same photo in adjacent rows. */
 const flashFrames = [
-  { caption: "[35MM FLASH — dog on a sun-bleached porch]", tilt: -3, aspect: "4/3", fig: "Fig. 01 — porch, 4 p.m." },
-  { caption: "[LATE-NIGHT LOUNGE — dog near an ashtray-height table]", tilt: 2, aspect: "4/5" },
-  { caption: "[BEACH PARKING LOT — dog, hard flash]", tilt: 3, aspect: "4/3" },
-  { caption: "[MESSY RUG — dog and bottle plush, 2 A.M.]", tilt: -2, aspect: "4/3", fig: "Fig. 04 — 2:14 a.m." },
-  { caption: "[TILE FLOOR — dog, close crop]", tilt: 4, aspect: "4/5" },
-  { caption: "[PORCH SWING — dog, grain]", tilt: -3, aspect: "4/3" },
+  { src: "/img/dog-balcony-toy.jpg", alt: "Beige dog on a balcony ledge chewing a green toy, houses in the background", caption: "[35MM FLASH — dog on a sun-bleached porch]", tilt: -3, aspect: "4/3", fig: "Fig. 01 — porch, 4 p.m." },
+  { src: "/img/dog-messy-rug-toys.jpg", alt: "Tan dog lying on a messy living-room rug with a torn green plush toy", caption: "[LATE-NIGHT LOUNGE — dog near an ashtray-height table]", tilt: 2, aspect: "4/5" },
+  { src: "/img/dog-held-rope-toy.jpg", alt: "Beagle mid-chew on a multicolored rope toy held by a hand, grassy field", caption: "[BEACH PARKING LOT — dog, hard flash]", tilt: 3, aspect: "4/3" },
+  { src: "/img/dog-messy-rug-toys.jpg", alt: "Tan dog on the messy rug, shredded plush toy beside its paw", caption: "[MESSY RUG — dog and bottle plush, 2 A.M.]", tilt: -2, aspect: "4/3", fig: "Fig. 04 — 2:14 a.m." },
+  { src: "/img/dog-held-rope-toy.jpg", alt: "Close crop of a beagle with a rope toy between its teeth", caption: "[TILE FLOOR — dog, close crop]", tilt: 4, aspect: "4/5" },
+  { src: "/img/dog-balcony-toy.jpg", alt: "Beige dog on a balcony rail, green toy in mouth", caption: "[PORCH SWING — dog, grain]", tilt: -3, aspect: "4/3" },
 ]
 
 export default function ZinePage() {
@@ -158,7 +160,8 @@ export default function ZinePage() {
                   frame collapsed to caption-height) drives the frame's
                   aspect-ratio. */}
               <Photo
-                alt={frame.caption}
+                src={frame.src}
+                alt={frame.src ? frame.alt : frame.caption}
                 variant="dossier"
                 tape="dossier"
                 tilt={frame.tilt}

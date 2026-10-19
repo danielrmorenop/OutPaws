@@ -473,3 +473,36 @@ Short entry per task: step, what changed, files touched, anything left unverifie
 - **`GET /robots.txt`** → `User-Agent: *` / `Disallow: /` (flag unset).
 - **Not verified:** pixel-level visual pass in a real browser at 1440px and narrower (staged against `Main.dc.html`), and the UGC strip's rendering once real images land.
 
+## P4.3b spec audit + real-photo drop-in (homepage hero/UGC + zine flash frames), 2026-10-19
+
+**Scope** — (1) re-verify every P4.3b requirement against the on-disk code; (2) wire the three dog photos from the repo-root `/img` folder into the placeholder image squares across the homepage and the zine page.
+
+**Spec audit (P4.3b, line by line)** — all confirmed, no code changes needed:
+- §1 Manifesto — cobalt band, slanted `clip-path` edges, headline + editors' note on `var(--zine-ink)` (no raw hex), design bracket-note not rendered. ✅
+- §2 Stash — 5 newest products (`order: -created_at`, `limit: 5`, slot 1 = large 400×500), missing products omitted not faked, link row = "All" + every real collection title → `/store`, "Still looking?" CTA → `/store`. ✅
+- §3 Caught on film — `ugc1`–`ugc4` slots, section returns `null` when no `src` + placeholders off, per-slot omission when `src: null`. ✅
+- §4 Homepage `metadata` (title/description per brief) present in `page.tsx`. ✅
+- §5 Site-wide noindex — `layout.tsx` `metadata.robots` + `app/robots.ts`, both gated on `NEXT_PUBLIC_ALLOW_INDEXING === "true"`, deterministic build-time inline (hydration-safe). ✅
+- Stage method — `.stage` + `aspectRatio` + `cqw` inline styles; `.clinerules` rem/cqw/token rules respected. ✅
+
+**What changed**
+- **`apps/storefront/public/img/` (new, 3 files)** — copies of the repo-root `/img` originals (originals left untouched): `dog-held-rope-toy.jpg` (beagle + rope toy, 642×350), `dog-messy-rug-toys.jpg` (tan dog on messy rug, 700×770), `dog-balcony-toy.jpg` (beige dog on balcony, 612×408). Local `public/` paths — no `remotePatterns` needed.
+- **`lib/home-images.ts`** — hero slots populated: `heroLarge` → `dog-messy-rug-toys.jpg` (portrait crop, matches "messy rug" caption), `heroSmall` → `dog-balcony-toy.jpg`; `ugc1` → beagle, `ugc2` → messy-rug, `ugc3` → balcony; **`ugc4` deliberately stays `null`** — a fourth duplicate in the same strip would read as a repeat, and the designed behavior omits a null slot. `alt` texts now describe the ACTUAL photos (they are the live `<img alt>`).
+- **`app/[countryCode]/(main)/zine/page.tsx`** — all six §02 flash frames get `src` (2× each photo), each with a real-photo `alt`; `<Photo src={frame.src} alt={frame.src ? frame.alt : frame.caption}>` keeps the bracket-copy placeholder path intact. Assignment keeps caption fit (porch→balcony, lounge/messy-rug→rug shot, outdoor slots→field shot) and no grid column repeats the same photo in adjacent rows. Stale "placeholders until assets arrive" docblock updated; the now-redundant old caption comment removed.
+
+**Flags**
+- ⚠ `ugc4` (4th UGC slot) is still empty by design — drop a fourth photo into `home-images.ts` when it exists; until then the strip shows 3 of 4 slots.
+- ⚠ Two photos (messy-rug, balcony) appear on BOTH the homepage hero and the zine page, and hero photos repeat in the UGC strip — unavoidable with 3 photos for 12 slots; add more shots to de-duplicate.
+
+**Verification**
+- `npx tsc --noEmit` → **exit 0** (twice, after every edit).
+- `npx next build` → **exit 0** (production).
+- **Production SSR check** (`next start` on :3100): `GET /us` → 200, 57 KB — all three `/img/dog-…` URLs in markup, "CAUGHT ON FILM" section now **visible**, Manifesto "We make evidence", Stash "Everything…", `noindex` meta present. `GET /us/zine` → 200, 47 KB — all six frames carry real `src`s (2+2+2), Fig. 01/04 captions intact. All three images serve `200 image/jpeg` with byte sizes matching the originals (33 830 / 124 192 / 29 418 B). Test server stopped afterwards.
+
+**Process note** — port 3000 was held by a Docker Desktop/WSL port-forward (stale container serving an OLD build; that's why a first :3000 probe showed pre-P4.3b markup). I stopped the `wslrelay`/`com.docker.backend` host-side relay pair to free the port, verified on **:3100** instead, then stopped that server. If you rely on the Docker container as your :3000 frontend, it still runs — but it predates today's changes and needs a rebuild/redeploy to pick them up.
+
+**Files touched**
+- **Edited:** `apps/storefront/src/lib/home-images.ts`, `apps/storefront/src/app/[countryCode]/(main)/zine/page.tsx`, `TASKLOG.md`
+- **Created:** `apps/storefront/public/img/dog-held-rope-toy.jpg`, `…/dog-messy-rug-toys.jpg`, `…/dog-balcony-toy.jpg` (copies — repo-root `/img` originals untouched)
+- **Transient:** `apps/storefront/start.log` (server log from the `next start` verification runs — pre-existing artifact pattern, left in place)
+

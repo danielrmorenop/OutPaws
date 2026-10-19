@@ -13,4 +13,6 @@
 - Do not edit generated `src/shopify/` files.
 - Hydration safety: server-rendered strings must be deterministic (explicit
   locale/timezone).
-- Never run git stash, git restore, git reset, git clean or "git checkout --", and never gut or delete files to debug, without asking me first.- After any debugging session, list every file you changed and confirm each was restored or intentionally kept.
+- Never run git stash, git restore, git reset, git clean or "git checkout --", and never gut or delete files to debug, without asking me first.
+- After any debugging session, list every file you changed and confirm each was restored or intentionally kept.
+- Never deviate from task instructions, cancel services outside of the scope of your task or the current project. 
