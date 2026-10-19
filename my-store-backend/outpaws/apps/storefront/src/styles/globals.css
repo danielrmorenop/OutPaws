@@ -278,9 +278,13 @@
     justify-content: center;
     height: 128px;
     border-radius: 12px;
+    /* Verbatim from PDP.dc.html — 4 background layers; the FIRST one is the
+       6px 6px stipple. Kept as plain CSS (not Tailwind arbitrary) so the
+       multi-layer shorthand is never dropped. */
     background:
-      radial-gradient(110% 90% at 50% 0%, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0) 55%),
-      linear-gradient(rgba(255, 255, 255, 0.1), rgba(0, 0, 0, 0.2)),
+      radial-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1.6px) 0 0 / 6px 6px,
+      radial-gradient(ellipse at 92% 88%, rgba(200, 170, 110, 0.2), transparent 40%),
+      radial-gradient(ellipse at 50% 16%, rgba(255, 255, 255, 0.22), transparent 62%),
       linear-gradient(#5d564d, #322d28);
     box-shadow:
       0 11px 0 #0d0b09,
@@ -294,7 +298,7 @@
     top: 3px;
     box-shadow:
       0 8px 0 #0d0b09,
-      0 14px 12px rgba(0, 0, 0, 0.5),
+      0 12px 12px rgba(0, 0, 0, 0.5),
       inset 0 2px 0 rgba(255, 255, 255, 0.3),
       inset 0 -4px 0 rgba(0, 0, 0, 0.35),
       inset 0 0 0 7px rgba(0, 0, 0, 0.12);
@@ -303,9 +307,9 @@
     top: 10px;
     box-shadow:
       0 1px 0 #0d0b09,
-      0 4px 6px rgba(0, 0, 0, 0.5),
-      inset 0 2px 0 rgba(255, 255, 255, 0.3),
-      inset 0 -4px 0 rgba(0, 0, 0, 0.35),
+      0 2px 4px rgba(0, 0, 0, 0.5),
+      inset 0 2px 0 rgba(255, 255, 255, 0.2),
+      inset 0 -2px 0 rgba(0, 0, 0, 0.35),
       inset 0 0 0 7px rgba(0, 0, 0, 0.12);
   }
   .kw:focus-visible {
@@ -314,7 +318,7 @@
   }
   .kt {
     font-family: var(--font-plex-mono);
-    font-size: clamp(30px, 3.4vw, 48px);
+    font-size: 48px;
     font-weight: 700;
     letter-spacing: 0.16em;
     color: #f3ebd3;
@@ -327,6 +331,25 @@
     font-weight: 500;
     letter-spacing: 0.2em;
     color: #ddd2b6;
+  }
+
+  /* P4.2a — PDP title (design .pt): inline-block box hugging the name, 5px ink
+     border, 62px/1 Black Ops One at weight 400 (NOT bold), rotate(-1.5deg),
+     max-width ~9em so long names wrap to two lines. Plain CSS (not Tailwind
+     arbitrary) per the P4.2a method. */
+  .pdp-title {
+    display: inline-block;
+    max-width: 9em;
+    margin: 0;
+    font-family: var(--font-black-ops), Impact, sans-serif;
+    font-size: 62px;
+    line-height: 1;
+    font-weight: 400;
+    text-transform: uppercase;
+    text-wrap: balance;
+    border: 5px solid var(--dossier-ink);
+    padding: 10px 18px;
+    transform: rotate(-1.5deg);
   }
 
   /* P4.2a — description redaction bar (design .red / .rb). #140b05 is

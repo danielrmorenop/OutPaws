@@ -58,9 +58,10 @@ const ProductTemplate = ({
       {/* 1 — OFFICIAL RECORD band (design .band, 48px below the header) */}
       <ProductInfoBand product={product} />
 
-      {/* 2 — photo + buybox (design .row: 580px / 1fr, 56px gap at 1440) */}
-      <div className="mt-12 grid grid-cols-1 gap-14 large:grid-cols-[minmax(0,580px)_minmax(0,1fr)]">
-        <div className="flex flex-col items-start large:max-w-[580px]">
+      {/* 2 — photo + buybox (design .row: 580px / 1fr, 56px gap; two columns
+          at 1024px and up, stacked below) */}
+      <div className="mt-12 grid grid-cols-1 gap-14 small:grid-cols-[minmax(0,580px)_minmax(0,1fr)]">
+        <div className="flex flex-col items-start small:max-w-[580px]">
           {/* EXHIBIT photo — dossier variant: 10px white border, tilt from
               the product-handle seed, dossier tape (design: .ph + .tag).
               `w-full` is REQUIRED: this column is a flex container with

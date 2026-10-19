@@ -190,17 +190,15 @@ export default function PdpBuybox({
 
   return (
     <div className="flex flex-col">
-      {/* SUBJECT label (design .pl) */}
-      <span className="mb-4 font-plex text-xs font-bold tracking-[0.16em] uppercase text-dossier-navy">
+      {/* SUBJECT label (design .l — 11px mono uppercase, ink-soft) */}
+      <span className="mb-4 block font-plex text-xs font-medium tracking-[0.16em] uppercase text-dossier-ink-soft">
         Subject
       </span>
 
-      {/* Title (design .pt — 1:1: inline-block box hugging the name, 5px ink border,
-          62px/1 Black Ops One, padding 10px 18px, rotate(-1.5deg), transparent background) */}
-      <h1
-        data-testid="pdp-title"
-        className="inline-block max-w-full -rotate-[1.5deg] border-5 border-dossier-ink px-[18px] py-[10px] font-stencil text-[62px] font-normal leading-none"
-      >
+      {/* Title (design .pt — plain-CSS .pdp-title in globals.css: inline-block
+          box, 5px ink border, 62px/1 Black Ops One 400, rotate(-1.5deg),
+          max-width ~9em so long names wrap to two lines) */}
+      <h1 data-testid="pdp-title" className="pdp-title">
         {product.title}
       </h1>
 
@@ -233,37 +231,38 @@ export default function PdpBuybox({
       {hasOptions && variants.length > 1 && (
         <div className="mt-8">
           {product.options?.map((option) => (
-            <div
-              key={option.id}
-              className="mt-4 flex flex-wrap items-center gap-2"
-            >
-              <span className="mr-1 font-plex text-[11px] font-medium tracking-[0.16em] uppercase text-dossier-ink-soft">
+            <div key={option.id} className="mt-4">
+              {/* Option label (design .l) — a block-level small label sitting
+                  ABOVE its chips, not inline beside them. */}
+              <span className="mb-1 block font-plex text-[11px] font-medium tracking-[0.16em] uppercase text-dossier-ink-soft">
                 {option.title}
               </span>
-              {(option.values ?? []).map((optValue) => {
-                const value = optValue.value
-                const selected = options[option.id] === value
-                const soldOut = !inStockValues.get(option.id)?.has(value)
-                return (
-                  <button
-                    key={value}
-                    type="button"
-                    disabled={soldOut}
-                    aria-pressed={selected}
-                    onClick={() => setOption(option.id, value)}
-                    className={clx(
-                      "border-[1.5px] border-dossier-ink px-4 py-2 font-plex text-sm font-bold uppercase",
-                      selected
-                        ? "bg-dossier-ink text-dossier-card"
-                        : "bg-dossier-card text-dossier-ink hover:bg-dossier-band",
-                      soldOut &&
-                        "cursor-not-allowed opacity-50 line-through hover:bg-dossier-card"
-                    )}
-                  >
-                    {value}
-                  </button>
-                )
-              })}
+              <div className="flex flex-wrap gap-2">
+                {(option.values ?? []).map((optValue) => {
+                  const value = optValue.value
+                  const selected = options[option.id] === value
+                  const soldOut = !inStockValues.get(option.id)?.has(value)
+                  return (
+                    <button
+                      key={value}
+                      type="button"
+                      disabled={soldOut}
+                      aria-pressed={selected}
+                      onClick={() => setOption(option.id, value)}
+                      className={clx(
+                        "border-[1.5px] border-dossier-ink px-4 py-2 font-plex text-sm font-bold uppercase",
+                        selected
+                          ? "bg-dossier-ink text-dossier-card"
+                          : "bg-dossier-card text-dossier-ink hover:bg-dossier-band",
+                        soldOut &&
+                          "cursor-not-allowed opacity-50 line-through hover:bg-dossier-card"
+                      )}
+                    >
+                      {value}
+                    </button>
+                  )
+                })}
+              </div>
             </div>
           ))}
         </div>
@@ -280,16 +279,18 @@ export default function PdpBuybox({
         <span className="kc">
           <span className="kt whitespace-nowrap">{mainLabel}</span>
           <span className="ks whitespace-nowrap">
-            {`ADD TO CART${price ? ` - ${price.calculated_price}` : ""}`}
+            {`ADD TO CART${price ? ` \u00B7 ${price.calculated_price}` : ""}`}
           </span>
         </span>
       </button>
 
-      {/* Custody line (THETASK.md #5 — wording pending user confirmation).
-          "Shipping & returns" is a # placeholder; the starter's full
-          accordion sits below and is where the real wording will land. */}
-      <p className="mt-6 font-plex text-[13px] tracking-[0.1em] uppercase text-dossier-ink-soft">
-        Press to take custody. Ships in a plain brown sleeve. ·{" "}
+      {/* Custody line (design PDP.dc.html line 70) — sentence case, 12px,
+          1.7 leading, on TWO lines: the custody sentence, then the
+          "Shipping & returns" link. "Shipping & returns" is a # placeholder;
+          the starter's full accordion below is where the real wording lands. */}
+      <p className="mt-6 font-plex text-xs leading-[1.7] text-dossier-ink-soft">
+        Press to take custody. Ships in a plain brown sleeve.
+        <br />
         <a href="#" className="text-dossier-navy underline underline-offset-2">
           Shipping &amp; returns
         </a>
