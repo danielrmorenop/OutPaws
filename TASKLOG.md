@@ -640,3 +640,25 @@ A product CSV import (in `apps/backend/static`) contained a column literally nam
 **Go-live switch:** `NEXT_PUBLIC_ALLOW_INDEXING=true` **+ Vercel rebuild** (site is `noindex, nofollow` by default — layout `metadata.robots` + `app/robots.ts`).
 
 **Status:** Task list only — no Phase C work started yet.
+
+## Phase C.1 — Deployment prep: `render.yaml` + `VERCEL-ENV.md` — 2026-10-19
+
+**Scope** — Turn the `DEPLOY-NOTES.md` plan into a ready-to-import Render Blueprint (backend + Postgres + Redis + disk) and a Vercel env checklist (storefront).
+
+**What changed**
+- **`render.yaml` (new, repo root)** — Render Blueprint (found at git root; per-service `rootDir: my-store-backend/outpaws`). One `web` service `outpaws-backend`: Node (22 from `engines`); `buildCommand: npm ci && npm run build -w apps/backend`; `startCommand: cd apps/backend && npx medusa db:migrate && npx medusa start` (idempotent migrations on every deploy); `healthCheckPath: /health`. Databases auto-wired: `outpaws-postgres` (Postgres **16**, `connectionPool: pgbouncer`, `ipAllowList: []`) → `DATABASE_URL`; `outpaws-redis` (`type: keyvalue`) → `REDIS_URL` (required by `medusa start`). **Persistent disk** mounted over `…/apps/backend/static/` (gitignored uploads/CSV imports survive rebuilds). Env: `NODE_ENV=production`, auto-generated `JWT_SECRET` / `COOKIE_SECRET` / `AUTH_MFA_ENCRYPTION_KEY`, plus `STORE_CORS` / `ADMIN_CORS` / `AUTH_CORS` (placeholders).
+- **`VERCEL-ENV.md` (new, repo root)** — storefront env checklist: `NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY` (`pk_…` from the **deployed** backend, not the local one), `NEXT_PUBLIC_MEDUSA_BACKEND_URL`, `NEXT_PUBLIC_DEFAULT_REGION=us` (resolves inside the seeded Worldwide/USD region), `NEXT_PUBLIC_BASE_URL`, + optional Stripe / Medusa-Payments keys. Go-live via `NEXT_PUBLIC_ALLOW_INDEXING=true` + redeploy (all `NEXT_PUBLIC_*` are inlined at build time).
+- **Seed confirmed valid** — `apps/backend/src/migration-scripts/initial-data-seed.ts`: creates a `worldwide` region (USD, no `geo_country_codes`) + `fetchCountries()` (250), idempotent (skips an existing worldwide region and countries by code); legacy `seed.ts` (EUR + 4 demo products) already lives in `migration-scripts/_archive/`.
+
+**Files touched**
+- **Created:** `render.yaml`, `VERCEL-ENV.md`
+- **Verified (unchanged):** `apps/backend/src/migration-scripts/initial-data-seed.ts`, `apps/backend/medusa-config.ts`
+
+**Flags**
+- ⚠ **CORS placeholders** in `render.yaml` (`YOUR-STORE.vercel.app` / `YOUR-BACKEND.onrender.com`) → set to the real domains once Vercel + Render exist.
+- ⚠ **Publishable key is deployment-specific** — the local `pk_cnx…` is not the prod key; generate one from the deployed backend's Admin (Settings → API Keys) and put that in Vercel.
+- ⚠ **`NEXT_PUBLIC_*` inlined at build** — any change needs a Vercel redeploy.
+- ⚠ **Starter plans** in `render.yaml` (`standard` / Postgres `0.1c-256mb` / Redis `256mb`) → right-size for real traffic.
+- ⚠ **`disk.mountPath`** assumes Render's app root is `/opt/render/src`; if uploads don't persist, confirm the app root via `render shell`.
+
+**Status** — Prep complete (Blueprint + env checklist ready). Remaining is manual/external: push to git, import into **Render** (Blueprint) + **Vercel** (root dir `my-store-backend/outpaws/apps/storefront`), fill the CORS vars + the prod `pk_…`, create the prod admin user, (optionally) wire Stripe, then flip go-live. Optional one-time seed after first deploy (Render Shell): `cd apps/backend && npx medusa seed -f src/migration-scripts/initial-data-seed.ts`.
