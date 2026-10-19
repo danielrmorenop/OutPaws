@@ -25,6 +25,8 @@
  *    real 35mm scans replace them when assets arrive.
  */
 
+import Photo from "@modules/common/components/photo"
+
 export const metadata = {
   title: "OutPaws — Manifesto & Intel",
 }
@@ -77,15 +79,16 @@ const channelCards = [
   },
 ]
 
-// Tilted 35mm flash frames — the design's placeholder blocks, kept verbatim
-// ("[35MM FLASH — …]") with their per-frame tilts from the artboard.
+// Tilted 35mm flash frames — the design's placeholder captions, kept
+// verbatim ("[35MM FLASH — …]") with their per-frame tilts from the
+// artboard (degrees) and CSS aspect-ratios for the <Photo> frame.
 const flashFrames = [
-  { caption: "[35MM FLASH — dog on a sun-bleached porch]", tilt: "-rotate-3", ratio: "aspect-[13/10]", fig: "Fig. 01 — porch, 4 p.m." },
-  { caption: "[LATE-NIGHT LOUNGE — dog near an ashtray-height table]", tilt: "rotate-2", ratio: "aspect-[6/8]" },
-  { caption: "[BEACH PARKING LOT — dog, hard flash]", tilt: "rotate-3", ratio: "aspect-4/3" },
-  { caption: "[MESSY RUG — dog and bottle plush, 2 A.M.]", tilt: "-rotate-2", ratio: "aspect-[13/10]", fig: "Fig. 04 — 2:14 a.m." },
-  { caption: "[TILE FLOOR — dog, close crop]", tilt: "rotate-4", ratio: "aspect-[3/4]" },
-  { caption: "[PORCH SWING — dog, grain]", tilt: "-rotate-3", ratio: "aspect-[16/10]" },
+  { caption: "[35MM FLASH — dog on a sun-bleached porch]", tilt: -3, aspect: "13/10", fig: "Fig. 01 — porch, 4 p.m." },
+  { caption: "[LATE-NIGHT LOUNGE — dog near an ashtray-height table]", tilt: 2, aspect: "6/8" },
+  { caption: "[BEACH PARKING LOT — dog, hard flash]", tilt: 3, aspect: "4/3" },
+  { caption: "[MESSY RUG — dog and bottle plush, 2 A.M.]", tilt: -2, aspect: "13/10", fig: "Fig. 04 — 2:14 a.m." },
+  { caption: "[TILE FLOOR — dog, close crop]", tilt: 4, aspect: "3/4" },
+  { caption: "[PORCH SWING — dog, grain]", tilt: -3, aspect: "16/10" },
 ]
 
 export default function ZinePage() {
@@ -141,17 +144,24 @@ export default function ZinePage() {
         </span>
         <div className="mt-12 grid grid-cols-1 gap-x-12 gap-y-16 sm:grid-cols-2 lg:grid-cols-3">
           {flashFrames.map((frame) => (
-            <figure key={frame.caption} className="relative mx-4">
-              {/* masking-tape strip (design: 100×27, half-translucent tan) */}
-              <span
-                aria-hidden="true"
-                className="absolute -top-3 left-1/2 h-7 w-[100px] -translate-x-1/2 -rotate-3 border border-[rgba(59,38,22,0.14)] bg-[rgba(214,196,150,0.62)]"
+            <figure key={frame.caption} className="mx-4">
+              {/* P3.5 follow-up — the shared <Photo> frame (dossier variant,
+                  masking tape on the top edge) replaces the hand-rolled
+                  placeholder blocks. The caption stays verbatim as the
+                  alt text: with no `src` yet, <Photo> renders the dossier
+                  gradient placeholder with the caption at the bottom edge.
+                  Real 35mm scans drop in later as `src`. The explicit
+                  per-frame `aspect` (incl. the old bare `aspect-4/3`
+                  utility, which Tailwind v3 never generated and left the
+                  frame collapsed to caption-height) drives the frame's
+                  aspect-ratio. */}
+              <Photo
+                alt={frame.caption}
+                variant="dossier"
+                tape="dossier"
+                tilt={frame.tilt}
+                aspect={frame.aspect}
               />
-              <div
-                className={`${frame.tilt} ${frame.ratio} flex items-end border-[11px] border-zine-white bg-[linear-gradient(145deg,#8296b9,#2a190d)] p-2.5 text-left text-[11px] leading-tight text-zine-white shadow-[4px_6px_0_rgba(59,38,22,0.25)] contrast-[1.35] grayscale-[0.4]`}
-              >
-                {frame.caption}
-              </div>
               {frame.fig && (
                 <figcaption className="mt-3 text-[11px] font-medium tracking-[0.12em] uppercase">
                   {frame.fig}

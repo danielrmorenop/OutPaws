@@ -166,3 +166,20 @@ Short entry per task: step, what changed, files touched, anything left unverifie
 **Verification**
 - `npx tsc --noEmit` in `apps/storefront`: **exit 0, clean** (only the pre-existing npm `auto-install-peers` config warning on stderr).
 - Not run in a browser this session (no servers per task rules). Left to review: frame look at 1440px with/without an image (placeholder caption), tilt stability across re-renders/refresh, tape position on a zine hero, and product thumbnails in store/cart/order.
+
+## P3.5 follow-up — `<Photo>` tape stacking + `/zine` collage rebuilt on `<Photo>`, 2026-10-18
+
+**What changed**
+- **Tape stacking fixed** (`apps/storefront/src/modules/common/components/photo/index.tsx`) — the tape span already rendered AFTER the image frame with `-top-3` (≈half the tape's height over the top edge), but `.tape` in globals.css only sets `position:absolute` + `pointer-events:none` — no z-index — so layering relied on DOM paint order. The frame (or any transform on it) creates its own stacking context, which can trap a z-index-less sibling behind it. Added an explicit **`z-10`** on the tape span (with a comment) so the tape always paints above the photo. No other Photo behavior changed; the tape remains `aria-hidden`, `tape="none"`/`flat` still suppress it.
+- **`/zine` § 02 collage rebuilt on `<Photo>`** (`apps/storefront/src/app/[countryCode]/(main)/zine/page.tsx`) — the hand-rolled placeholder `<div>`s + inline tape `<span>` are replaced by `<Photo variant="dossier" tape="dossier" tilt={…} aspect={…} alt={caption}>`, so the shared component's tape now stacks correctly. The existing captions are kept **verbatim as the `alt` text** (no `src` yet → Photo's dossier gradient placeholder renders them at the bottom edge, per its design; real 35mm scans drop in as `src` later). `flashFrames` data converted: Tailwind tilt classes → degrees (−3…4), `aspect-[13/10]`-style classes → CSS `aspect-ratio` strings (`"13/10"` etc.). Per-frame `figcaption`s (Fig. 01 / Fig. 04) kept. **The OP-9 statement form and everything else on the page are untouched.**
+- **Collapsed third photo fixed (root cause):** the third top-row frame ("BEACH PARKING LOT") used the bare class `aspect-4/3` — which Tailwind v3 (project is on `tailwindcss ^3.0.23`) never generates (only `aspect-square`/`aspect-video`/arbitrary `aspect-[…]` exist). The frame therefore had no aspect-ratio and collapsed to caption-text height. `<Photo aspect="4/3">` sets it as a real CSS `aspect-ratio`, restoring the intended 4:3 landscape.
+
+**Files changed**
+- `apps/storefront/src/modules/common/components/photo/index.tsx` (tape: +`z-10` + comment)
+- `apps/storefront/src/app/[countryCode]/(main)/zine/page.tsx` (import + `flashFrames` data + § 02 render loop only)
+- `TASKLOG.md` (this entry)
+
+**Verification**
+- `npx tsc --noEmit` in `apps/storefront`: **exit 0, clean**.
+- Not run in a browser this session (no servers per task rules). Left to review at 1440px: tape clearly overlapping each top edge of all six frames, third top-row frame now visibly 4:3, placeholder captions readable.
+- Note: the old hand-rolled frames carried `contrast-[1.35] grayscale-[0.4]`; `<Photo>` placeholders don't (shared component stays neutral) — cosmetic only, flag if the washed-look matters for the placeholder pass.

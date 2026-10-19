@@ -162,11 +162,17 @@ const Photo: React.FC<PhotoProps> = ({
         )}
       </div>
 
+      {/* Tape is rendered AFTER the frame and given an explicit z-index
+          (z-10) so it always paints above the photo — the frame (or any
+          transform on it) creates its own stacking context, so we cannot
+          rely on DOM paint order alone. `.tape` supplies position:absolute
+          + pointer-events:none; `-top-3` overlaps the top edge by ~half
+          the tape's height, as in the designs. */}
       {tape !== "none" && !flat && (
         <span
           aria-hidden="true"
           className={clx(
-            "tape",
+            "tape z-10",
             tape === "zine" ? "tape-zine" : "tape-dossier",
             tapePositions[tapePosition]
           )}
