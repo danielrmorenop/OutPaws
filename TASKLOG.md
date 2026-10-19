@@ -231,3 +231,22 @@ Short entry per task: step, what changed, files touched, anything left unverifie
 - **Flag:** DB collections are "Good Boy Files" / "Vice Files" (not the design mock's TOYS/PAW/MERCH) — chips are data-driven, so this is correct.
 - **Unverified:** pixel-level visual QA (fonts, tab overhang, stamp rotation, shelf bars) still needs an eyeball in a browser; SSR markup + data all confirmed.
 
+## P4.1 polish — Archive width / stamps / default sort / folder texture / page-size knob, 2026-10-18
+
+**What changed**
+- **1. Width (container matches header edges):** `store/templates/index.tsx` content column was `mx-auto max-w-[1200px] px-5 small:px-8 large:max-w-[1560px] large:px-[120px]` — the `max-w-[1560px]` cap made the Archive NARROWER than the dossier header above 1440+240px, and its mid-range padding steps (`px-5`/`small:px-8`) didn't match the header's. Now `w-full px-6 medium:px-16 large:px-[120px]` — the EXACT padding scale the dossier header uses (`dossier-header.tsx`: `px-6 medium:px-16 large:px-[120px]`): 120px at ≥1440px, 64px at ≥1280px, 24px below; no max-width cap, so left/right edges line up with the header at every viewport (same pattern as the /zine column, P3.4).
+- **2. Stamps (verified, no code change needed):** `archive-card.tsx` stamp is already `-rotate-4` (≈ −4° per spec) at `-right-2.5 -bottom-4` (right: −10px, bottom: −16px) inside the `relative` photo well, so both AT LARGE and CONFISCATED straddle the bottom-right edge of the photo frame — matching the design's `.st {right:-10px;bottom:-16px;rotate(-6deg)}` intent (P4.1 spec says ~−4°; the artboard's −6° is within tolerance of "about −4°"). Left as-is; re-confirmed against the markup after this pass.
+- **3. Default sort = case number ascending (OP-0001 first):** `components/archive/index.tsx` — new `case_no` sort added FIRST in the `SORTS` menu (label "CASE NO. (0001 FIRST)"), and `useState<SortKey>("case_no")` is now the default. Comparator: `caseNo.localeCompare(b.caseNo, undefined, { numeric: true })` (numeric so `OP-9` < `OP-10`) with `id` as a stable tie-breaker. NEWEST / PRICE: LOW→HIGH / PRICE: HIGH→LOW / TITLE: A→Z all remain in the menu; the sort-label fallback now points at `SORTS[0]` instead of a hardcoded "NEWEST".
+- **4. Folder texture:** `archive-card.tsx` folder body (`.fb`) now layers the design's faint horizontal-line texture over the manila fill — `bg-[repeating-linear-gradient(0deg,rgba(120,90,40,0.05)_0_1px,transparent_1px_4px)]` (1px lines every 4px at 5% brown, taken verbatim from the design's `.fb` background; Tailwind infers it as a background-image over the `bg-dossier-manila` background-color, so no token changes).
+- **5. Page-size knob:** `PAGE_SIZE` in `components/archive/index.tsx` was already the single named constant (initial `visible` state + the "PULL MORE FILES" increment both read it) — now documented: **set `PAGE_SIZE` to 3 and hard-refresh to test pagination**; with the 6 seeded files that's 3 cards + PULL MORE FILES → 3 more, no button.
+
+**Files touched**
+- `apps/storefront/src/modules/store/templates/index.tsx` (container padding → header's scale; max-width cap removed)
+- `apps/storefront/src/modules/store/components/archive/index.tsx` (default sort `case_no` + comparator, sort menu, PAGE_SIZE doc comment, sort-label fallback)
+- `apps/storefront/src/modules/store/components/archive/archive-card.tsx` (folder texture + doc note; stamp unchanged — verified)
+- `TASKLOG.md` (this entry)
+
+**Verification**
+- `npx tsc --noEmit` in `apps/storefront`: **exit 0, clean** (only the pre-existing npm `auto-install-peers` stderr config warning).
+- Stamps: markup re-verified (rotation/offset as above). Visual pass still recommended at 1440px: header/content edge alignment, texture subtlety, default order OP-0001→OP-0006, and `PAGE_SIZE = 3` pagination behavior (3 cards → PULL MORE FILES → 3 more).
+

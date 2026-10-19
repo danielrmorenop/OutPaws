@@ -43,9 +43,14 @@ export type ArchiveCollection = {
   title: string
 }
 
+/**
+ * "PULL MORE FILES" page size — the ONLY place the page size lives.
+ * To test pagination, set this to 3 (any number) and hard-refresh.
+ */
 const PAGE_SIZE = 12
 
 const SORTS = [
+  { key: "case_no", label: "CASE NO. (0001 FIRST)" },
   { key: "newest", label: "NEWEST" },
   { key: "price_asc", label: "PRICE: LOW → HIGH" },
   { key: "price_desc", label: "PRICE: HIGH → LOW" },
@@ -61,7 +66,7 @@ type ArchiveProps = {
 
 export default function Archive({ items, collections }: ArchiveProps) {
   const [active, setActive] = useState<string>("all")
-  const [sort, setSort] = useState<SortKey>("newest")
+  const [sort, setSort] = useState<SortKey>("case_no")
   const [visible, setVisible] = useState(PAGE_SIZE)
   const [menuOpen, setMenuOpen] = useState(false)
 
@@ -75,6 +80,15 @@ export default function Archive({ items, collections }: ArchiveProps) {
 
     const sorted = [...list]
     switch (sort) {
+      case "case_no":
+        // case number ascending — OP-0001 first (numeric: "OP-9" < "OP-10").
+        // id as tie-breaker so equal case numbers keep a stable order.
+        sorted.sort(
+          (a, b) =>
+            a.caseNo.localeCompare(b.caseNo, undefined, { numeric: true }) ||
+            a.id.localeCompare(b.id)
+        )
+        break
       case "price_asc":
         sorted.sort(
           (a, b) => (a.priceNumber ?? Infinity) - (b.priceNumber ?? Infinity)
@@ -113,7 +127,7 @@ export default function Archive({ items, collections }: ArchiveProps) {
     setVisible(PAGE_SIZE)
     setMenuOpen(false)
   }
-  const sortLabel = SORTS.find((s) => s.key === sort)?.label ?? "NEWEST"
+  const sortLabel = SORTS.find((s) => s.key === sort)?.label ?? SORTS[0].label
 
   const chipClass = (on: boolean) =>
     "border-[1.5px] border-dossier-ink px-4 py-2 font-plex text-[13px] font-bold tracking-[0.1em] uppercase " +

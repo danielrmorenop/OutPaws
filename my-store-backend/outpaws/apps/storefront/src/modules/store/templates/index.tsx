@@ -112,7 +112,11 @@ const StoreTemplate = async ({ countryCode }: { countryCode: string }) => {
     .map((c) => ({ id: c.id, title: c.title }))
 
   return (
-    <div className="mx-auto w-full max-w-[1200px] px-5 pb-24 pt-10 small:px-8 large:max-w-[1560px] large:px-[120px]">
+    // P4.1 polish — full-width content column with the SAME horizontal
+    // padding as the dossier header (`px-6 medium:px-16 large:px-[120px]`),
+    // so the Archive's left/right edges align with the header's at every
+    // viewport (120px at 1440px, 64px at 1280px, 24px below).
+    <div className="w-full px-6 pb-24 pt-10 medium:px-16 large:px-[120px]">
       {/* Page header — kicker + stencil title + intro copy (design top band) */}
       <header className="flex flex-col gap-6 large:flex-row large:items-end large:justify-between">
         <div>

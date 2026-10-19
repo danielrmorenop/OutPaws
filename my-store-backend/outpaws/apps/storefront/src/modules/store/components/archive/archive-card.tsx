@@ -9,8 +9,9 @@ import { ArchiveItem } from "./index"
  * `my-store-frontend/The Archive (shop all)-html/Archive.dc.html`:
  * - `.tab`  — the "CASE NO. <SKU>" folder tab (top:-31px, 6px top radius,
  *   no bottom border)
- * - `.fb`   — folder body (1.5px ink border, manila fill, 4px 6px 0 hard
- *   shadow, lifts -5px on hover)
+ * - `.fb`   — folder body (1.5px ink border, manila fill with a faint
+ *   horizontal-line texture — design `.fb` repeating-linear-gradient —
+ *   4px 6px 0 hard shadow, lifts -5px on hover)
  * - `.ph`   — the photo, rendered through the shared <Photo flat variant="dossier">
  *   (white border + shadow, NO tilt/tape — the Archive-card style the Photo
  *   component was built for, P3.5)
@@ -39,7 +40,10 @@ export default function ArchiveCard({ item }: { item: ArchiveItem }) {
       </span>
 
       {/* .fb — folder body */}
-      <div className="border-[1.5px] border-dossier-ink bg-dossier-manila px-[22px] pt-[22px] pb-[18px] shadow-[4px_6px_0_rgba(59,38,22,0.25)] transition-transform duration-[120ms] group-hover:-translate-y-[5px]">
+      {/* .fb — manila fill + the design's faint horizontal-line texture
+          (repeating 1px lines every 4px at 5% brown) layered as background
+          image over the `dossier-manila` background-color */}
+      <div className="border-[1.5px] border-dossier-ink bg-dossier-manila bg-[repeating-linear-gradient(0deg,rgba(120,90,40,0.05)_0_1px,transparent_1px_4px)] px-[22px] pt-[22px] pb-[18px] shadow-[4px_6px_0_rgba(59,38,22,0.25)] transition-transform duration-[120ms] group-hover:-translate-y-[5px]">
         {/* .pw + .ph — photo + stamp */}
         <div className="relative mb-5">
           <Photo
