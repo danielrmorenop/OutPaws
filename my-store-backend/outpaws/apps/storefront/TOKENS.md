@@ -29,6 +29,7 @@ Defined in `tailwind.config.js` (`theme.extend.colors`) as Tailwind utilities (`
 | `#F8F4E7` | `dossier.paper` | page background on all 6 dossier pages |
 | `#FFFDF7` | `dossier.card` | card/sheet backgrounds — **absorbs** `#FFFDF6` and `#FFF` (near-duplicate whites, tag/option/photo-placeholder bg & text) |
 | `#EFE8D3` | `dossier.band` | band/hover shade — **absorbs** `#F3EBD3`, `#EBE0BC`, `#E4D6AB`, `#E2D4A6`, `#DDD2B6` (same tan/paper family; also keycap text shades on PDP) |
+| `#E2D4A6` | `dossier.manila` | Manila folder card fill + tab (THE ARCHIVE product grid, P4.1) — re-exposed from the band family so the folder has a distinct, named shade |
 | `#3B2616` | `dossier.ink` | text, rules, borders |
 | `#6B5440` | `dossier.ink-soft` | muted mono-label shade (the `.l` "case label" color across all dossier pages) |
 | `#3F5F98` | `dossier.navy` | accents, focus rings (`:focus`/`:focus-visible`) |

@@ -1,0 +1,87 @@
+import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import Photo from "@modules/common/components/photo"
+import { ArchiveItem } from "./index"
+
+/**
+ * P4.1 — Manila-folder case card for THE ARCHIVE product grid.
+ *
+ * Port of the `.fd` (folder) unit in
+ * `my-store-frontend/The Archive (shop all)-html/Archive.dc.html`:
+ * - `.tab`  — the "CASE NO. <SKU>" folder tab (top:-31px, 6px top radius,
+ *   no bottom border)
+ * - `.fb`   — folder body (1.5px ink border, manila fill, 4px 6px 0 hard
+ *   shadow, lifts -5px on hover)
+ * - `.ph`   — the photo, rendered through the shared <Photo flat variant="dossier">
+ *   (white border + shadow, NO tilt/tape — the Archive-card style the Photo
+ *   component was built for, P3.5)
+ * - `.st`   — the inventory stamp, bottom-right of the photo:
+ *   "AT LARGE" (dossier.navy) when purchasable, "CONFISCATED" (dossier.ink)
+ *   when every variant is out of stock
+ * - `.nm`   — product name, IBM Plex Mono 700 17px, .06em, uppercase
+ * - `.rw`   — price row: "$[PRICE]" (or "SOLD OUT") + "OPEN FILE →"
+ * - `.sk`   — dotted divider + "CASE 000X / [COLLECTION]" footer line
+ *
+ * The WHOLE folder is the link to the PDP (design: `.fd` is an <a>),
+ * "OPEN FILE →" is plain text, not a nested link.
+ */
+export default function ArchiveCard({ item }: { item: ArchiveItem }) {
+  const confiscated = item.soldOut
+
+  return (
+    <LocalizedClientLink
+      href={`/products/${item.handle}`}
+      data-testid="archive-card"
+      className="group relative block"
+    >
+      {/* .tab — CASE NO. [SKU] */}
+      <span className="absolute -top-[31px] left-0 z-10 inline-block rounded-t-md border-[1.5px] border-b-0 border-dossier-ink bg-dossier-manila px-4 pt-1.5 pb-1 font-plex text-xs font-bold tracking-[0.14em]">
+        CASE NO. {item.caseNo}
+      </span>
+
+      {/* .fb — folder body */}
+      <div className="border-[1.5px] border-dossier-ink bg-dossier-manila px-[22px] pt-[22px] pb-[18px] shadow-[4px_6px_0_rgba(59,38,22,0.25)] transition-transform duration-[120ms] group-hover:-translate-y-[5px]">
+        {/* .pw + .ph — photo + stamp */}
+        <div className="relative mb-5">
+          <Photo
+            flat
+            variant="dossier"
+            aspect="11/10"
+            src={item.image}
+            alt={item.title}
+            sizes="368px"
+          />
+          {/* .st — inventory stamp (~-4° per P4.1 spec; design artboard shows -6°) */}
+          <span
+            data-testid={confiscated ? "archive-stamp-confiscated" : "archive-stamp-at-large"}
+            className={
+              "absolute -right-2.5 -bottom-4 z-10 -rotate-4 border-[3px] bg-dossier-paper/90 px-2.5 py-0.5 font-stencil text-xl leading-none tracking-[0.04em] " +
+              (confiscated
+                ? "border-dossier-ink text-dossier-ink"
+                : "border-dossier-navy text-dossier-navy")
+            }
+          >
+            {confiscated ? "CONFISCATED" : "AT LARGE"}
+          </span>
+        </div>
+
+        {/* .nm — name */}
+        <h2 className="font-plex text-[17px] font-bold tracking-[0.06em] uppercase">
+          {item.title}
+        </h2>
+
+        {/* .rw — price / open file */}
+        <div className="mt-2 flex items-center justify-between font-plex text-[13px] font-medium">
+          <span data-testid="archive-price">
+            {confiscated ? "SOLD OUT" : (item.price ?? "—")}
+          </span>
+          <span>OPEN FILE →</span>
+        </div>
+
+        {/* .sk — case number / collection */}
+        <div className="mt-2.5 border-t border-dashed border-dossier-ink/50 pt-2 font-plex text-[11px] font-medium tracking-[0.12em] uppercase text-dossier-ink-soft">
+          CASE {item.caseIndex} / {item.collectionName ?? "UNFILED"}
+        </div>
+      </div>
+    </LocalizedClientLink>
+  )
+}

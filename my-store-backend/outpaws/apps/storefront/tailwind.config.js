@@ -32,6 +32,7 @@ module.exports = {
           paper: "#F8F4E7",
           card: "#FFFDF7",
           band: "#EFE8D3",
+          manila: "#E2D4A6",
           ink: "#3B2616",
           "ink-soft": "#6B5440",
           navy: "#3F5F98",

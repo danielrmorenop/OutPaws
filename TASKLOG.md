@@ -204,3 +204,30 @@ Short entry per task: step, what changed, files touched, anything left unverifie
 - `npx tsc --noEmit` in `apps/storefront`: **exit 0, clean** (only the pre-existing npm `auto-install-peers` stderr config warning).
 - 1440px layout verified **by static computation** (no servers allowed this session — a live browser pass is still worth a click): content column = 1440 − 2×120px = 1200px; `lg:grid-cols-3` with 48px gaps → 368px columns; `figure.mx-4` → each `<Photo>` root = **336px wide** (definite). Frames: 4/3 → ≈336×252px (+10px white border each side); 4/5 → ≈336×420px. Both non-zero, so all six frames render with their gradient placeholder + mono caption (`absolute inset-0` fills the padding box inside the border). Tape: 96×26px `.tape-dossier` at `-top-3 z-10`, painted above the top edge of every frame. `Fig. 01` / `Fig. 04` captions sit below their frames as before.
 - Not run in a browser this session (no servers per task rules) — final visual confirmation at 1440px (six visible frames, tape overlap, caption legibility) is a 10-second click when the dev server next runs.
+## P4.1 — THE ARCHIVE (store) rebuild — DONE (live-verified 10/18)
+
+**Decision (corrects the stale P4 plan):** the store page is Medusa Store API + server fetch, not Algolia/instantsearch — this backend has no search module (the old page's "No results" was an empty Algolia index, not missing data).
+
+**What changed**
+- `store/templates/index.tsx` (server) rewritten: fetches `/store/products?limit=100` (region-scoped, fields incl. `+variants.inventory_quantity`, `*variants.calculated_price`) via the storefront's existing `listProducts()` + `listCollections()` (`@lib/data`) data layer, maps to a plain serializable payload (caseNo, price, soldOut, collection names), passes to the client Archive container. InstantSearch provider + searchbox removed.
+- **New** `store/components/archive/index.tsx` (client): filter chips (ALL FILES + collections + CONFISCATED), sort dropdown (NEWEST / PRICE ASC / PRICE DESC / TITLE A–Z), 3-col manila grid with walnut shelf bars between full rows (desktop `large:` only), "PULL MORE FILES" pagination (12/page, all state client-side — zero backend round-trips per interaction).
+- **New** `store/components/archive/archive-card.tsx`: manila folder card — CASE NO. tab (SKU size suffix stripped, e.g. `OP-0001-001` → `OP-0001`, product-handle fallback), photo in ink-framed well, stamp (AT LARGE = any variant purchasable; CONFISCATED = all OOS), price or SOLD OUT, `CASE 000X / [COLLECTION]` footer; whole card links to PDP; `data-testid` attributes for CDP.
+- `[countryCode]/(main)/store/page.tsx`: metadata → "THE ARCHIVE | OutPaws", template prop updated.
+- Tailwind + globals: added `dossier.manila` (#f0e3c2) + `dossier.manilaDark` tokens.
+- Types fixed: `set_url` → `url`, `product.sku` → `variants[0]?.sku`, `currencyCode` → `countryCode`.
+
+**Files touched**
+- `apps/storefront/src/app/[countryCode]/(main)/store/page.tsx`
+- `apps/storefront/src/modules/store/templates/index.tsx` (rewritten)
+- `apps/storefront/src/modules/store/components/archive/index.tsx` (new)
+- `apps/storefront/src/modules/store/components/archive/archive-card.tsx` (new)
+- `apps/storefront/tailwind.config.ts` + `src/styles/globals.css` (dossier.manila tokens)
+- `TASKLOG.md` (this entry)
+
+**Verification**
+- `npx tsc --noEmit`: clean.
+- **Live-verified against running stack (storefront :8000, Medusa :9000, HTTP 200):** 6 cards render with correct tabs (CASE NO. OP-0001…OP-0006), 5 prices ($26.50 / $14.10 / $24.10 / $17.20 / $16.50) + 1 SOLD OUT (Big Smoke — all variants qty 0 → CONFISCATED stamp), chips = ALL FILES / Good Boy Files / Vice Files / CONFISCATED, all 6 PDP hrefs correct, no "PULL MORE FILES" button (6 < 12/page — correct).
+- **Gotcha:** `inventory_quantity` only appears in the Store API response when requested with the full storefront fields string (`+variants.inventory_quantity`); a bare `*variants.inventory_quantity` request alone does not return it (Medusa 2.21.2). Keep the storefront fields string intact.
+- **Flag:** DB collections are "Good Boy Files" / "Vice Files" (not the design mock's TOYS/PAW/MERCH) — chips are data-driven, so this is correct.
+- **Unverified:** pixel-level visual QA (fonts, tab overhang, stamp rotation, shelf bars) still needs an eyeball in a browser; SSR markup + data all confirmed.
+
