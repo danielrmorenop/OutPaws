@@ -447,3 +447,29 @@ Short entry per task: step, what changed, files touched, anything left unverifie
 
 **Follow-up (resolved)**
 - ✅ Orphaned starter components **deleted** (`modules/home/components/hero/index.tsx`, `featured-products/index.tsx`, `featured-products/product-rail/index.tsx`) after a full-`src` grep confirmed the only reference to `home/components` was `featured-products` importing its own `product-rail` — nothing outside the folder imported either. Post-deletion: `npx tsc --noEmit` exit 0 and `GET /us` → 200.
+
+
+## P4.3b — Homepage bottom sections (Manifesto / Stash / Caught-on-Film) + metadata/robots, 2026-10-19
+
+**Scope** (per task): complete the homepage below the Vice Drawer with the three remaining `Main.dc.html` sections — **§03 The Manifesto**, **§04 The Stash**, **§05 Caught on film** — using the P4.3a stage method (`.stage` + `aspectRatio` + `cqw` positioning, design px ÷ 14.4); set homepage **metadata**; add **site-wide noindex + robots.txt** gated on `NEXT_PUBLIC_ALLOW_INDEXING`.
+
+**What changed**
+- **`lib/home-images.ts`** — added `ugc1`–`ugc4` slots (`UgcKey` type) for the Caught-on-film strip, same placeholder rules as the hero slots (src null → gradient placeholder only when `showPlaceholders()` is on).
+- **`modules/home/stages/manifesto-stage.tsx` (new)** — full-bleed zine-cobalt band (y 1850–2410, `1440/560`), slanted edges via `clip-path: polygon(0 7%, 100% 0, 100% 93%, 0 100%)`; headline "We don't make toys. *We make evidence.*"; rotated (1.5°) editors' note box on `color-mix(in srgb, var(--zine-ink) 85%, transparent)` (design's rgba(59,38,22,.85) kept on the token — no raw hex) with un-rotated tape. Design note `[KEEP COPY TO 40 WORDS...]` correctly NOT rendered.
+- **`modules/home/stages/stash-stage.tsx` (new)** — kicker, "Everything *we've got.*" headline (88px, **`white-space:nowrap` — mockup collision bug with the link row fixed per MASTERPLAN/P4.3b brief**), link row ("All" + every real collection title, all → `/store`), five-slot collage (design 01–05 positions/tilts/aspects) filled by the **five newest products** (slot 1 = the large 400×500; missing products → slot omitted, not faked), each card → `/products/[handle]`; "Still looking? / View all →" dark-ink box (rotated 1°) → `/store`.
+- **`modules/home/stages/caught-on-film-stage.tsx` (new)** — kicker/headline "@outpaws *in the wild*", four tilted 150×190 UGC photos from the `ugc1`–`ugc4` slots, tag line; **whole section returns `null` when no UGC slot has a `src` and placeholders are off** (P4.3b §3 rule).
+- **`app/[countryCode]/(main)/page.tsx`** — renders all five stages in order (Hero → Vice Drawer → Manifesto → Stash → Caught on film); new `getStashData()` fetches 5 newest products (region-scoped) + all collection titles (graceful empty on failure); page `metadata` title/description per task spec.
+- **`app/layout.tsx`** — `metadata.robots` (index/follow) driven by `NEXT_PUBLIC_ALLOW_INDEXING === "true"` → **site-wide `noindex, nofollow` by default**.
+- **`app/robots.ts` (new)** — same gate: `Disallow: /` until the flag is set and the store is rebuilt.
+
+**Flags**
+- ⚠ **UGC photos are placeholders** — `ugc1`–`ugc4` `src: null`; the section is currently **hidden** (placeholders off by default). Drop in real URLs in `home-images.ts` to reveal it (or set `NEXT_PUBLIC_APP_PLACEHOLDERS=true` to preview).
+- ⚠ **Stash link row → `/store` unfiltered** — the Archive's collection chips are client state; there is no URL to pre-select one. If per-collection landing is wanted later, the Archive needs a `?collection=` (or path) read.
+- ⚠ **Go-live switch** — indexing (both `<meta name="robots">` and robots.txt) flips on **only after** setting `NEXT_PUBLIC_ALLOW_INDEXING=true` **and rebuilding** (NEXT_PUBLIC_* is build-time inlined).
+
+**Verification**
+- `npx tsc --noEmit` → **exit 0 (clean)**.
+- **SSR HTML check (dev server, `GET /us` → 200):** 5 `class="stage"` sections; Manifesto band clip (`polygon(0 7%`) present; Stash headline "Everything…" + "Still looking?" + collection link `href="/us/store"` present; `<title>OutPaws - Vice-inspired toys for dogs who've seen things</title>`; `<meta name="robots" content="noindex, nofollow"/>` in head; "CAUGHT ON FILM" absent (section hidden with placeholders off — as intended).
+- **`GET /robots.txt`** → `User-Agent: *` / `Disallow: /` (flag unset).
+- **Not verified:** pixel-level visual pass in a real browser at 1440px and narrower (staged against `Main.dc.html`), and the UGC strip's rendering once real images land.
+

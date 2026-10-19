@@ -6,6 +6,15 @@ import "styles/globals.css"
 
 export const metadata: Metadata = {
   metadataBase: new URL(getBaseURL()),
+  /* P4.3b — site-wide noindex until go-live: every page is noindex/nofollow
+     (Next renders `<meta name="robots" content="noindex, nofollow">`)
+     unless indexing is explicitly enabled. Robots.txt (app/robots.ts) is
+     gated on the same flag. NEXT_PUBLIC_* is inlined at build time on both
+     server and client, so this is deterministic and hydration-safe. */
+  robots: {
+    index: process.env.NEXT_PUBLIC_ALLOW_INDEXING === "true",
+    follow: process.env.NEXT_PUBLIC_ALLOW_INDEXING === "true",
+  },
 }
 
 /* OutPaws brand type — SELF-HOSTED via next/font/local (see TOKENS.md).

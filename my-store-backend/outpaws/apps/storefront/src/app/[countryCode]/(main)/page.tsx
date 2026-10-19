@@ -1,13 +1,18 @@
 import type { Metadata } from "next"
 import { HttpTypes } from "@medusajs/types"
-import { getCollectionByHandle } from "@lib/data/collections"
+import { getCollectionByHandle, listCollections } from "@lib/data/collections"
 import { getRegion } from "@lib/data/regions"
 import { listProducts } from "@lib/data/products"
+import CaughtOnFilmStage from "@modules/home/stages/caught-on-film-stage"
 import HeroStage from "@modules/home/stages/hero-stage"
+import ManifestoStage from "@modules/home/stages/manifesto-stage"
+import StashStage from "@modules/home/stages/stash-stage"
 import ViceDrawerStage from "@modules/home/stages/vice-drawer-stage"
 
 export const metadata: Metadata = {
-  title: "OutPaws — Bad habits. Good dog.",
+  /* P4.3b — homepage metadata (task spec). Site-wide noindex is set in the
+     root layout (`app/layout.tsx` robots) + `app/robots.ts`. */
+  title: "OutPaws - Vice-inspired toys for dogs who've seen things",
   description:
     "Vice-inspired toys for dogs who've seen things. Squeaks included. Apologies not.",
 }
@@ -20,6 +25,35 @@ export const metadata: Metadata = {
 // are re-fetched with region-scoped pricing.
 const VICE_DRAWER_COLLECTION_HANDLE = "vice-files"
 const VICE_DRAWER_COUNT = 3
+
+/* P4.3b — The Stash collage: up to the five newest products (slot 1 = the
+   large 400×500 slot; slots beyond the product count are omitted in the
+   stage). The link row shows "All" + every real collection title — all
+   links → /store, since the Archive's filter chips are client state and
+   can't be pre-selected via a URL (flagged in TASKLOG). */
+const STASH_COUNT = 5
+
+async function getStashData(
+  countryCode: string
+): Promise<{
+  products: HttpTypes.StoreProduct[]
+  collections: string[]
+}> {
+  const { response } = await listProducts({
+    countryCode,
+    queryParams: { limit: STASH_COUNT, order: "-created_at" },
+  })
+
+  let collections: string[] = []
+  try {
+    const { collections: all } = await listCollections()
+    collections = all.map((c) => c.title).filter(Boolean)
+  } catch {
+    collections = []
+  }
+
+  return { products: response.products, collections }
+}
 
 async function getViceDrawerProducts(
   countryCode: string
@@ -66,15 +100,21 @@ export default async function Home(props: {
   }
 
   const products = await getViceDrawerProducts(countryCode)
+  const stash = await getStashData(countryCode)
 
   return (
-    /* P4.3a — two "stages" (hero + Vice Drawer) on the 1440 design canvas
-       (see src/modules/home/stages). overflow-x-clip: rotated stage
-       corners can overshoot the stage edge — clip them instead of letting
-       the page scroll horizontally. */
+    /* P4.3a — the five "stages" (hero, Vice Drawer, Manifesto, Stash,
+       Caught on film) on the 1440 design canvas (see
+       src/modules/home/stages). overflow-x-clip: rotated stage corners can
+       overshoot the stage edge — clip them instead of letting the page
+       scroll horizontally. The last stage ends at the design's y 3680,
+       exactly where the global footer's ink rule starts — no gap. */
     <main className="w-full overflow-x-clip">
       <HeroStage />
       <ViceDrawerStage products={products} />
+      <ManifestoStage />
+      <StashStage products={stash.products} collections={stash.collections} />
+      <CaughtOnFilmStage />
     </main>
   )
 }
