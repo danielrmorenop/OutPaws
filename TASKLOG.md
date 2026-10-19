@@ -297,7 +297,7 @@ Short entry per task: step, what changed, files touched, anything left unverifie
 - **Custody line** (`pdp-buybox/index.tsx`): now **sentence case, 12px (`text-xs`), `leading-[1.7]`**, on **two lines** (custody sentence, then the `Shipping & returns` link via `<br/>`). Was uppercase 13px tracking-wide on one line.
 - **Layout breakpoint** (`templates/index.tsx`): the 580px/1fr + 56px (`gap-14`) two-column grid now kicks in at **1024px and up** (`small:`) instead of 1440px (`large:`); stacks below.
 - **Verification (no browser):** `npx tsc --noEmit` → **exit 0 (clean)**. Fetched the live page `http://localhost:8000/us/products/top-shelf-squeaker` (HTTP 200) → one linked stylesheet `/_next/static/chunks/[root-of-the-server]__320235e0._.css` (no inline `<style>`) → fetched that CSS and confirmed **both**: the `.kc` **`6px 6px` stipple layer** is present, and `.pdp-title { … border: 5px solid var(--dossier-ink); … font-size:62px; font-weight:400; text-transform:uppercase; text-wrap:balance; max-width:9em }` is present. (Note: the CSS minifier rewrites `transparent`→`rgba(0,0,0,0)` and `ellipse at`→`at`, so exact-string greps miss it — verified by reading the actual `.kc`/`.pdp-title` blocks.)
-## P4.2b — responsive rem scaling + .page-frame + deterministic PDP title wrap, 2026-10-18
+## P4.2a final tweaks + fluid page frame, 2026-10-18
 
 **Scope** (per user): designs are drawn at 1440px / 16px base and the whole UI must scale proportionally (16px @ 1440), not freeze in px. New rule (in `.clinerules`): size all new UI in rem, not px (px ÷ 16); hairline borders (1px/1.5px) may stay px; fixed-pixel columns become proportional (fr/%/vw).
 

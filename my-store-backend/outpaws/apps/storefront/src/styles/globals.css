@@ -358,6 +358,12 @@
      Tailwind arbitrary) per the P4.2a method. */
   .pdp-title {
     display: inline-block;
+    /* The <h1> is a flex item of the buybox's `flex flex-col` (default
+       `align-items: stretch` blockifies inline-block AND stretches the box to
+       the column's full width). Constrain it so the outline hugs the text:
+       width: fit-content + align-self: flex-start (cross-axis start = left). */
+    width: fit-content;
+    align-self: flex-start;
     margin: 0;
     font-family: var(--font-black-ops), Impact, sans-serif;
     font-size: 3.875rem;
