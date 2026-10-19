@@ -397,3 +397,25 @@ Short entry per task: step, what changed, files touched, anything left unverifie
   - Workspace state confirmed: root `package.json` pins `react: 18.3.1` (backend/Medusa) and `apps/storefront/package.json` pins `react: 19.0.5`; `next` and `@medusajs/icons` are **hoisted to the workspace root**, so by plain Node resolution they resolve `react` → 18.3.1.
 - **Stable as of now:** the dev store (`npm run dev --turbopack`, :8000) is fine — header/footer/banners are back on every (main)-group page. The failure is **production-build-only** (SSG of 404/500) and does not affect the running dev site.
 - **OPEN — user's call, do not act until instructed:** align the workspace to a single React 19 for the storefront build (candidate routes: npm `overrides`/reinstall so `next` + `@medusajs/icons` resolve the storefront's 19.0.5 copy, a dedicated local copy under `apps/storefront/node_modules`, or a custom minimal `/500`+`/404` pair that avoids the offending hoisted imports). The webpack alias alone does **not** fix it (proven: alias fires, build still dies).
+
+### RESOLVED — dual-React build fixed, 2026-10-19
+
+**Outcome** — `next build` (production, apps/storefront) now completes **clean, exit 0**: all 22 routes built, 6/6 static pages generated (including the 404/500 pages that were failing), final page optimization + build traces collected. Prerendered 404 HTML verified to link the global stylesheet (72 KB, `ec0b46446630c34b.css`) and carry styled markup. `npx tsc --noEmit` exit 0. After a server stop/restart the dev store came back fine and stable.
+
+**True root cause (different from every prior hypothesis)** — The prior session's single-React webpack alias block in `next.config.js` **was itself the bug**. Next 15.5 (via `createVendoredReactAliases` in `next/dist/build/create-compiler-aliases.js`) deliberately aliases `react`, `react/jsx-runtime`, `react-dom/client`, `react-dom/server`, etc. to its **vendored** copies (`next/dist/compiled/react*`) for all app layers (RSC, SSR, client), and its SSG renderer runs on that same vendored instance. The manual top-level `resolve.alias` overrode that, splitting app code (storefront React 19.0.5) from the renderer's vendored React → element/hook mismatch → React #31 on 404, then null-dispatcher crashes. Verified directly from Next's source (commented "✅ Correct alias" table), not by inference.
+
+**Fix applied (final state)**
+- `apps/storefront/next.config.js` — **removed the entire `webpack()` alias hook** (react/react-dom override + `resolvePkgDir` helper) and the unused `require("path")`; replaced with a comment documenting why that alias must never be re-added.
+- Kept from the prior session (they made the install clean and are load-bearing for it):
+  - root `package.json` — React 19.0.5 pin + scoped `overrides` keeping the backend on React 18.3.1.
+  - `.npmrc` — `legacy-peer-deps=true`.
+- All diagnostic artifacts deleted: `react-probe.js`, `lock-probe.js`, `harness.js`, `chunk-probe.js`, `next-scan.js`, `runtime-scan.js`, `wpn-scan.js` (repo root + workspace root).
+
+**Files touched (net)**
+- `apps/storefront/next.config.js` — alias block + path require removed (the fix).
+- `TASKLOG.md` (this entry).
+- 7 diagnostic scripts deleted (listed above).
+
+**Caveats / not yet verified**
+- Verified the **build** end-to-end; a live browser session against the running backend (Postgres + live API env) was not exercised in this session. If a deployed environment still misbehaves, suspect stale artifacts / build cache → force a fresh deploy; if local `npm run dev` misbehaves → restart the dev server. Runtime 500s at that point would be env/config, not React.
+- If React is ever bumped across the workspace, the rule of thumb now encoded in `next.config.js`: **do not** alias `react`/`react-dom` in Next 15.x app builds — the vendored-React aliasing is the intended single-React mechanism.

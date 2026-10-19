@@ -27,8 +27,8 @@
     "eslint": "^9.39.4",
     "jiti": "^2.7.0",
     "prettier": "^3.2.5",
-    "react": "18.3.1",
-    "react-dom": "18.3.1",
+    "react": "19.0.5",
+    "react-dom": "19.0.5",
     "turbo": "^2.0.14",
     "ajv": "^8.13.0"
   },
@@ -46,6 +46,22 @@
     "@dtc/storefront": {
       "react": "19.0.5",
       "react-dom": "19.0.5"
+    },
+    "@dtc/backend": {
+      "react": "18.3.1",
+      "react-dom": "18.3.1"
+    },
+    "@medusajs/medusa": {
+      "react": "18.3.1",
+      "react-dom": "18.3.1"
+    },
+    "@medusajs/dashboard": {
+      "react": "18.3.1",
+      "react-dom": "18.3.1"
+    },
+    "@medusajs/ui": {
+      "react": "18.3.1",
+      "react-dom": "18.3.1"
     }
   }
 }

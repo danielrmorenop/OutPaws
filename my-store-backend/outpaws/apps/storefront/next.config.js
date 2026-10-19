@@ -2,8 +2,6 @@ const checkEnvVariables = require("./check-env-variables")
 
 checkEnvVariables()
 
-const path = require("path")
-
 /**
  * Medusa Cloud-related environment variables
  */
@@ -11,24 +9,22 @@ const S3_HOSTNAME = process.env.MEDUSA_CLOUD_S3_HOSTNAME
 const S3_PATHNAME = process.env.MEDUSA_CLOUD_S3_PATHNAME
 
 /**
- * Single-React guard for the storefront production build.
+ * Single-React note (Next 15.5):
  *
- * This is a two-app npm workspace: the backend (Medusa) is React 18 and this
- * storefront (Next 15) is React 19. npm therefore keeps TWO physical copies of
- * React — `outpaws/node_modules/react` (18.3.1, the root devDependency that the
- * backend wants) and `apps/storefront/node_modules/react` (19.0.5, this app).
- * Hoisted shared packages such as `@medusajs/icons` live at the workspace root
- * and, by Node resolution, import the root's React 18. When the React 19
- * storefront build then renders one of those icons, the element's `$$typeof`
- * comes from a different React runtime and React 19 rejects it with
- * "Objects are not valid as a React child" (minified error #31) — which only
- * surfaces during the production SSG prerender of the 404/500 pages.
+ * This is a two-app npm workspace (backend = React 18, storefront = React 19),
+ * so the project carries two physical React copies. Do NOT add a top-level
+ * `resolve.alias` for `react`/`react-dom` here: Next 15.5 already routes ALL
+ * app-layer code (RSC, SSR, client) to its own vendored React
+ * (`next/dist/compiled/react*`) via `createVendoredReactAliases`, and the SSG
+ * renderer uses that same instance. Overriding the alias desyncs the app's
+ * React instance from the renderer's ("Objects are not valid as a React
+ * child" #31 / null-dispatcher hook crashes during `next build`).
  *
- * Aliasing `react`/`react-dom` to THIS app's copy (pointing at the directory,
- * so `react/jsx-runtime` & co. still resolve) forces the whole build to exactly
- * one React. It is scoped to the storefront and does not affect the backend.
+ * The workspace root therefore pins React 19.0.5 (root devDependencies in
+ * package.json) so any project-level `react` resolution matches the vendored
+ * major version, while the backend keeps its nested React 18 under
+ * `apps/backend`.
  */
-const storefrontNm = path.resolve(__dirname, "node_modules")
 
 /**
  * @type {import('next').NextConfig}
@@ -71,15 +67,6 @@ const nextConfig = {
           ]
         : []),
     ],
-  },
-  webpack: (config, { isServer }) => {
-    // Keep Next's own aliases; just force react / react-dom to this app's copy.
-    config.resolve.alias = {
-      ...config.resolve.alias,
-      react: path.join(storefrontNm, "react"),
-      "react-dom": path.join(storefrontNm, "react-dom"),
-    }
-    return config
   },
 }
 
