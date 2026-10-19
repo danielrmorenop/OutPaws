@@ -112,25 +112,25 @@ const StoreTemplate = async ({ countryCode }: { countryCode: string }) => {
     .map((c) => ({ id: c.id, title: c.title }))
 
   return (
-    // P4.1 polish — full-width content column with the SAME horizontal
-    // padding as the dossier header (`px-6 medium:px-16 large:px-[120px]`),
-    // so the Archive's left/right edges align with the header's at every
-    // viewport (120px at 1440px, 64px at 1280px, 24px below).
-    <div className="w-full px-6 pb-24 pt-10 medium:px-16 large:px-[120px]">
+    // P4.1 polish / P4.2b — shared .page-frame: the SAME horizontal padding
+    // as the dossier header, so the Archive's left/right edges align with
+    // the header's at every viewport (24px below 1280, 120px at 1440,
+    // scaling proportionally up to the 160px ceiling).
+    <div className="page-frame w-full pb-24 pt-10">
       {/* Page header — kicker + stencil title + intro copy (design top band) */}
       <header className="flex flex-col gap-6 large:flex-row large:items-end large:justify-between">
         <div>
-          <span className="mb-1 block font-plex text-[11px] font-medium tracking-[0.16em] uppercase text-dossier-ink-soft">
+          <span className="mb-1 block font-plex text-[0.6875rem] font-medium tracking-[0.16em] uppercase text-dossier-ink-soft">
             Evidence locker / all files
           </span>
           <h1
             data-testid="store-page-title"
-            className="font-stencil text-[56px] leading-[1] tracking-[0.01em] large:text-[116px]"
+            className="font-stencil text-[3.5rem] leading-[1] tracking-[0.01em] large:text-[7.25rem]"
           >
             THE ARCHIVE
           </h1>
         </div>
-        <p className="font-plex text-sm leading-[1.65] text-dossier-ink large:mb-3 large:w-[330px]">
+        <p className="font-plex text-sm leading-[1.65] text-dossier-ink large:mb-3 large:w-[20.625rem]">
           [{count}] files on record. Some are still at large. The rest have
           been confiscated by someone’s dog.
         </p>

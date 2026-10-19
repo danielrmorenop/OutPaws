@@ -13,10 +13,10 @@ import LocalizedClientLink from "@modules/common/components/localized-client-lin
  *
  * - Full-width 2px `zine-ink` rule (design line 95).
  * - One line, Space Mono 12px / .1em: "© OUTPAWS / BUREAU OF CONTRABAND / SHIPS
- *   FROM MIAMI / INSTAGRAM / EMAIL THE ZINE", aligned to the same 56px left
- *   edge as the zine header (design left:56px → `px-6` / `medium:px-14`).
- * - Comfortable bottom padding (`pb-12`) so the line is never cut off, even on
- *   short pages where the footer sits right under the content.
+ *   FROM MIAMI / INSTAGRAM / EMAIL THE ZINE", inside the shared .page-frame
+ *   (P4.2b — the 24/64/120px side padding rule), bottom padding `pb-12` so
+ *   the line is never cut off, even on short pages where the footer sits
+ *   right under the content.
  *
  * Links (unchanged from P3.2): INSTAGRAM → `#` (placeholder, plain anchor — no
  * real handle yet, so it is not given a countryCode prefix), EMAIL THE ZINE →
@@ -29,10 +29,10 @@ import LocalizedClientLink from "@modules/common/components/localized-client-lin
 export default function ZineFooter() {
   return (
     <footer>
-      {/* Full-width 2px ink rule (design line 95). */}
-      <div className="h-[2px] w-full bg-zine-ink" />
+      {/* Full-width 2px ink rule (design line 95) — full-bleed by design. */}
+      <div className="h-[0.125rem] w-full bg-zine-ink" />
 
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-6 pt-6 pb-12 font-space text-[12px] tracking-[0.1em] text-zine-ink medium:px-14">
+      <div className="page-frame flex flex-wrap items-center gap-x-2 gap-y-1 pt-6 pb-12 font-space text-[0.75rem] tracking-[0.1em] text-zine-ink">
         <span>© OUTPAWS</span>
         <span aria-hidden="true">/</span>
         <span>BUREAU OF CONTRABAND</span>

@@ -41,11 +41,11 @@ export default function DossierHeader({ cartCount }: { cartCount: number }) {
 
   return (
     <header className="overflow-x-clip bg-dossier-paper text-dossier-ink">
-      <div className="flex h-14 items-center justify-between gap-x-6 px-6 medium:px-16 large:px-[120px]">
+      <div className="page-frame flex h-14 items-center justify-between gap-x-6">
         <LocalizedClientLink
           href="/"
           data-testid="nav-store-link"
-          className="shrink-0 whitespace-nowrap font-plex text-[18px] font-bold tracking-[0.14em] text-dossier-ink hover:text-dossier-navy"
+          className="shrink-0 whitespace-nowrap font-plex text-[1.125rem] font-bold tracking-[0.14em] text-dossier-ink hover:text-dossier-navy"
         >
           OUTPAWS
           <span aria-hidden="true">®</span>

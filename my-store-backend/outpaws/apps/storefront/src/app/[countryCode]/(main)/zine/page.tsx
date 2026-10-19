@@ -98,23 +98,23 @@ export default function ZinePage() {
     <div className="relative overflow-x-clip pb-20 font-plex text-zine-ink">
       {/* P3.4 follow-up — centered content column: ~120px side padding at
           1440px, stepping down to 64px at 1280px and 24px below — the SAME
-          steps as the dossier header (`px-6 medium:px-16 large:px-[120px]`).
+          steps as the dossier header (shared `.page-frame`, P4.2b).
           The tilted photo frames keep their deliberate slight overhang past
           the text margin (rotated corners + mx-4); the root's overflow-x-clip
           guarantees that overhang never extends past the viewport edge (no
           horizontal scroll on narrow screens). */}
-      <div className="mx-auto w-full px-6 medium:px-16 large:px-[120px]">
+      <div className="page-frame w-full">
       {/* § 01 — THE MANIFESTO */}
       <section className="pt-16">
         <span className="block text-xs tracking-[0.24em] uppercase text-zine-cobalt">
           § 01 — The Manifesto
         </span>
-        <h1 className="mt-10 font-serif text-5xl leading-[0.9] font-bold tracking-[-0.035em] sm:text-7xl lg:text-8xl xl:text-[120px]">
+        <h1 className="mt-10 font-serif text-5xl leading-[0.9] font-bold tracking-[-0.035em] sm:text-7xl lg:text-8xl xl:text-[7.5rem]">
           We don&rsquo;t
           <br />
           make toys.
         </h1>
-        <h2 className="mt-4 font-serif text-5xl leading-[0.9] font-medium italic tracking-[-0.03em] text-zine-cobalt sm:text-7xl lg:ml-24 lg:text-8xl xl:ml-48 xl:text-[120px]">
+        <h2 className="mt-4 font-serif text-5xl leading-[0.9] font-medium italic tracking-[-0.03em] text-zine-cobalt sm:text-7xl lg:ml-24 lg:text-8xl xl:ml-48 xl:text-[7.5rem]">
           We make
           <br />
           evidence.
@@ -131,8 +131,8 @@ export default function ZinePage() {
             </p>
           </div>
           <div className="lg:self-end">
-            <div className="h-px w-full max-w-[540px] bg-zine-ink" />
-            <p className="mt-3.5 text-[11px] tracking-[0.14em]">
+            <div className="h-px w-full max-w-[33.75rem] bg-zine-ink" />
+            <p className="mt-3.5 text-[0.6875rem] tracking-[0.14em]">
               [FOUNDED / PLACE / ONE LINE OF ORIGIN STORY]
             </p>
           </div>
@@ -165,14 +165,14 @@ export default function ZinePage() {
                 aspect={frame.aspect}
               />
               {frame.fig && (
-                <figcaption className="mt-3 text-[11px] font-medium tracking-[0.12em] uppercase">
+                <figcaption className="mt-3 text-[0.6875rem] font-medium tracking-[0.12em] uppercase">
                   {frame.fig}
                 </figcaption>
               )}
             </figure>
           ))}
         </div>
-        <p className="mt-14 font-serif text-6xl leading-none font-bold italic sm:text-8xl lg:ml-auto lg:max-w-[480px] xl:text-[130px]">
+        <p className="mt-14 font-serif text-6xl leading-none font-bold italic sm:text-8xl lg:ml-auto lg:max-w-[30rem] xl:text-[8.125rem]">
           Caught.
         </p>
       </section>
@@ -183,20 +183,20 @@ export default function ZinePage() {
           § 03 — The Intel Hub
           <span aria-hidden="true" className="flex-1 border-b-[1.5px] border-zine-ink" />
         </div>
-        <div className="grid gap-[22px] sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-[1.375rem] sm:grid-cols-2 lg:grid-cols-4">
           {channelCards.map((card) => (
             <a
               key={card.label}
               href="#"
-              className="block border-[1.5px] border-zine-ink bg-zine-white p-[22px] hover:bg-[#EFE8D3]"
+              className="block border-[1.5px] border-zine-ink bg-zine-white p-[1.375rem] hover:bg-[#EFE8D3]"
             >
-              <span className="mb-1 block text-[11px] font-medium tracking-[0.16em] uppercase text-[#6b5440]">
+              <span className="mb-1 block text-[0.6875rem] font-medium tracking-[0.16em] uppercase text-[#6b5440]">
                 {card.label}
               </span>
               <span className="my-3 flex size-16 items-center justify-center rounded-full border-[3px] border-zine-cobalt text-zine-cobalt">
                 {card.icon}
               </span>
-              <b className="block text-[15px]">{card.name}</b>
+              <b className="block text-[0.9375rem]">{card.name}</b>
               <span className="mt-1 block text-xs">{card.handle}</span>
             </a>
           ))}
@@ -204,7 +204,7 @@ export default function ZinePage() {
       </section>
 
       {/* FORM OP-9 — OFFICIAL STATEMENT */}
-      <section className="mx-auto mt-20 w-full max-w-[900px]">
+      <section className="mx-auto mt-20 w-full max-w-[56.25rem]">
         <div className="relative border-[1.5px] border-zine-ink bg-zine-white px-8 py-10 shadow-[4px_6px_0_rgba(59,38,22,0.2)] [background-image:repeating-linear-gradient(transparent_0_35px,rgba(63,95,152,0.22)_35px_36px)] sm:px-12">
           {/* paperclip (design: 40×108, top right, grey #7d8187 → ink at 50%) */}
           <svg width="40" height="108" viewBox="0 0 40 110" className="absolute -top-11 right-12 text-zine-ink/50" aria-hidden="true">
@@ -214,45 +214,45 @@ export default function ZinePage() {
           <p className="text-sm font-bold tracking-[0.18em]">
             FORM OP-9 — OFFICIAL STATEMENT
           </p>
-          <h3 className="my-6 font-serif text-4xl leading-[1.1] font-bold sm:text-[42px]">
+          <h3 className="my-6 font-serif text-4xl leading-[1.1] font-bold sm:text-[2.625rem]">
             Got a question?{" "}
             <i className="font-medium text-zine-cobalt">Or a worry?</i>
           </h3>
 
           <form>
-            <label htmlFor="zine-nm" className="mb-1 block text-[11px] font-medium tracking-[0.16em] uppercase text-[#6b5440]">
+            <label htmlFor="zine-nm" className="mb-1 block text-[0.6875rem] font-medium tracking-[0.16em] uppercase text-[#6b5440]">
               Name of witness
             </label>
             <input
               id="zine-nm"
               type="text"
               placeholder="[YOUR NAME]"
-              className="mb-[22px] w-full border-0 border-b-2 border-zine-ink bg-white/60 px-1.5 py-2 text-base font-medium focus:outline focus:outline-3 focus:outline-offset-2 focus:outline-zine-cobalt"
+              className="mb-[1.375rem] w-full border-0 border-b-2 border-zine-ink bg-white/60 px-1.5 py-2 text-base font-medium focus:outline focus:outline-3 focus:outline-offset-2 focus:outline-zine-cobalt"
             />
 
-            <label htmlFor="zine-em" className="mb-1 block text-[11px] font-medium tracking-[0.16em] uppercase text-[#6b5440]">
+            <label htmlFor="zine-em" className="mb-1 block text-[0.6875rem] font-medium tracking-[0.16em] uppercase text-[#6b5440]">
               Contact address
             </label>
             <input
               id="zine-em"
               type="email"
               placeholder="[YOUR EMAIL]"
-              className="mb-[22px] w-full border-0 border-b-2 border-zine-ink bg-white/60 px-1.5 py-2 text-base font-medium focus:outline focus:outline-3 focus:outline-offset-2 focus:outline-zine-cobalt"
+              className="mb-[1.375rem] w-full border-0 border-b-2 border-zine-ink bg-white/60 px-1.5 py-2 text-base font-medium focus:outline focus:outline-3 focus:outline-offset-2 focus:outline-zine-cobalt"
             />
 
-            <span className="mb-2 block text-[11px] font-medium tracking-[0.16em] uppercase text-[#6b5440]">
+            <span className="mb-2 block text-[0.6875rem] font-medium tracking-[0.16em] uppercase text-[#6b5440]">
               Nature of statement
             </span>
-            <div className="mb-[22px] flex flex-wrap gap-x-[22px] leading-[36px]">
-              <label className="mr-[22px] whitespace-nowrap text-sm font-medium">
+            <div className="mb-[1.375rem] flex flex-wrap gap-x-[1.375rem] leading-[2.25rem]">
+              <label className="mr-[1.375rem] whitespace-nowrap text-sm font-medium">
                 <input type="radio" name="zine-topic" defaultChecked className="mr-2" />
                 QUESTION
               </label>
-              <label className="mr-[22px] whitespace-nowrap text-sm font-medium">
+              <label className="mr-[1.375rem] whitespace-nowrap text-sm font-medium">
                 <input type="radio" name="zine-topic" className="mr-2" />
                 WORRY
               </label>
-              <label className="mr-[22px] whitespace-nowrap text-sm font-medium">
+              <label className="mr-[1.375rem] whitespace-nowrap text-sm font-medium">
                 <input type="radio" name="zine-topic" className="mr-2" />
                 ORDER ISSUE
               </label>
@@ -261,7 +261,7 @@ export default function ZinePage() {
                 WHOLESALE
               </label>
             </div>
-            <label htmlFor="zine-tx" className="mb-1 block text-[11px] font-medium tracking-[0.16em] uppercase text-[#6b5440]">
+            <label htmlFor="zine-tx" className="mb-1 block text-[0.6875rem] font-medium tracking-[0.16em] uppercase text-[#6b5440]">
               Statement
             </label>
             <textarea
@@ -272,7 +272,7 @@ export default function ZinePage() {
             />
 
             <div className="mt-5 flex flex-col gap-x-8 gap-y-4 sm:flex-row sm:items-center sm:justify-between">
-              <p className="max-w-[340px] text-xs leading-[1.7]">
+              <p className="max-w-[21.25rem] text-xs leading-[1.7]">
                 All statements are read by a human. Replies within
                 [TIMEFRAME].
               </p>
@@ -281,7 +281,7 @@ export default function ZinePage() {
                   (MASTERPLAN allows arbitrary values for un-tokened colors). */}
               <button
                 type="button"
-                className="shrink-0 -rotate-3 border-[7px] border-double border-[#B5382B] px-7 py-3.5 text-center font-stencil text-[44px] leading-none tracking-[0.04em] text-[#B5382B]/90 hover:bg-[#B5382B]/10 active:scale-[0.97] active:-rotate-6"
+                className="shrink-0 -rotate-3 border-[0.4375rem] border-double border-[#B5382B] px-7 py-3.5 text-center font-stencil text-[2.75rem] leading-none tracking-[0.04em] text-[#B5382B]/90 hover:bg-[#B5382B]/10 active:scale-[0.97] active:-rotate-6"
               >
                 SUBMIT
                 <br />

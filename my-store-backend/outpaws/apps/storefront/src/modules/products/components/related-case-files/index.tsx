@@ -78,9 +78,9 @@ export default async function RelatedCaseFiles({
   if (related.length === 0) return null
 
   return (
-    <section className="mt-16">
+    <section className="mt-[4rem]">
       {/* Design .h — heading + ink rule running to the right edge */}
-      <div className="mb-[26px] flex items-center gap-4 font-plex text-sm font-bold tracking-[0.22em] uppercase text-dossier-ink">
+      <div className="mb-[1.625rem] flex items-center gap-4 font-plex text-sm font-bold tracking-[0.22em] uppercase text-dossier-ink">
         Related case files
         <span aria-hidden="true" className="flex-1 border-b-[1.5px] border-dossier-ink" />
       </div>
@@ -98,20 +98,20 @@ export default async function RelatedCaseFiles({
             <LocalizedClientLink
               key={p.id}
               href={`/products/${p.handle}`}
-              className="flex items-center gap-[22px] border-[1.5px] border-dossier-ink bg-dossier-card p-6 transition-colors hover:bg-dossier-band"
+              className="flex items-center gap-[1.375rem] border-[1.5px] border-dossier-ink bg-dossier-card p-6 transition-colors hover:bg-dossier-band"
             >
-              <div className="w-[140px] flex-none">
+              <div className="w-[8.75rem] flex-none">
                 <Photo
                   flat
                   variant="dossier"
                   aspect="1/1"
                   src={image}
                   alt={p.title}
-                  sizes="140px"
+                  sizes="8.75rem"
                 />
               </div>
               <div className="min-w-0">
-                <span className="block font-plex text-[11px] font-medium tracking-[0.16em] uppercase text-dossier-ink-soft">
+                <span className="block font-plex text-[0.6875rem] font-medium tracking-[0.16em] uppercase text-dossier-ink-soft">
                   {caseLabel(variants, i)}
                 </span>
                 <b className="mt-1 block font-plex text-xl font-bold text-dossier-ink">

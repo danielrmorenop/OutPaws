@@ -34,6 +34,37 @@ type BuyboxVariant = HttpTypes.StoreProductVariant & {
 
 const CUSTODY_MS = 2000
 
+// P4.2b — deterministic PDP title wrapping. The title box (globals.css
+// `.pdp-title`, Black Ops One) fits ~11 characters per line at the design's
+// 1440px column, so: 11 chars or fewer → one line; longer → split at the
+// word boundary that minimizes the length of the LONGER line (the split is
+// always after the first word; equal splits go to the earliest cut). The
+// lines are rendered as block spans — no viewport-dependent wrapping.
+const TITLE_LINE_LIMIT = 11
+
+function splitTitleLines(title: string): string[] {
+  const trimmed = title.trim()
+  if (trimmed.length <= TITLE_LINE_LIMIT) return [trimmed]
+
+  const words = trimmed.split(/\s+/)
+  if (words.length < 2) return [trimmed]
+
+  let bestA = words.slice(0, -1).join(" ")
+  let bestB = words[words.length - 1]
+  let bestDelta = Infinity
+  for (let i = 1; i < words.length; i++) {
+    const a = words.slice(0, i).join(" ")
+    const b = words.slice(i).join(" ")
+    const delta = Math.abs(a.length - b.length)
+    if (delta < bestDelta) {
+      bestA = a
+      bestB = b
+      bestDelta = delta
+    }
+  }
+  return [bestA, bestB]
+}
+
 export default function PdpBuybox({
   product,
   countryCode,
@@ -196,10 +227,16 @@ export default function PdpBuybox({
       </span>
 
       {/* Title (design .pt — plain-CSS .pdp-title in globals.css: inline-block
-          box, 5px ink border, 62px/1 Black Ops One 400, rotate(-1.5deg),
-          max-width ~9em so long names wrap to two lines) */}
+          box, 5px ink border, 62px/1 Black Ops One 400, rotate(-1.5deg)).
+          P4.2b: the wrap is deterministic — splitTitleLines() returns 1 or
+          2 lines rendered as block spans (the old ~9em max-width wrapped
+          differently per viewport). */}
       <h1 data-testid="pdp-title" className="pdp-title">
-        {product.title}
+        {splitTitleLines(product.title).map((line, i) => (
+          <span key={i} className="block">
+            {line}
+          </span>
+        ))}
       </h1>
 
       {/* Price (design .pp + .pl bounty label) */}
@@ -207,7 +244,7 @@ export default function PdpBuybox({
         {price && (
           <span
             data-testid="pdp-price"
-            className="font-plex text-[46px] font-bold leading-none text-dossier-ink"
+            className="font-plex text-[2.875rem] font-bold leading-none text-dossier-ink"
           >
             {price.calculated_price}
           </span>
@@ -234,7 +271,7 @@ export default function PdpBuybox({
             <div key={option.id} className="mt-4">
               {/* Option label (design .l) — a block-level small label sitting
                   ABOVE its chips, not inline beside them. */}
-              <span className="mb-1 block font-plex text-[11px] font-medium tracking-[0.16em] uppercase text-dossier-ink-soft">
+              <span className="mb-1 block font-plex text-[0.6875rem] font-medium tracking-[0.16em] uppercase text-dossier-ink-soft">
                 {option.title}
               </span>
               <div className="flex flex-wrap gap-2">

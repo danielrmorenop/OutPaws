@@ -32,26 +32,26 @@ const navLinks = [
 // "Shop" was dropped, so the remaining items keep their design-relative offsets.
 const navOffsets = [
   "translate-y-0",
-  "translate-y-[24px]",
-  "translate-y-[6px]",
-  "translate-y-[10px]",
+  "translate-y-[1.5rem]",
+  "translate-y-[0.375rem]",
+  "translate-y-[0.625rem]",
 ]
 
 const linkClass =
-  "font-space text-[13px] tracking-[0.14em] uppercase whitespace-nowrap " +
+  "font-space text-[0.8125rem] tracking-[0.14em] uppercase whitespace-nowrap " +
   "text-zine-ink hover:text-zine-cobalt"
 
 export default function ZineHeader({ cartCount }: { cartCount: number }) {
   return (
     <header className="overflow-x-clip bg-zine-paper">
-      <div className="flex items-center gap-x-6 px-6 py-7 medium:gap-x-12 medium:px-14">
+      <div className="page-frame flex items-center gap-x-6 py-7 medium:gap-x-12">
         <LocalizedClientLink
           href="/"
           data-testid="nav-store-link"
-          className="inline-block shrink-0 -rotate-2 font-serif text-[38px] font-bold leading-none text-zine-ink hover:text-zine-cobalt"
+          className="inline-block shrink-0 -rotate-2 font-serif text-[2.375rem] font-bold leading-none text-zine-ink hover:text-zine-cobalt"
         >
           OutPaws
-          <span className="align-super text-[14px]" aria-hidden="true">
+          <span className="align-super text-[0.875rem]" aria-hidden="true">
             ®
           </span>
         </LocalizedClientLink>
@@ -87,7 +87,7 @@ export default function ZineHeader({ cartCount }: { cartCount: number }) {
         <LocalizedClientLink
           href="/cart"
           data-testid="nav-cart-link"
-          className="shrink-0 rotate-2 whitespace-nowrap bg-zine-white px-3 py-1.5 font-space text-[13px] tracking-[0.14em] uppercase text-zine-ink hover:text-zine-cobalt"
+          className="shrink-0 rotate-2 whitespace-nowrap bg-zine-white px-3 py-1.5 font-space text-[0.8125rem] tracking-[0.14em] uppercase text-zine-ink hover:text-zine-cobalt"
         >
           Cart ({cartCount})
         </LocalizedClientLink>
@@ -96,7 +96,7 @@ export default function ZineHeader({ cartCount }: { cartCount: number }) {
       {/* Full-width ink rule, 2px, tilted -0.25deg (design line 35). Clipped so
           the rotation never overflows the page width. */}
       <div className="overflow-hidden">
-        <div className="h-[2px] w-full -rotate-[0.25deg] bg-zine-ink" />
+        <div className="h-[0.125rem] w-full -rotate-[0.25deg] bg-zine-ink" />
       </div>
     </header>
   )

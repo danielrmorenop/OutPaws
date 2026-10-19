@@ -27,9 +27,9 @@ const FILED_FORMAT = new Intl.DateTimeFormat("en-US", {
 })
 
 const bandCell =
-  "border-r border-dossier-ink/35 px-4 py-3 last:border-r-0"
+  "border-r-[0.0625rem] border-dossier-ink/35 px-4 py-3 last:border-r-0"
 const bandLabel =
-  "mb-1 block font-plex text-[11px] font-medium tracking-[0.16em] uppercase text-dossier-ink-soft"
+  "mb-1 block font-plex text-[0.6875rem] font-medium tracking-[0.16em] uppercase text-dossier-ink-soft"
 
 export default function ProductInfoBand({
   product,

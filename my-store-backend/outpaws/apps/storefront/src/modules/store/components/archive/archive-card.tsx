@@ -35,7 +35,7 @@ export default function ArchiveCard({ item }: { item: ArchiveItem }) {
       className="group relative block"
     >
       {/* .tab — CASE NO. [SKU] */}
-      <span className="absolute -top-[31px] left-0 z-10 inline-block rounded-t-md border-[1.5px] border-b-0 border-dossier-ink bg-dossier-manila px-4 pt-1.5 pb-1 font-plex text-xs font-bold tracking-[0.14em]">
+      <span className="absolute -top-[1.9375rem] left-0 z-10 inline-block rounded-t-md border-[1.5px] border-b-0 border-dossier-ink bg-dossier-manila px-4 pt-1.5 pb-1 font-plex text-xs font-bold tracking-[0.14em]">
         CASE NO. {item.caseNo}
       </span>
 
@@ -43,7 +43,7 @@ export default function ArchiveCard({ item }: { item: ArchiveItem }) {
       {/* .fb — manila fill + the design's faint horizontal-line texture
           (repeating 1px lines every 4px at 5% brown) layered as background
           image over the `dossier-manila` background-color */}
-      <div className="border-[1.5px] border-dossier-ink bg-dossier-manila bg-[repeating-linear-gradient(0deg,rgba(120,90,40,0.05)_0_1px,transparent_1px_4px)] px-[22px] pt-[22px] pb-[18px] shadow-[4px_6px_0_rgba(59,38,22,0.25)] transition-transform duration-[120ms] group-hover:-translate-y-[5px]">
+      <div className="border-[1.5px] border-dossier-ink bg-dossier-manila bg-[repeating-linear-gradient(0deg,rgba(120,90,40,0.05)_0_1px,transparent_1px_4px)] px-[1.375rem] pt-[1.375rem] pb-[1.125rem] shadow-[0.25rem_0.375rem_0_rgba(59,38,22,0.25)] transition-transform duration-[120ms] group-hover:-translate-y-[0.3125rem]">
         {/* .pw + .ph — photo + stamp */}
         <div className="relative mb-5">
           <Photo
@@ -52,13 +52,13 @@ export default function ArchiveCard({ item }: { item: ArchiveItem }) {
             aspect="11/10"
             src={item.image}
             alt={item.title}
-            sizes="368px"
+            sizes="26vw"
           />
           {/* .st — inventory stamp (~-4° per P4.1 spec; design artboard shows -6°) */}
           <span
             data-testid={confiscated ? "archive-stamp-confiscated" : "archive-stamp-at-large"}
             className={
-              "absolute -right-2.5 -bottom-4 z-10 -rotate-4 border-[3px] bg-dossier-paper/90 px-2.5 py-0.5 font-stencil text-xl leading-none tracking-[0.04em] " +
+              "absolute -right-2.5 -bottom-4 z-10 -rotate-4 border-[0.1875rem] bg-dossier-paper/90 px-2.5 py-0.5 font-stencil text-xl leading-none tracking-[0.04em] " +
               (confiscated
                 ? "border-dossier-ink text-dossier-ink"
                 : "border-dossier-navy text-dossier-navy")
@@ -69,12 +69,12 @@ export default function ArchiveCard({ item }: { item: ArchiveItem }) {
         </div>
 
         {/* .nm — name */}
-        <h2 className="font-plex text-[17px] font-bold tracking-[0.06em] uppercase">
+        <h2 className="font-plex text-[1.0625rem] font-bold tracking-[0.06em] uppercase">
           {item.title}
         </h2>
 
         {/* .rw — price / open file */}
-        <div className="mt-2 flex items-center justify-between font-plex text-[13px] font-medium">
+        <div className="mt-2 flex items-center justify-between font-plex text-[0.8125rem] font-medium">
           <span data-testid="archive-price">
             {confiscated ? "SOLD OUT" : (item.price ?? "—")}
           </span>
@@ -82,7 +82,7 @@ export default function ArchiveCard({ item }: { item: ArchiveItem }) {
         </div>
 
         {/* .sk — case number / collection */}
-        <div className="mt-2.5 border-t border-dashed border-dossier-ink/50 pt-2 font-plex text-[11px] font-medium tracking-[0.12em] uppercase text-dossier-ink-soft">
+        <div className="mt-2.5 border-t border-dashed border-dossier-ink/50 pt-2 font-plex text-[0.6875rem] font-medium tracking-[0.12em] uppercase text-dossier-ink-soft">
           CASE {item.caseIndex} / {item.collectionName ?? "UNFILED"}
         </div>
       </div>

@@ -1,0 +1,15 @@
+# OutPaws — coding rules
+
+- Size all new UI in rem, not px. Convert px values as px / 16
+  (e.g. 13px → 0.8125rem). Hairline borders (1px, 1.5px) may stay in px.
+- Use `.page-frame` (defined in globals.css) for page content containers
+  instead of repeating `px-6 medium:px-16 large:px-[120px]`.
+- Designs are drawn at 1440px wide with a 16px base font; the root font-size
+  scales proportionally (`clamp(100%, 1.111vw, 131.25%)`), so rem-based
+  layouts scale with the viewport.
+- Fixed-pixel column widths should be proportional (fr / % / vw), not px.
+- Keep every UI color on the dossier/zine CSS variables (no raw hex in
+  components).
+- Do not edit generated `src/shopify/` files.
+- Hydration safety: server-rendered strings must be deterministic (explicit
+  locale/timezone).

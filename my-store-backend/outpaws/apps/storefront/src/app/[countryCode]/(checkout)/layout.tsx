@@ -16,17 +16,17 @@ export default function CheckoutLayout({
   return (
     <div className="w-full bg-dossier-paper relative small:min-h-screen">
       <header className="overflow-x-clip border-b border-dossier-ink bg-dossier-paper text-dossier-ink">
-        <nav className="flex h-14 items-center justify-between gap-x-6 px-6 medium:px-16 large:px-[120px]">
+        <nav className="page-frame flex h-14 items-center justify-between gap-x-6">
           <LocalizedClientLink
             href="/cart"
             className="flex min-w-0 items-center gap-x-2 whitespace-nowrap font-plex text-xs tracking-[0.16em] uppercase underline underline-offset-4 hover:text-dossier-navy"
             data-testid="back-to-cart-link"
           >
-            <ChevronDown className="shrink-0 rotate-90 text-dossier-ink-soft" size={16} />
-            <span className="mt-px hidden small:inline">
+            <ChevronDown className="h-4 w-4 shrink-0 rotate-90 text-dossier-ink-soft" size={16} />
+            <span className="mt-[0.0625rem] hidden small:inline">
               Back to shopping cart
             </span>
-            <span className="mt-px inline small:hidden">
+            <span className="mt-[0.0625rem] inline small:hidden">
               Back
             </span>
           </LocalizedClientLink>
@@ -37,7 +37,7 @@ export default function CheckoutLayout({
 
           <LocalizedClientLink
             href="/"
-            className="shrink-0 whitespace-nowrap font-plex text-[18px] font-bold tracking-[0.14em] text-dossier-ink hover:text-dossier-navy"
+            className="shrink-0 whitespace-nowrap font-plex text-[1.125rem] font-bold tracking-[0.14em] text-dossier-ink hover:text-dossier-navy"
             data-testid="store-link"
           >
             OUTPAWS

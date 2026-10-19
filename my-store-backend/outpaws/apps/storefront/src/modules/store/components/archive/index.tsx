@@ -130,16 +130,16 @@ export default function Archive({ items, collections }: ArchiveProps) {
   const sortLabel = SORTS.find((s) => s.key === sort)?.label ?? SORTS[0].label
 
   const chipClass = (on: boolean) =>
-    "border-[1.5px] border-dossier-ink px-4 py-2 font-plex text-[13px] font-bold tracking-[0.1em] uppercase " +
+    "border-[1.5px] border-dossier-ink px-4 py-2 font-plex text-[0.8125rem] font-bold tracking-[0.1em] uppercase " +
     (on ? "bg-dossier-ink text-dossier-paper" : "bg-dossier-card hover:bg-dossier-band")
 
   return (
     <div>
       {/* Filters (.fl / .fl.on) + sort — design: one row, space-between */}
-      <div className="mt-[34px] flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
+      <div className="mt-[2.125rem] flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
         <div
           data-testid="archive-filters"
-          className="flex flex-wrap items-center gap-[10px]"
+          className="flex flex-wrap items-center gap-[0.625rem]"
         >
           <button
             type="button"
@@ -188,7 +188,7 @@ export default function Archive({ items, collections }: ArchiveProps) {
                 className="fixed inset-0 z-20"
                 onClick={() => setMenuOpen(false)}
               />
-              <div className="absolute top-full right-0 z-30 mt-2 min-w-[240px] border-[1.5px] border-dossier-ink bg-dossier-card py-1">
+              <div className="absolute top-full right-0 z-30 mt-2 min-w-[15rem] border-[1.5px] border-dossier-ink bg-dossier-card py-1">
                 {SORTS.map((option) => (
                   <button
                     key={option.key}
@@ -222,12 +222,12 @@ export default function Archive({ items, collections }: ArchiveProps) {
               {i > 0 && (
                 <div
                   aria-hidden="true"
-                  className="mt-[30px] hidden h-[14px] bg-[linear-gradient(#5a3d26,#3b2616)] shadow-[0_6px_0_rgba(59,38,22,0.2)] large:block"
+                  className="mt-[1.875rem] hidden h-[0.875rem] bg-[linear-gradient(#5a3d26,#3b2616)] shadow-[0_6px_0_rgba(59,38,22,0.2)] large:block"
                 />
               )}
               <div
                 className={
-                  (i === 0 ? "mt-[62px]" : "mt-[46px]") +
+                  (i === 0 ? "mt-[3.875rem]" : "mt-[2.875rem]") +
                   " grid grid-cols-1 gap-12 small:grid-cols-2 large:grid-cols-3"
                 }
               >
@@ -240,11 +240,11 @@ export default function Archive({ items, collections }: ArchiveProps) {
 
           {/* PULL MORE FILES ↓ */}
           {visible < filtered.length && (
-            <div className="mt-[56px] flex justify-center">
+            <div className="mt-[3.5rem] flex justify-center">
               <button
                 type="button"
                 onClick={() => setVisible((v) => v + PAGE_SIZE)}
-                className="border-[1.5px] border-dossier-ink bg-dossier-card px-7 py-3.5 font-plex text-[13px] font-bold tracking-[0.1em] uppercase hover:bg-dossier-band active:translate-y-[2px]"
+                className="border-[1.5px] border-dossier-ink bg-dossier-card px-7 py-3.5 font-plex text-[0.8125rem] font-bold tracking-[0.1em] uppercase hover:bg-dossier-band active:translate-y-[0.125rem]"
               >
                 PULL MORE FILES ↓
               </button>
