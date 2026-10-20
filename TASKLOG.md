@@ -789,3 +789,26 @@ A product CSV import (in `apps/backend/static`) contained a column literally nam
 - Caddyfile / `render.yaml` (a separate Render deploy path) / app code do **not** reference the `medusa` name or UID 1000; only this Dockerfile does.
 
 **Status** — One-line fix, no other files touched, no behavior change. Rebuild: `docker build -f deploy/backend.Dockerfile -t outpaws-backend-test my-store-backend/outpaws`, then sanity-check `docker run --rm outpaws-backend-test sh -c 'id && ls -ld /app/apps/backend/static'` (expect `uid=1001(medusa)`).
+
+## Phase C.5 — Seed: trim embargoed / high-risk / conflict zones from `ALL_COUNTRIES` — 2026-10-20
+
+**Scope** — Implement the follow-up flagged in the Phase C.3 seed audit: the seed's `ALL_COUNTRIES` array covered every ISO-3166-1 alpha-2 country Medusa ships with, so the "Worldwide" region, its tax regions, and the worldwide shipping service zone all included destinations a US store cannot legally ship to or charge from. Trim the list before the first production seed. (List supplied by the owner; categories: OFAC comprehensive embargoes, high-risk trade-sanction zones, active conflict zones, and DHL/FedEx/UPS service suspensions.)
+
+**Changed (1 file)**
+- `apps/backend/src/migration-scripts/initial-data-seed.ts` — removed **13 codes** from `ALL_COUNTRIES` (array went 250 → **237**): `cu` (Cuba), `ir` (Iran), `kp` (North Korea / DPRK), `sy` (Syria), `ru` (Russia), `by` (Belarus), `ua` (Ukraine), `ve` (Venezuela), `af` (Afghanistan), `mm` (Myanmar), `sd` (Sudan), `ss` (South Sudan), `ye` (Yemen). Split: OFAC comprehensive embargoes (cu, ir, kp, sy, ve); high-risk trade-sanction zones (ru, by); active conflict zones (ua, af, sd, ss, ye); carrier service suspension (mm). The region (`countries`), the tax regions (`createTaxRegionsWorkflow` input), and the "Worldwide" shipping service zone (`geo_zones`) all read from this single array, so the one edit trims all three. Also rewrote the header comment to record *why* these are excluded and to re-check the current OFAC list before re-adding any code.
+
+**Verified**
+- Re-read the array: none of the 13 codes remain; entry count is **237** (was 250).
+- All three consumers reference `ALL_COUNTRIES` (region `countries` ~line 124, `createTaxRegionsWorkflow` ~line 135, service-zone `geo_zones` ~line 182), so all are covered by the single edit.
+- `xk` (Kosovo) intentionally **kept** — not in the exclusion list.
+
+**Not touched**
+- `apps/backend/.medusa/server/src/migration-scripts/initial-data-seed.js` — generated build output (still carries the old 250-country list); it is regenerated from the `.ts` source on the next build/seed, and left alone per the "don't edit generated `.medusa` / `src/shopify` files" rule.
+
+**Flags**
+- ⚠ This only affects a **fresh seed**. If `initial-data-seed.ts` has already been run against a live DB, the existing region / tax-region / service-zone rows still carry the old all-country set — would need a follow-up migration or admin edit to drop the 13 from those existing records. (Fresh-prod path: just run the seed now.)
+- ⚠ Not a lawyer's list — the owner confirmed the 13 codes; re-verify against the **current OFAC comprehensive-sanctions list** before launch (it changes).
+- ⚠ This entry supersedes the Phase C.3 note that the seed "covers 250 countries" — the seed now covers **237**.
+- No build/seed run this pass (needs a live Postgres); no `git` add/commit/stash/restore run per the rules.
+
+**Status** — Source seed trimmed to 237 countries across region + tax regions + shipping zone; generated `.medusa` copy left for regeneration. Remaining (only if this DB was already seeded): scrub the 13 codes from the existing region/tax/service-zone rows.
