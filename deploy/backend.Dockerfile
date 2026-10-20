@@ -59,7 +59,11 @@ WORKDIR /app
 COPY --from=build /app ./
 
 # Non-root runtime user.
-RUN useradd -m -u 1000 medusa \
+# NB: UID 1000 is already taken by the `node` user baked into node:22-slim, so
+# `useradd -u 1000` fails ("UID 1000 is not unique"). 1001 is free on this base
+# (the storefront image already uses it). The app is agnostic to the numeric
+# UID, so this is a pure conflict-avoidance fix, not a behavior change.
+RUN useradd -m -u 1001 medusa \
   && mkdir -p apps/backend/static \
   && chown -R medusa:medusa /app
 

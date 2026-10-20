@@ -18,36 +18,43 @@ import {
 
 /**
  * OutPaws sells worldwide in a single USD region, so the region, its tax
- * regions and the worldwide shipping service zone all cover every country
- * Medusa ships with (lowercase ISO-3166-1 alpha-2 codes, matching the
+ * regions and the worldwide shipping service zone all cover the countries
+ * listed below (lowercase ISO-3166-1 alpha-2 codes, matching the
  * `region_country` reference table seeded by core migrations).
+ *
+ * The following are deliberately EXCLUDED because a US store cannot legally
+ * ship to, or charge payments from, these destinations: OFAC comprehensive
+ * embargoes, high-risk trade-sanction zones, active conflict zones, and
+ * countries where major carriers (DHL, FedEx, UPS) have suspended service:
+ *   cu, ir, kp, sy, ru, by, ua, ve, af, mm, sd, ss, ye.
+ * Re-check against the current OFAC list before re-adding any code.
  */
 const ALL_COUNTRIES = [
-  "ad", "ae", "af", "ag", "ai", "al", "am", "ao", "aq", "ar",
+  "ad", "ae", "ag", "ai", "al", "am", "ao", "aq", "ar",
   "as", "at", "au", "aw", "ax", "az", "ba", "bb", "bd", "be",
   "bf", "bg", "bh", "bi", "bj", "bl", "bm", "bn", "bo", "bq",
-  "br", "bs", "bt", "bv", "bw", "by", "bz", "ca", "cc", "cd",
+  "br", "bs", "bt", "bv", "bw", "bz", "ca", "cc", "cd",
   "cf", "cg", "ch", "ci", "ck", "cl", "cm", "cn", "co", "cr",
-  "cu", "cv", "cw", "cx", "cy", "cz", "de", "dj", "dk", "dm",
+  "cv", "cw", "cx", "cy", "cz", "de", "dj", "dk", "dm",
   "do", "dz", "ec", "ee", "eg", "eh", "er", "es", "et", "fi",
   "fj", "fk", "fm", "fo", "fr", "ga", "gb", "gd", "ge", "gf",
   "gg", "gh", "gi", "gl", "gm", "gn", "gp", "gq", "gr", "gs",
   "gt", "gu", "gw", "gy", "hk", "hm", "hn", "hr", "ht", "hu",
-  "id", "ie", "il", "im", "in", "io", "iq", "ir", "is", "it",
+  "id", "ie", "il", "im", "in", "io", "iq", "is", "it",
   "je", "jm", "jo", "jp", "ke", "kg", "kh", "ki", "km", "kn",
-  "kp", "kr", "kw", "ky", "kz", "la", "lb", "lc", "li", "lk",
+  "kr", "kw", "ky", "kz", "la", "lb", "lc", "li", "lk",
   "lr", "ls", "lt", "lu", "lv", "ly", "ma", "mc", "md", "me",
-  "mf", "mg", "mh", "mk", "ml", "mm", "mn", "mo", "mp", "mq",
+  "mf", "mg", "mh", "mk", "ml", "mn", "mo", "mp", "mq",
   "mr", "ms", "mt", "mu", "mv", "mw", "mx", "my", "mz", "na",
   "nc", "ne", "nf", "ng", "ni", "nl", "no", "np", "nr", "nu",
   "nz", "om", "pa", "pe", "pf", "pg", "ph", "pk", "pl", "pm",
   "pn", "pr", "ps", "pt", "pw", "py", "qa", "re", "ro", "rs",
-  "ru", "rw", "sa", "sb", "sc", "sd", "se", "sg", "sh", "si",
-  "sj", "sk", "sl", "sm", "sn", "so", "sr", "ss", "st", "sv",
-  "sx", "sy", "sz", "tc", "td", "tf", "tg", "th", "tj", "tk",
-  "tl", "tm", "tn", "to", "tr", "tt", "tv", "tw", "tz", "ua",
-  "ug", "um", "us", "uy", "uz", "va", "vc", "ve", "vg", "vi",
-  "vn", "vu", "wf", "ws", "xk", "ye", "yt", "za", "zm", "zw",
+  "rw", "sa", "sb", "sc", "se", "sg", "sh", "si",
+  "sj", "sk", "sl", "sm", "sn", "so", "sr", "st", "sv",
+  "sx", "sz", "tc", "td", "tf", "tg", "th", "tj", "tk",
+  "tl", "tm", "tn", "to", "tr", "tt", "tv", "tw", "tz",
+  "ug", "um", "us", "uy", "uz", "va", "vc", "vg", "vi",
+  "vn", "vu", "wf", "ws", "xk", "yt", "za", "zm", "zw",
 ];
 
 export default async function initial_data_seed({

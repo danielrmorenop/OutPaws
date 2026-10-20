@@ -773,3 +773,19 @@ A product CSV import (in `apps/backend/static`) contained a column literally nam
 - Storefront: `NEXT_PUBLIC_STRIPE_KEY` (already a build-arg in `build-images.yml`); Medusa Payments: `NEXT_PUBLIC_MEDUSA_PAYMENTS_PUBLISHABLE_KEY` + `NEXT_PUBLIC_MEDUSA_PAYMENTS_ACCOUNT_ID`.
 
 **Status** — Runbook updated; the other four items verified read-only. No installs, no `.env` edits, no destructive git commands.
+
+## Phase C.4 — Fix backend image build: `useradd` UID collision (1000 → 1001) — 2026-10-20
+
+**Scope** — `docker build -f deploy/backend.Dockerfile` failed at the runtime stage (step `#23`): `deploy/backend.Dockerfile:62` ran `useradd -m -u 1000 medusa`, but `node:22-slim` already assigns UID 1000 to its built-in `node` user, so `useradd` aborts with `useradd: UID 1000 is not unique`. The storefront image dodges the same collision by using `-u 1001`, which is why `outpaws-storefront-test` built fine.
+
+**What changed (1 line + 4 comment lines, 1 file)**
+- `deploy/backend.Dockerfile` (runtime stage) — changed the runtime user's UID **1000 → 1001** (`useradd -m -u 1001 medusa`) and added a short comment explaining why 1000 is unusable on this base image so it isn't "fixed" back. `mkdir`, `chown -R medusa:medusa /app`, and `USER medusa` are all unchanged.
+
+**Why this is safe (verified read-only)**
+- The app is **agnostic to its numeric UID** — it just needs a non-root user that can read `/app` and write `apps/backend/static`; `chown -R medusa /app` covers both, and 9000 > 1024 so port binding is unaffected.
+- **No `user:` override** for the backend in `deploy/docker-compose.yml` — it runs as the image's baked-in user.
+- Backend's only volume is a **named volume** (`backend_uploads` → `/app/apps/backend/static`), not a host bind mount → no host-UID coupling; and the backend image never ran, so there's no pre-existing 1000-owned volume to migrate.
+- **1001 is provably free** on `node:22-slim` (the storefront already builds with `-u 1001` on the same base).
+- Caddyfile / `render.yaml` (a separate Render deploy path) / app code do **not** reference the `medusa` name or UID 1000; only this Dockerfile does.
+
+**Status** — One-line fix, no other files touched, no behavior change. Rebuild: `docker build -f deploy/backend.Dockerfile -t outpaws-backend-test my-store-backend/outpaws`, then sanity-check `docker run --rm outpaws-backend-test sh -c 'id && ls -ld /app/apps/backend/static'` (expect `uid=1001(medusa)`).
