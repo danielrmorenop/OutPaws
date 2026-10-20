@@ -181,7 +181,7 @@ export default async function initial_data_seed({
         name: "Worldwide",
         geo_zones: ALL_COUNTRIES.map((country_code) => ({
           country_code,
-          type: "country",
+          type: "country" as const,
         })),
       },
     ],

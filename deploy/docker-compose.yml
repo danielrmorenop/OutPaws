@@ -101,6 +101,20 @@ services:
       AUTH_CORS: ${AUTH_CORS}
       # Skip the interactive first-run wizard in production
       MEDUSA_ADMIN_ONBOARDING_TYPE: ${MEDUSA_ADMIN_ONBOARDING_TYPE:-none}
+      # Public file/upload URL + worker mode + admin on/off (see DEPLOY-AWS.md §7).
+      BACKEND_PUBLIC_URL: ${BACKEND_PUBLIC_URL:-http://localhost:9000/static}
+      MEDUSA_WORKER_MODE: ${MEDUSA_WORKER_MODE:-shared}
+      DISABLE_MEDUSA_ADMIN: ${DISABLE_MEDUSA_ADMIN:-}
+      # Optional S3 file provider (S3 enabled only when bucket + region are set).
+      FILE_S3_FILE_URL: ${FILE_S3_FILE_URL:-}
+      FILE_S3_REGION: ${FILE_S3_REGION:-}
+      FILE_S3_BUCKET: ${FILE_S3_BUCKET:-}
+      FILE_S3_PREFIX: ${FILE_S3_PREFIX:-}
+      FILE_S3_AUTH_METHOD: ${FILE_S3_AUTH_METHOD:-access-key}
+      FILE_S3_ACCESS_KEY_ID: ${FILE_S3_ACCESS_KEY_ID:-}
+      FILE_S3_SECRET_ACCESS_KEY: ${FILE_S3_SECRET_ACCESS_KEY:-}
+      FILE_S3_SESSION_TOKEN: ${FILE_S3_SESSION_TOKEN:-}
+      FILE_S3_ENDPOINT: ${FILE_S3_ENDPOINT:-}
     volumes:
       # Medusa writes uploaded product/customer images to apps/backend/static
       - backend_uploads:/app/apps/backend/static

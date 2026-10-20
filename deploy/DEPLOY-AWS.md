@@ -285,6 +285,13 @@ Open `.env` (e.g. `sudo nano .env`) and fill in:
   `AUTH_CORS=https://<domain>,https://www.<domain>,https://api.<domain>`.
 - **Storefront:** set `NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY` to your real `pk_...`
   and `NEXT_PUBLIC_MEDUSA_BACKEND_URL=https://api.your-domain.com`.
+- **File uploads:** `BACKEND_PUBLIC_URL` is what the backend puts in image/file
+  fields it hands back to the client. It's pre-filled from `${DOMAIN}` in
+  `.env` (Compose resolves it to `https://api.<domain>/static`). Leave it as-is
+  unless you change the API base. **Without it, the backend defaults to
+  `http://localhost:9000/static`, so uploaded images get localhost addresses.**
+  The S3 upload vars (`FILE_S3_*`) are optional
+  and unset by default — uploads use the local provider until you set them.
 
 > CORS values must be **full origins** (`https://host`), no trailing slash.
 > `AUTH_CORS` must contain **both** the storefront and the admin origins.
@@ -347,7 +354,7 @@ Created automatically by the `initial-data-seed` migration on the first `db:migr
 
 | Entity | Name / value |
 |---|---|
-| Region | **"Worldwide"** — currency **USD**, covers all ~195 countries, payment provider `pp_system_default` |
+| Region | **"Worldwide"** — currency **USD**, covers all ~250 country codes, payment provider `pp_system_default` |
 | Tax regions | one per country, provider `tp_system` |
 | Stock location | **"OutPaws Fulfillment"** (Copenhagen, DK), linked to `manual_manual` |
 | Fulfillment set | **"Worldwide delivery"** (type `shipping`) → service zone **"Worldwide"** (all countries) |

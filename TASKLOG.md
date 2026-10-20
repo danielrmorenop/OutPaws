@@ -752,3 +752,24 @@ A product CSV import (in `apps/backend/static`) contained a column literally nam
 - ⚠ Per the rules, **no `git` add/commit/stash/restore was run** this pass; the 3 CRLF `.github/` files remain CRLF on disk (only `build-images.yml` would matter at runtime).
 
 **Status** — `build-images.yml` is now correct and consistent with `deploy-*.yml`; LF enforcement is in place going forward. Remaining: (a) create `.github/CODEOWNERS`; (b) the one-time `git add --renormalize .` to normalize the existing files (awaiting your go-ahead).
+
+## Phase C.3 — Finish backend config (public URL, SSL, seed/workflow/Stripe audit) — 2026-10-20
+
+**Scope** — Close out the production backend-config task: make sure the public uploads URL is wired everywhere, verify the Postgres SSL choice, and audit (read-only) what a fresh DB contains, the CI workflow, and what Stripe will need later.
+
+**Changed (1 file)**
+- `deploy/DEPLOY-AWS.md` §7 *File uploads* bullet — added the one-line warning **without `BACKEND_PUBLIC_URL` the backend defaults to `http://localhost:9000/static`, so uploaded images get localhost addresses**, and fixed the stale `${API_DOMAIN}` → `${DOMAIN}` (matches `deploy/.env.example`).
+
+**Verified already correct (no edit)**
+- `BACKEND_PUBLIC_URL` is fully wired: `deploy/.env.example:50` (`=https://api.${DOMAIN}/static`), `deploy/docker-compose.yml:105` (`${BACKEND_PUBLIC_URL:-http://localhost:9000/static}`), `apps/backend/.env.template:16` (name only). Config reads it at `apps/backend/medusa-config.ts:97` (`process.env.BACKEND_PUBLIC_URL || 'http://localhost:9000/static'`).
+
+**Verified read-only**
+- **Postgres SSL:** `@medusajs/utils/dist/modules-sdk/load-module-database-config.js` → `getDefaultDriverOptions` (line 28): URL matching `localhost|127\.0\.0\.1|ssl_mode=(disable|false)|sslmode=(disable)` → `ssl:false`; any other host → `ssl:{rejectUnauthorized:false}`; no URL → falls back to `NODE_ENV`. `create-pg-connection.js:12-27` passes that to knex. Compose uses `…@postgres:5432/outpaws?sslmode=disable` → **`ssl:false` — correct, and required** for the non-SSL `postgres:16` container (drop it and host `postgres` would force a TLS handshake → fail).
+- **Fresh-DB seed** (`apps/backend/src/migration-scripts/initial-data-seed.ts`, run via `npx medusa seed -f …`): store **"OutPaws"** (USD, default+only); region **"Worldwide"** covering **250 countries** (full lowercase ISO-3166-1 alpha-2, seed lines 26-50); 250 tax regions (`tp_system`); 1 sales channel **"Default Sales Channel"**; 1 publishable key **"Default Publishable API Key"**; 1 stock location **"OutPaws Fulfillment"** (Copenhagen, DK); 1 fulfillment set **"Worldwide delivery"** (service zone "Worldwide"); 2 shipping options — **"Standard Shipping"** USD amount 10, **"Express Shipping"** USD amount 20 (money is stored in the smallest currency unit = cents, so $0.10 / $0.20 — low, likely placeholder), provider `manual_manual`. **No admin user, no products, no EUR, no return window.** (Admin is created separately via `medusa user`; `_archive/initial-data-seed.legacy.ts` is the old EUR+demo-products seed — not used.)
+- **`.github/`** = exactly one workflow, `workflows/build-images.yml`: trigger `workflow_dispatch` + `push` on `master` (path-scoped to `my-store-backend/outpaws/**`, `deploy/*.Dockerfile`, and itself). On a `master` push: `backend` job always builds+pushes to GHCR; `storefront` job runs **only if** `vars.NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY` is set. Secrets: **`GITHUB_TOKEN`** only. Variables: `NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY` / `_BACKEND_URL` / `_DEFAULT_REGION` / `_BASE_URL` (+ `NEXT_PUBLIC_STRIPE_KEY` / `NEXT_PUBLIC_MEDUSA_PAYMENTS_PUBLISHABLE_KEY` / `_ACCOUNT_ID` placeholders). ⚠ The earlier "3 workflows" note is **stale** — only `build-images.yml` exists on disk.
+
+**Stripe (later — listed only, nothing added)**
+- Backend: enable the `payment` module with the **Stripe** provider (`@medusajs/payment-stripe`) — options `publishableKey` / `secretKey` / (`webhookSecret`); env e.g. `STRIPE_PUBLISHABLE_KEY` / `STRIPE_SECRET_KEY` / `STRIPE_WEBHOOK_SECRET`. (Both `@medusajs/payment` and `@medusajs/payment-stripe` are already present in node_modules transitively via `@medusajs/medusa`, so this is a config change, not an install.) Medusa-Payments variant: `@medusajs/payment-medusa` provider `publishableKey` / `secretKey` / `accountId`.
+- Storefront: `NEXT_PUBLIC_STRIPE_KEY` (already a build-arg in `build-images.yml`); Medusa Payments: `NEXT_PUBLIC_MEDUSA_PAYMENTS_PUBLISHABLE_KEY` + `NEXT_PUBLIC_MEDUSA_PAYMENTS_ACCOUNT_ID`.
+
+**Status** — Runbook updated; the other four items verified read-only. No installs, no `.env` edits, no destructive git commands.
