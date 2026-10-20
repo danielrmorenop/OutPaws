@@ -1,0 +1,18 @@
+# ============================================================================
+# OutPaws — force LF (Unix) line endings for the files that must stay LF on
+# Linux/Docker. Prevents a Windows checkout (core.autocrlf=true) from
+# committing CRLF, which breaks .sh inside Docker/Linux and can corrupt
+# YAML / Caddy / env files.
+#   text   -> normalize CRLF/CR to a single canonical LF form inside the repo
+#   eol=lf -> check out with LF on EVERY OS (not only on Windows)
+# ============================================================================
+
+*.sh           text eol=lf
+Dockerfile*    text eol=lf
+*.yml          text eol=lf
+Caddyfile      text eol=lf
+.env.example   text eol=lf
+*.md           text eol=lf
+
+# Pin this file's own EOL as well.
+.gitattributes text eol=lf

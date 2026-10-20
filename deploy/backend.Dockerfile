@@ -26,7 +26,9 @@ COPY package.json package-lock.json ./
 COPY apps/backend/package.json apps/backend/
 COPY apps/storefront/package.json apps/storefront/
 # `npm ci` uses the committed package-lock.json (reproducible). `.npmrc` sets
-# legacy-peer-deps / auto-install-peers for the mixed-React workspace.
+# legacy-peer-deps / auto-install-peers for the mixed-React workspace, so it
+# MUST be present before `npm ci` or the install can fail on peer conflicts.
+COPY .npmrc ./
 RUN npm ci
 
 # ---------------------------------------------------------------------------
@@ -61,8 +63,11 @@ RUN useradd -m -u 1000 medusa \
   && mkdir -p apps/backend/static \
   && chown -R medusa:medusa /app
 
+# Cap the Node heap to ~640 MB so the backend fits the t3.small/t4g.small
+# budget (compose mem_limit is 900m; the heap sits comfortably inside it).
 ENV NODE_ENV=production \
-    PORT=9000
+    PORT=9000 \
+    NODE_OPTIONS=--max-old-space-size=640
 WORKDIR /app/apps/backend
 USER medusa
 EXPOSE 9000

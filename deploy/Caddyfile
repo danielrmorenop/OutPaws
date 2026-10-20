@@ -1,12 +1,13 @@
 # ============================================================================
 # OutPaws — Caddy reverse proxy (automatic HTTPS)
 #
-# Caddy obtains + renews Let's Encrypt certificates automatically for the two
-# hostnames below. That requires REAL DNS:
-#     A  store.your-domain.com  ->  <EC2 public IP>
-#     A  api.your-domain.com    ->  <EC2 public IP>
-# (use AAAA if you have an IPv6 address). Update the `your-domain.com` tokens
-# below to your actual domain, matching the DNS records exactly.
+# Hostnames are driven by the DOMAIN env var (docker-compose.yml passes it to
+# the caddy service from deploy/.env). Caddy substitutes {$DOMAIN} at start:
+#     {$DOMAIN}     ->  storefront (apex)
+#     www.{$DOMAIN} ->  301-redirect to the apex
+#     api.{$DOMAIN} ->  backend (API + Admin)
+# Caddy auto-issues + renews Let's Encrypt certs for all three. That needs REAL
+# DNS A records for the apex, www and api pointing at the EC2 public IP (§3).
 #
 # Only Caddy is exposed to the internet (ports 80/443). Everything else on the
 # Compose network stays private.
@@ -24,7 +25,7 @@
 # ---------------------------------------------------------------------------
 # Storefront  (Next.js SSR)  ->  storefront:3000
 # ---------------------------------------------------------------------------
-store.your-domain.com {
+{$DOMAIN} {
 	# Security headers (Caddy already sets Referrer-Policy / X-Content-Type-Options
 	# by default; these make the intent explicit)
 	header {
@@ -40,10 +41,15 @@ store.your-domain.com {
 	reverse_proxy storefront:3000
 }
 
+# Convenience alias: redirect www to the apex. {uri} preserves path + query.
+www.{$DOMAIN} {
+	redir https://{$DOMAIN}{uri} permanent
+}
+
 # ---------------------------------------------------------------------------
-# Backend  (Medusa API + Admin UI)  ->  backend:9000
+# Backend  (Medusa API + Admin UI)  ->  backend:9000   (api subdomain)
 # ---------------------------------------------------------------------------
-api.your-domain.com {
+api.{$DOMAIN} {
 	header {
 		Strict-Transport-Security "max-age=31536000; includeSubDomains"
 		-Server

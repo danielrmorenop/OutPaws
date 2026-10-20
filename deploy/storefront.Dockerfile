@@ -26,6 +26,9 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 COPY apps/backend/package.json apps/backend/
 COPY apps/storefront/package.json apps/storefront/
+# .npmrc sets legacy-peer-deps / auto-install-peers for the mixed-React
+# workspace; it must be present before `npm ci` or the install can fail.
+COPY .npmrc ./
 RUN npm ci
 
 # ---------------------------------------------------------------------------
@@ -46,20 +49,20 @@ ARG NEXT_PUBLIC_BASE_URL
 ARG NEXT_PUBLIC_STRIPE_KEY
 ARG NEXT_PUBLIC_MEDUSA_PAYMENTS_PUBLISHABLE_KEY
 ARG NEXT_PUBLIC_MEDUSA_PAYMENTS_ACCOUNT_ID
-ARG NEXT_PUBLIC_SHOW_PLACEHOLDERS
-ARG NEXT_PUBLIC_ALLOW_INDEXING
+# NOTE: NEXT_PUBLIC_SHOW_PLACEHOLDERS / NEXT_PUBLIC_ALLOW_INDEXING are
+# intentionally left unset (the storefront's code defaults apply).
 ENV NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY=${NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY} \
     NEXT_PUBLIC_MEDUSA_BACKEND_URL=${NEXT_PUBLIC_MEDUSA_BACKEND_URL} \
     NEXT_PUBLIC_DEFAULT_REGION=${NEXT_PUBLIC_DEFAULT_REGION} \
     NEXT_PUBLIC_BASE_URL=${NEXT_PUBLIC_BASE_URL} \
     NEXT_PUBLIC_STRIPE_KEY=${NEXT_PUBLIC_STRIPE_KEY} \
     NEXT_PUBLIC_MEDUSA_PAYMENTS_PUBLISHABLE_KEY=${NEXT_PUBLIC_MEDUSA_PAYMENTS_PUBLISHABLE_KEY} \
-    NEXT_PUBLIC_MEDUSA_PAYMENTS_ACCOUNT_ID=${NEXT_PUBLIC_MEDUSA_PAYMENTS_ACCOUNT_ID} \
-    NEXT_PUBLIC_SHOW_PLACEHOLDERS=${NEXT_PUBLIC_SHOW_PLACEHOLDERS} \
-    NEXT_PUBLIC_ALLOW_INDEXING=${NEXT_PUBLIC_ALLOW_INDEXING}
+    NEXT_PUBLIC_MEDUSA_PAYMENTS_ACCOUNT_ID=${NEXT_PUBLIC_MEDUSA_PAYMENTS_ACCOUNT_ID}
 
+# Build via the workspace `build` script (resolves `next` from node_modules/.bin)
+# rather than a bare `next`, which is not on PATH in this stage.
 WORKDIR /app/apps/storefront
-RUN next build
+RUN npm run build
 
 # ---------------------------------------------------------------------------
 # Stage 3 — runtime
@@ -78,7 +81,8 @@ RUN useradd -m -u 1001 app \
 
 ENV NODE_ENV=production \
     PORT=3000 \
-    PATH="/app/node_modules/.bin:${PATH}"
+    PATH="/app/node_modules/.bin:${PATH}" \
+    NODE_OPTIONS=--max-old-space-size=300
 WORKDIR /app/apps/storefront
 USER app
 EXPOSE 3000

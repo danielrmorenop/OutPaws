@@ -7,7 +7,7 @@
 # Usage:
 #   ./backup.sh
 # Suggested: cron it daily, e.g.
-#   0 3 * * * cd /path/to/deploy && ./backup.sh >> /var/log/outpaws-backup.log 2>&1
+#   0 3 * * * cd /path/to/deploy && ./backup.sh >> "$HOME/outpaws-backup.log" 2>&1
 #
 # Runs entirely against the running Compose stack (no local psql needed).
 # ============================================================================
@@ -70,16 +70,17 @@ find "$BACKUP_DIR/db"      -name 'outpaws-*.sql.gz'          -mtime +"$RETENTION
 find "$BACKUP_DIR/uploads" -name 'outpaws-uploads-*.tar.gz'  -mtime +"$RETENTION_DAYS" -print -delete
 
 # ---------------------------------------------------------------------------
-# 4. Optional S3 upload (only if AWS creds are present AND the aws CLI exists).
+# 4. S3 upload — runs whenever BACKUP_S3_BUCKET is set. On EC2 this authenticates
+#    via the instance role (no keys stored); off-box it falls back to AWS_*.
 # ---------------------------------------------------------------------------
-if [[ -n "${AWS_ACCESS_KEY_ID:-}" && -n "${AWS_SECRET_ACCESS_KEY:-}" ]]; then
+if [[ -n "${BACKUP_S3_BUCKET:-}" ]]; then
   if command -v aws >/dev/null 2>&1; then
-    BUCKET="${BACKUP_S3_BUCKET:?S3 upload enabled (AWS creds set) but BACKUP_S3_BUCKET is empty}"
+    BUCKET="$BACKUP_S3_BUCKET"
     echo "[backup]   pushing to s3://$BUCKET"
     aws s3 cp "$DB_FILE"  "s3://$BUCKET/db/$TIMESTAMP.sql.gz"       --only-show-errors
     [[ -f "$UP_FILE" ]] && aws s3 cp "$UP_FILE" "s3://$BUCKET/uploads/outpaws-uploads-$TIMESTAMP.tar.gz" --only-show-errors
   else
-    echo "[backup] WARNING: AWS creds set but 'aws' CLI not found — skipping S3 upload." >&2
+    echo "[backup] WARNING: BACKUP_S3_BUCKET set but 'aws' CLI not found — skipping S3 upload." >&2
   fi
 fi
 

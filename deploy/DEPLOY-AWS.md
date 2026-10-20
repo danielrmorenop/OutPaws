@@ -39,6 +39,20 @@ You need these four things ready:
 > everything on the single EC2 box. A NAT Gateway alone is ~$32/month + data
 > processing fees. We use the internet gateway + public IP only.
 
+> ### First deploy — the exact order (do NOT build the storefront before you have the key)
+>
+> 1. **Build + push the BACKEND image** (CI) — the backend needs no build args, so this always runs.
+> 2. **Pull + start the backend** on the box — on first boot it **migrates + seeds** the baseline store (region, sales channel, stock location, shipping options, and a publishable API key — see §8).
+> 3. **Create the first admin user** — `medusa user` (§8a).
+> 4. **Read the seeded publishable key** — admin → Settings → API Keys (§8b).
+> 5. **Set the GitHub Variables** — especially `NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY` — with that `pk_...`.
+> 6. **Build + push the STOREFRONT image** (CI) — now the build gate passes because the key is set.
+> 7. **Pull + start the storefront** on the box.
+>
+> The storefront is built *before* it's run but *after* the backend exists, because its build bakes in the publishable key. That ordering is the whole trick.
+
+---
+
 ---
 
 ## 1. Create the EC2 instance (t3.small)
@@ -65,6 +79,16 @@ Launch it. Then **note the Public IPv4** (EC2 → Instances → `outpaws-prod` �
 
 ---
 
+> 💡 **Free tier (AWS, 2025+ accounts):** new accounts created after
+> **15 Jul 2025** get **750 hours/month** of a free instance for **12 months** —
+> `t2.micro`, `t3.micro`, `t3.nano`, or `t4g.micro` — plus 10 GB/mo egress. The
+> free choice here is **`t3.micro` (2 vCPU / 1 GB)**: it's workable because §4's
+> 2 GB swap brings it to ~3 GB, but it's tight for Postgres + Redis + two Node
+> apps. If you have billing, **`t3.small` (2 vCPU / 2 GB, ~$15/mo)** is the
+> comfortable pick. (Avoid `.nano` for this stack.)
+
+---
+
 ## 2. Security Group (the firewall)
 
 EC2 → **Security groups** → your new group → **Edit inbound rules**. Add **only**
@@ -87,20 +111,37 @@ GHCR pulls, and Let's Encrypt).
 
 ---
 
+## 2.5. Allocate an Elastic IP (EIP) — so DNS survives a reboot
+
+The auto-assigned public IP is **ephemeral**: if the instance is stopped and
+restarted it can get a *different* IP, which would silently break your DNS A
+records. Pin a stable **Elastic IP** instead.
+
+1. EC2 console → **Elastic IPs** → **Allocate new address** → Type *Your VPC* → **Allocate**.
+2. Select it → **Actions → Associate address** → pick your instance → **Associate**.
+3. **Note the EIP.** Use *this* address (not the old ephemeral one) in the §3 DNS records.
+
+> An EIP attached to a running instance is free. (An *unassociated* EIP is
+> charged after 24 h, so don't leave one floating.)
+
+---
+
 ## 3. DNS records
 
 In your DNS provider (or Route 53), create two **A records**:
 
 | Name | Type | Value | TTL |
 |---|---|---|---|
-| `store.your-domain.com` | A | `<EC2 public IPv4>` | 300 |
-| `api.your-domain.com` | A | `<EC2 public IPv4>` | 300 |
+| `your-domain.com` (apex) | A | `<Elastic IP from §2.5>` | 300 |
+| `www.your-domain.com` | A | `<Elastic IP from §2.5>` | 300 |
+| `api.your-domain.com` | A | `<Elastic IP from §2.5>` | 300 |
 
 Wait ~1–5 min, then verify:
 
 ```bash
 # from your laptop
-nslookup store.your-domain.com
+nslookup your-domain.com
+nslookup www.your-domain.com
 nslookup api.your-domain.com
 ```
 
@@ -127,7 +168,8 @@ sudo chmod 600 /swapfile
 sudo mkswap /swapfile
 sudo swapon /swapfile
 echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
-sudo sysctl vm.swappiness=10
+echo 'vm.swappiness=10' | sudo tee /etc/sysctl.d/99-outpaws.conf
+sudo sysctl --system
 ```
 
 Verify: `free -h` → should show `Swap: 2.0Gi`.
@@ -167,20 +209,22 @@ and add each of these:
 
 | Variable | Value |
 |---|---|
-| `NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY` | your `pk_...` key (**required**) |
+| `NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY` | your `pk_...` key (**required** — storefront build fails without it) |
 | `NEXT_PUBLIC_MEDUSA_BACKEND_URL` | `https://api.your-domain.com` |
-| `NEXT_PUBLIC_DEFAULT_REGION` | e.g. `US` (or your region code) |
-| `NEXT_PUBLIC_BASE_URL` | `https://store.your-domain.com` |
-| `NEXT_PUBLIC_STRIPE_KEY` | your `pk_live_...` key |
-| `NEXT_PUBLIC_MEDUSA_PAYMENTS_PUBLISHABLE_KEY` | your Medusa-Payments `pk_...` |
-| `NEXT_PUBLIC_MEDUSA_PAYMENTS_ACCOUNT_ID` | your `ba_...` id |
-| `NEXT_PUBLIC_SHOW_PLACEHOLDERS` | `true` |
-| `NEXT_PUBLIC_ALLOW_INDEXING` | `true` |
+| `NEXT_PUBLIC_DEFAULT_REGION` | `us` (lowercase country code inside the seeded "Worldwide" region) |
+| `NEXT_PUBLIC_BASE_URL` | `https://your-domain.com` (the apex) |
+| `NEXT_PUBLIC_STRIPE_KEY` | your `pk_live_...` key (optional — only for card checkout) |
+| `NEXT_PUBLIC_MEDUSA_PAYMENTS_PUBLISHABLE_KEY` | your Medusa-Payments `pk_...` (optional) |
+| `NEXT_PUBLIC_MEDUSA_PAYMENTS_ACCOUNT_ID` | your `ba_...` id (optional) |
 
 > `NEXT_PUBLIC_*` values are public by design, so **Variables** (not Secrets) is
 > the right home. The workflow reads them via `${{ vars.NEXT_PUBLIC_... }}`.
 > The storefront **build fails** without `NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY`
-> (enforced by `apps/storefront/check-env-variables.js`), so that one is mandatory.
+> (enforced at build time), so that one is mandatory.
+>
+> **Intentionally left UNSET in production:** `NEXT_PUBLIC_SHOW_PLACEHOLDERS`
+> and `NEXT_PUBLIC_ALLOW_INDEXING` are dev-only feature flags — do *not* set them
+> here, and do *not* set them in `deploy/.env`.
 
 **5b. Trigger the build.** Push to `master`, **or** run it manually:
 **Actions → "Build & push images" → Run workflow.**
@@ -198,8 +242,11 @@ Watch the two jobs (backend, storefront) go green.
 
 ## 6. Log in to GHCR on the EC2 box (to pull the images)
 
-Create a GitHub **fine-grained PAT** with **Read packages** permission for your
-repo at `https://github.com/settings/tokens`. On the EC2 box:
+Create a **classic personal access token** at
+`https://github.com/settings/tokens` with the single scope **`read:packages`** —
+that is the exact scope GHCR pull needs. A **fine-grained token** works too, with
+permission **"Read packages"** scoped to your repo. The key fact: the token must
+carry package-read access. On the EC2 box:
 
 ```bash
 # username = your GitHub login; password = the token (read:packages scope)
@@ -232,8 +279,10 @@ Open `.env` (e.g. `sudo nano .env`) and fill in:
   openssl rand -hex 32   # run this THREE times, paste one result per line
   ```
   Put them in `JWT_SECRET`, `COOKIE_SECRET`, `AUTH_MFA_ENCRYPTION_KEY`.
-- **CORS:** keep the `https://store.your-domain.com` / `https://api.your-domain.com`
-  values (with your real domain). `AUTH_CORS` already lists both origins.
+- **CORS:** these are pre-filled from `DOMAIN` in `.env` (Compose expands
+  `${DOMAIN}`). Confirm they read:
+  `STORE_CORS=https://<domain>,https://www.<domain>` and
+  `AUTH_CORS=https://<domain>,https://www.<domain>,https://api.<domain>`.
 - **Storefront:** set `NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY` to your real `pk_...`
   and `NEXT_PUBLIC_MEDUSA_BACKEND_URL=https://api.your-domain.com`.
 
@@ -242,10 +291,9 @@ Open `.env` (e.g. `sudo nano .env`) and fill in:
 
 ---
 
-## 8. Start the BACKEND first (migrations + publishable key)
+## 8. Start the BACKEND first (migrations + seed)
 
-Starting the backend first matters: it runs your DB migrations and lets you grab
-the **publishable API key** the storefront needs.
+Starting the backend first matters: on first boot it runs the Medusa migrations, and the `initial-data-seed` migration script **creates the whole baseline store** (region, sales channel, stock location, shipping options, and a **publishable API key**). The one thing it does *not* create is an **admin user** — you make that by hand.
 
 ```bash
 cd ~/outpaws/deploy
@@ -253,7 +301,7 @@ cd ~/outpaws/deploy
 # 1) Start the data layer + backend (skip the storefront for now):
 docker compose up -d postgres redis backend
 
-# 2) Watch it come up (should hit "healthy" within ~60–90s):
+# 2) Watch it come up (should hit "healthy" within ~60-90s):
 docker compose ps
 docker compose logs -f backend
 ```
@@ -264,20 +312,55 @@ docker compose logs -f backend
 docker compose exec backend curl -fsS http://localhost:9000/health
 ```
 
-**Open the admin & create a publishable key:** `https://api.your-domain.com/admin`
+### 8a. Create the first admin user (the seed does NOT make one)
 
-1. Sign in (the admin user was created by a prior-phase seed; otherwise use the
-   Medusa admin CLI: `docker compose exec backend npx medusa` → help).
-2. **Settings → Store → Store API keys → Add API Key** → **Publishable key**.
-   Copy the `pk_...` value.
-3. (Optional) **Settings → Store** — set store name, region/currency.
+Run the Medusa CLI **inside the backend container** — it inherits `DATABASE_URL` from the container's environment, so it talks to the same database:
 
-> The **publishable key** you just created is the value that goes into
-> `NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY` (in both `.env` and the GitHub Variable).
-> It's safe to expose; the *secret* key stays server-side.
+```bash
+docker compose exec backend npx medusa user \
+  -e admin@your-domain.com \
+  -p 'ChangeMe-Now-SetSomethingStrong!'
+```
 
-**Done when:** `/admin` loads, you've created a store publishable key, and
-`docker compose ps` shows `backend` as **healthy**.
+- The exact flags (`@medusajs/cli` 2.x): **`-e` = email, `-p` = password**.
+- This command creates the user and then **keeps the process running** by design. Once it reports the user was created, press **Ctrl+C** to exit.
+
+### 8b. Open the admin UI and read the publishable key
+
+The admin app is served by the backend at **`/app`** (not `/admin`):
+
+```
+https://api.your-domain.com/app
+```
+
+1. Sign in with the admin email/password you just created.
+2. **Settings → API Keys** — the seed already created **"Default Publishable API Key"**. Copy its `pk_...` value.
+3. (Optional) **Settings → Store** — set the store name.
+
+> The **publishable key** is the value that goes into `NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY` — in **both** `deploy/.env` and the GitHub **Variable** (so the CI storefront build can inline it). It's safe to expose; the *secret* (private) key stays server-side.
+
+**Done when:** `https://api.your-domain.com/app` loads and you can sign in, you've copied the `pk_...` publishable key, and `docker compose ps` shows `backend` as **healthy**.
+
+### What a fresh database contains
+
+Created automatically by the `initial-data-seed` migration on the first `db:migrate`, so it's already there when the backend first boots:
+
+| Entity | Name / value |
+|---|---|
+| Region | **"Worldwide"** — currency **USD**, covers all ~195 countries, payment provider `pp_system_default` |
+| Tax regions | one per country, provider `tp_system` |
+| Stock location | **"OutPaws Fulfillment"** (Copenhagen, DK), linked to `manual_manual` |
+| Fulfillment set | **"Worldwide delivery"** (type `shipping`) → service zone **"Worldwide"** (all countries) |
+| Shipping options | **"Standard Shipping"** (flat **$10**, 2-3 days) and **"Express Shipping"** (flat **$20**, 24 h), both enabled in-store |
+| Sales channel | **"Default Sales Channel"** |
+| Publishable API key | **"Default Publishable API Key"** (this is your `pk_...`) |
+
+**You must create by hand (the seed does NOT):**
+
+- The **admin user** — `docker compose exec backend npx medusa user -e ... -p ...` (§8a).
+- **Products** — add them in the admin dashboard.
+
+Everything else (region, stock location, shipping, the publishable key) is already present after the first `db:migrate`.
 
 ---
 
@@ -301,9 +384,9 @@ docker compose exec storefront curl -fsS http://localhost:3000/ | head -c 200
 **Then test from the internet** (open in your browser):
 
 ```
-https://store.your-domain.com/        # storefront should render
+https://your-domain.com/              # storefront (apex) should render
 https://api.your-domain.com/health    # backend health via Caddy
-https://api.your-domain.com/admin     # admin UI
+https://api.your-domain.com/app       # admin UI
 ```
 
 **Done when:** the storefront homepage loads over HTTPS and can browse your
@@ -313,12 +396,12 @@ products (it's SSR, so it calls the backend on each page).
 
 ## 10. Go-live checklist (before you call it "live")
 
-- [ ] Both `store.` and `api.` domains load over **HTTPS** (padlock, no warnings).
+- [ ] Both the **apex** and **www** domains (and `api.`) load over **HTTPS** (padlock, no warnings).
 - [ ] `https://api.your-domain.com/health` returns ok.
-- [ ] `https://store.your-domain.com/` shows your real catalog.
+- [ ] `https://your-domain.com/` shows your real catalog.
 - [ ] A real **checkout** works end-to-end (Stripe test or live).
 - [ ] **CORS** is right: the storefront's network tab shows no CORS errors.
-- [ ] You created & saved a **publishable API key**; the storefront uses it.
+- [ ] You recorded the **publishable key** (admin → Settings → API Keys) and the storefront uses it.
 - [ ] `.env` is `chmod 600`, not committed to git (it's in `.env`, not `.env.example`).
 - [ ] `free -h` shows swap present; `docker compose ps` shows all services **healthy**.
 - [ ] First backup ran successfully (see §11) — *before* you rely on it.

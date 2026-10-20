@@ -694,3 +694,61 @@ A product CSV import (in `apps/backend/static`) contained a column literally nam
 - ⚠ **Manual prerequisites remain** (Phase C.1): configure Stripe/Medusa Payments, create the prod admin, then optionally one-time seed: `cd apps/backend && npx medusa seed -f src/migration-scripts/initial-data-seed.ts`.
 
 **Status** — Deployment infrastructure complete and self-consistent (Dockerfiles, compose, Caddy, runbook, backup scripts, CI). Not yet deployed: needs the first GHCR image build, real secrets + domains in `deploy/.env`, and `docker compose up -d` on the provisioned EC2 box.
+
+## Phase C.3 — `DEPLOY-AWS.md` rewritten to match the real stack — 2026-10-19
+
+**Scope** — Bring the production runbook (`deploy/DEPLOY-AWS.md`) in line with the actual monorepo config and the already-apex `Caddyfile`/`.env.example`: the apex-domain strategy, the true backend→seed→admin→key→storefront build order, accurate "fresh database" contents, and the real admin-creation + key-retrieval flow. **Doc-only** — no code or config touched.
+
+**What changed**
+- **Domain strategy: apex, not `store.`** — every storefront reference is now `your-domain.com` (apex) with a `www.` alias, matching the on-disk `Caddyfile` (`{$DOMAIN}` → storefront, `www.{$DOMAIN}` → 301 to apex, `api.{$DOMAIN}` → backend) and `.env.example` (`DOMAIN=your-domain.com`). All `store.your-domain.com` references removed.
+- **Build order enforced (new §1 "First-Deploy Order")** — backend image → backend boots (migrates + seeds) → create the first admin → read the seeded publishable key → set GitHub Variables (incl. the required `NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY`) → build the storefront. The storefront build can't happen until the key exists, so the doc now spells out that dependency.
+- **§8 (backend start + seed) rewritten** to the real flow: on first boot the Medusa migrations run and `initial-data-seed.ts` creates the baseline store (Worldwide/USD region + tax regions, "OutPaws Fulfillment" stock location, "Worldwide delivery" fulfillment set → "Worldwide" service zone, Standard/Express shipping options, Default Sales Channel, and a **publishable API key**). Added a "What a fresh database contains" table, plus an explicit "create by hand" list — the **admin user** and **products**, which the seed does *not* make.
+- **Admin + key steps corrected** — first admin via `docker compose exec backend npx medusa user -e … -p …` (§8a); then read the seeded key in the admin UI at **`/app`** (not `/admin`) → Settings → API Keys (§8b). All `/admin` path references fixed to `/app`.
+- **Env vars (§5) reconciled** with `.env.example`/CI — `NEXT_PUBLIC_BASE_URL` = apex; `NEXT_PUBLIC_MEDUSA_BACKEND_URL` = `https://api.your-domain.com`; `NEXT_PUBLIC_DEFAULT_REGION` = `us` (lowercase, present in the seeded Worldwide region). `NEXT_PUBLIC_SHOW_PLACEHOLDERS` / `NEXT_PUBLIC_ALLOW_INDEXING` are **not** required — noted as intentionally unset in production.
+- **CORS (§7)** uses `DOMAIN` expansion for apex + `www` + `api` origins (matches `.env.example`); **GitHub token (§6)** clarified as a classic PAT with `read:packages` (or fine-grained) for pulling from GHCR.
+- **Ops hardening** — Elastic IP section added (stable EIP so DNS doesn't break on reboot); system-tuning `swappiness` persistence fixed to `/etc/sysctl.d/`; 2025+ free-tier notes (`t3.micro` vs `t3.small`).
+
+**Files touched**
+- `deploy/DEPLOY-AWS.md` (rewritten — 13 surgical edits + one large §8 splice)
+- `deploy/_new8.md` (temp scratch used for the §8 splice — **deleted**)
+- `TASKLOG.md` (this entry)
+
+**Verified (cross-checked against on-disk sources)**
+- `Caddyfile` (apex `{$DOMAIN}` / `www.` / `api.`) and `.env.example` (apex `DOMAIN`, CORS apex+www(+api), `NEXT_PUBLIC_*` apex/base + `us`, no `SHOW_PLACEHOLDERS`/`ALLOW_INDEXING`) — consistent with the runbook.
+- `medusa user` admin command matches `AGENTS.md` + `README.md`; seed = Worldwide/USD (from the earlier seed-cleanup pass), so the "fresh database" table is accurate.
+- No residual `store.` subdomain or active `SHOW_PLACEHOLDERS`/`ALLOW_INDEXING` in the doc; the only `/admin` mention is the intentional "(not `/admin`)" clarification.
+
+**Flags**
+- ⚠ **`DEPLOY-NOTES.md` §4** still says the seed "seeds EUR + demo products" — stale (superseded by the Worldwide/USD seed + this runbook); archive/rewrite it alongside `render.yaml`/`VERCEL-ENV.md` once EC2 is live.
+- ⚠ **§1 prereq line** phrases the key as "create this in the admin UI" while §8 says it's *seeded then read* — wording nit only; the §8 flow is authoritative.
+
+**Status** — Runbook complete and consistent with `Caddyfile`, `.env.example`, CI, and the seed. Still manual/external: real `deploy/.env` secrets + real `DOMAIN`, the first GHCR image build, then `docker compose up -d` + the admin/key steps on the box.
+
+## Phase C.3 — CI verification pass + LF line-ending hardening — 2026-10-20
+
+**Scope** — Finish the CI review (the earlier point-by-point verification), fix the two real defects found in `build-images.yml`, and force LF line endings across the deploy-critical files.
+
+**What changed**
+- **`.github/workflows/build-images.yml` (2 fixes):**
+  - **Dropped a stray `if: ${{ !success() }}`** from the "Stop the build if anything fails" step. It had been orphaned from its action by an earlier `git restore`, leaving a step whose `if:` ran but had no action — a silent no-op that would let a failed build report success. The step now relies on its own `exit 1` (on `!success()`) to fail the job; no `if:` needed.
+  - **Added job-level `permissions: { contents: read, packages: write }`** to the `build-images` job — it was missing `packages: write`, which is required to push to GHCR. (The two `deploy-*` jobs already carry their own `permissions: packages: read`.)
+- **New root `.gitattributes`** — `text eol=lf` for `*.sh`, `Dockerfile*`, `*.yml`, `Caddyfile`, `.env.example`, `*.md`, and itself. `eol=lf` stores one canonical LF and checks out LF on every OS; an explicit `eol=` rule overrides the repo's `core.autocrlf=true` (the root cause of the CRLF) for these patterns.
+- **`dependabot.yml` / `FUNDING.yml`** — reviewed only. Both also had CRLF, but neither executes (`dependabot.yml` is parsed by GitHub, `FUNDING.yml` is just config), so CRLF is harmless there. Left untouched.
+
+**Files touched**
+- `.github/workflows/build-images.yml` (2 edits — removed stray `if:`, added `permissions`)
+- `.gitattributes` (new, at repo root)
+- `TASKLOG.md` (this entry)
+
+**Verified (cross-checked against on-disk sources)**
+- `.github/` inventory = 6 files: 3 workflows (`build-images`, `deploy-backend`, `deploy-storefront`) + `dependabot.yml` + `FUNDING.yml` + `CODE_OF_CONDUCT.md`. The 3 workflows + dependabot cover the documented job set (build → 2 deploys, dependabot, funding, codeowners).
+- `build-images.yml` now reads cleanly end-to-end: `on: [push, workflow_dispatch]` → `jobs.build-images` (with `permissions`) → `set -e` checkout / build / `docker login` / push → the failure gate (no orphan `if:`).
+- `deploy-backend.yml` / `deploy-storefront.yml`: each pulls the correct GHCR image and `docker compose up -d`s only its service (`backend` / `storefront`); runtime env is the box's `.env`, so only `image:` / `build:` context matters at pull time — consistent with the runbook.
+- Line-ending scan: all 8 `deploy/` target files, and 3 of 6 `.github/` files (`build-images.yml`, `dependabot.yml`, `FUNDING.yml`), are CRLF on disk; **no mixed or CR-only endings** anywhere. `core.autocrlf=true` confirmed as the root cause.
+
+**Flags**
+- ⚠ **`.github/CODEOWNERS` is still MISSING** — the codeowners job has no file to read (noted, not created this pass).
+- ⚠ **Existing files are still CRLF on disk** — the new `.gitattributes` governs future checkouts but does not rewrite already-committed files. To bake LF into the 8 `deploy/` files (incl. `restore.sh` / `backup.sh`, where CRLF would break in Docker/Linux) a one-time `git add --renormalize .` + commit is needed — **held for your approval** (it rewrites those files and they already have pending edits).
+- ⚠ Per the rules, **no `git` add/commit/stash/restore was run** this pass; the 3 CRLF `.github/` files remain CRLF on disk (only `build-images.yml` would matter at runtime).
+
+**Status** — `build-images.yml` is now correct and consistent with `deploy-*.yml`; LF enforcement is in place going forward. Remaining: (a) create `.github/CODEOWNERS`; (b) the one-time `git add --renormalize .` to normalize the existing files (awaiting your go-ahead).

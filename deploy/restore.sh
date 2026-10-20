@@ -10,8 +10,7 @@
 #   ./restore.sh path/to/some.sql.gz      # restores a specific db dump
 #   UPLOADS=path/to/up.tar.gz ./restore.sh
 #
-# After restoring, restart the backend so it re-connects / re-caches:
-#   docker compose restart backend
+# The script stops the backend before dropping the DB and restarts it after.
 # ============================================================================
 set -euo pipefail
 
@@ -57,8 +56,12 @@ if [[ "$CONFIRM" != "YES" ]]; then
 fi
 
 # ---------------------------------------------------------------------------
-# 3. Recreate the database, then stream the dump in.
+# 3. Stop the backend (it holds the DB connections — DROP DATABASE fails while
+#    any session is attached), then recreate the database + stream the dump.
 # ---------------------------------------------------------------------------
+echo "[restore] stopping backend so it releases its DB connections ..."
+docker compose stop backend
+
 echo "[restore] dropping + creating '$PG_DB' ..."
 docker compose exec -T postgres psql -U "$PG_USER" -d postgres -v ON_ERROR_STOP=1 \
   -c "DROP DATABASE IF EXISTS ${PG_DB};" \
@@ -67,6 +70,9 @@ docker compose exec -T postgres psql -U "$PG_USER" -d postgres -v ON_ERROR_STOP=
 echo "[restore] restoring dump ..."
 gunzip -c "$DB_FILE" | docker compose exec -T postgres psql \
   -U "$PG_USER" -d "$PG_DB" -v ON_ERROR_STOP=1
+
+echo "[restore] restarting backend ..."
+docker compose start backend
 echo "[restore] DB restore complete."
 
 # ---------------------------------------------------------------------------
@@ -83,5 +89,5 @@ else
   echo "[restore] (skipping uploads — none provided/found)"
 fi
 
-echo "[restore] DONE. Restart the backend to pick up the new data:"
-echo "          docker compose restart backend"
+echo "[restore] DONE. (Backend was stopped during the swap and is now running.)"
+echo "          If anything looks stale:  docker compose restart backend"
