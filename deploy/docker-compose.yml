@@ -11,8 +11,9 @@
 #   docker compose up -d
 #
 # NOTE on memory: 900m (backend) + 400m (storefront) + PG + Redis + Caddy +
-# OS ≈ 1.6-1.9 GB. If you see OOM-kills, raise the box to t3.medium (4 GB)
-# or trim shared_buffers / the caps below.
+# OS ≈ 1.6-1.9 GB. If you see OOM-kills, move to a bigger Free-Tier type
+# (t3.small / t4g.small — NOT t3.medium, which is not Free-Tier eligible) or
+# trim shared_buffers / the caps below.
 # ============================================================================
 
 name: outpaws   # fixed project name -> stable volume names (outpaws_postgres_data, ...)
@@ -169,7 +170,6 @@ services:
       - caddy_config:/config  # Caddy's on-disk config/state
     depends_on:
       - backend
-      - storefront
     networks: [internal]
     mem_limit: 64m
 

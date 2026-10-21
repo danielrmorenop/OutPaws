@@ -812,3 +812,42 @@ A product CSV import (in `apps/backend/static`) contained a column literally nam
 - No build/seed run this pass (needs a live Postgres); no `git` add/commit/stash/restore run per the rules.
 
 **Status** — Source seed trimmed to 237 countries across region + tax regions + shipping zone; generated `.medusa` copy left for regeneration. Remaining (only if this DB was already seeded): scrub the 13 codes from the existing region/tax/service-zone rows.
+## Pre-deploy fixes — CI `toLower()` + compose `depends_on` + brand audit — 2026-10-20
+
+**What changed**
+- **`.github/workflows/build-images.yml`** — GitHub Actions expressions have no `toLower()`, so both image tags were invalid. Added a first step in BOTH jobs (`backend` + `storefront`) with `id: lc` that lowercases the owner in bash: `echo "owner=${GITHUB_REPOSITORY_OWNER,,}" >> "$GITHUB_OUTPUT"`, and every image tag now uses `${{ steps.lc.outputs.owner }}`. Removed all four `toLower(github.repository_owner)` calls (2 backend + 2 storefront tags) and fixed the header comment to reference the bash step instead of `toLower()`.
+- **`deploy/docker-compose.yml`** — (1) removed `storefront` from the `caddy` service's `depends_on` (kept `backend`). (2) Fixed the stale memory comment that said "raise the box to t3.medium (4 GB)" — t3.medium is NOT a Free-Tier type; it now points to the Free-Tier-eligible 2 GB types (t3.small / t4g.small) or trimming the caps.
+- **`deploy/.env.example`** — fixed the stale `toLower(github.repository_owner)` reference in the `GITHUB_ORG` comment to point at the new bash step.
+- **Reported (not changed)** the storefront brand-cleanup status — audit below.
+
+**Files touched**
+- `.github/workflows/build-images.yml`
+- `deploy/docker-compose.yml`
+- `deploy/.env.example`
+- `TASKLOG.md` (this entry)
+
+**Brand audit — `apps/storefront/src` (NOT cleaned up yet)**
+- **"Medusa Store" — user-visible:**
+  - `app/[countryCode]/(main)/account/@dashboard/profile/page.tsx:13` — `description: "View and edit your Medusa Store profile."`
+  - `app/[countryCode]/(main)/account/@login/page.tsx:7` — `description: "Sign in to your Medusa Store account."`
+  - `app/[countryCode]/(main)/categories/[...category]/page.tsx:25` — `const title = productCategory.name + " | Medusa Store"`
+  - `app/[countryCode]/(main)/categories/[...category]/page.tsx:30` — `title: \`${title} | Medusa Store\``
+  - `app/[countryCode]/(main)/collections/[handle]/page.tsx:29` — `title: \`${collection.title} | Medusa Store\``
+  - `app/[countryCode]/(main)/products/[handle]/page.tsx:49` — `title: \`${product.title} | Medusa Store\``
+  - `app/[countryCode]/(main)/products/[handle]/page.tsx:52` — openGraph `title: \`${product.title} | Medusa Store\``
+  - `modules/account/components/register/index.tsx:24,27,84` — "Become a Medusa Store Member" / "Create your Medusa Store Member profile…" / "…agree to Medusa Store's"
+  - `modules/layout/components/side-menu/index.tsx:130` — `© {year} Medusa Store. All rights` (dead component — never imported)
+- **"Medusa Store" — comments only (already re-themed, not rendered):** `app/[countryCode]/(checkout)/layout.tsx:6,9`; `modules/layout/templates/footer/index.tsx:4`; `modules/layout/templates/nav/index.tsx:7`
+- **"Medusa Next.js":** 0 hits.
+- **Other starter strings (dev-facing / dead):**
+  - `middleware.ts:18` — error msg "…set up regions in your **Medusa Admin**…"
+  - `lib/config.ts:4` (comment "Medusa server"), `lib/constants.tsx:39` (comment "medusa payments"); `lib/config.ts:11` `new Medusa({` is the `@medusajs/js-sdk` client (keep).
+  - Dead starter component: `modules/layout/components/medusa-cta/index.tsx` (imports the Medusa logo icon; never rendered — the checkout layout dropped it).
+- **Default social images (still the Medusa starter defaults, not replaced):**
+  - `apps/storefront/src/app/opengraph-image.jpg`
+  - `apps/storefront/src/app/twitter-image.jpg`
+  - (copies under `apps/storefront/.next/static/media/` + `.next/server/app/` are regenerated build artifacts)
+
+**Conclusion:** Brand cleanup is **NOT done** — the header / footer / checkout chrome are OutPaws, but the per-page metadata titles/descriptions, the register page, the (dead) side-menu copyright, and BOTH default OG/Twitter images still carry the "Medusa Store" starter branding.
+
+**Status** — Pre-deploy fixes applied to the 3 allowed files + this log. No storefront files changed (audit only). No installs, no destructive git commands.
