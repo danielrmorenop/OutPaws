@@ -172,6 +172,10 @@ Homepage (zine) vs. every other page (dossier) chrome: page paper background, ON
 - ⚠ **Consumers don't pass the product handle yet** — the thumbnail gains a `productHandle` prop for that. Until callers (cart item, order card, …) pass it, tilt falls back to a hash of the alt text (still stable). Pass `productHandle={line_item.product.handle}` in a later wiring pass if per-product stable angles are needed.
 - ⚠ Thumbnail defaults to `variant="dossier"`, `tape="none"` (per task: flat=false, seed=handle). The homepage product rail inherits this too — switch to `variant="zine"` there when the zine homepage gets its Stash grid pass.
 
+**Verification**
+- `npx tsc --noEmit` in `apps/storefront`: **exit 0, clean** (only the pre-existing npm `auto-install-peers` config warning on stderr).
+- Not run in a browser this session (no servers per task rules). Left to review: frame look at 1440px with/without an image (placeholder caption), tilt stability across re-renders/refresh, tape position on a zine hero, and product thumbnails in store/cart/order.
+
 ## Hydration fix — `<html data-zine>` mismatch suppressed on `<html>`, 2026-10-18
 
 **What changed**
@@ -189,11 +193,6 @@ Homepage (zine) vs. every other page (dossier) chrome: page paper background, ON
 1. ⚠ **`modules/order/components/payment-details/index.tsx:50`** — `new Date(payment.created_at ?? "").toLocaleString()` runs in render. `toLocaleString` output depends on the runtime's locale + ICU data (and, for a zoned `Date`, the runtime timezone). If Node's default locale/timezone differs from the browser's, the server and client render different strings → text-node hydration mismatch on order/checkout pages. Deterministic fix later: fixed-format rendering (e.g. `Intl.DateTimeFormat` with an explicit locale + timeZone) or client-only rendering.
 2. ⚠ (low) **`modules/layout/components/side-menu/index.tsx:130`** — `© {new Date().getFullYear()}`. Server time and browser local time can disagree only around the Dec 31 → Jan 1 midnight boundary; mismatch window is a few hours a year. Safe in practice; could hardcode the year or render client-side if it ever warns.
 3. Cleared (checked, no risk): no `Math.random()`/`crypto.randomUUID()` in any render path (the only `randomUUID` is in `middleware.ts`, server-only); the only other `dangerouslySetInnerHTML` hits in the repo are in the design-reference `my-store-frontend/Cart-html/support.js`, not compiled into the app; `modules/common/components/photo/index.tsx` tilt is a pure FNV-1a hash (deterministic SSR/CSR); `lib/data/cookies.ts` guards `window` and is used in server actions, not render.
-
-
-**Verification**
-- `npx tsc --noEmit` in `apps/storefront`: **exit 0, clean** (only the pre-existing npm `auto-install-peers` config warning on stderr).
-- Not run in a browser this session (no servers per task rules). Left to review: frame look at 1440px with/without an image (placeholder caption), tilt stability across re-renders/refresh, tape position on a zine hero, and product thumbnails in store/cart/order.
 
 ## P3.5 follow-up — `<Photo>` tape stacking + `/zine` collage rebuilt on `<Photo>`, 2026-10-18
 
@@ -232,6 +231,7 @@ Homepage (zine) vs. every other page (dossier) chrome: page paper background, ON
 - `npx tsc --noEmit` in `apps/storefront`: **exit 0, clean** (only the pre-existing npm `auto-install-peers` stderr config warning).
 - 1440px layout verified **by static computation** (no servers allowed this session — a live browser pass is still worth a click): content column = 1440 − 2×120px = 1200px; `lg:grid-cols-3` with 48px gaps → 368px columns; `figure.mx-4` → each `<Photo>` root = **336px wide** (definite). Frames: 4/3 → ≈336×252px (+10px white border each side); 4/5 → ≈336×420px. Both non-zero, so all six frames render with their gradient placeholder + mono caption (`absolute inset-0` fills the padding box inside the border). Tape: 96×26px `.tape-dossier` at `-top-3 z-10`, painted above the top edge of every frame. `Fig. 01` / `Fig. 04` captions sit below their frames as before.
 - Not run in a browser this session (no servers per task rules) — final visual confirmation at 1440px (six visible frames, tape overlap, caption legibility) is a 10-second click when the dev server next runs.
+
 ## P4.1 — THE ARCHIVE (store) rebuild — DONE (live-verified 10/18)
 
 **Decision (corrects the stale P4 plan):** the store page is Medusa Store API + server fetch, not Algolia/instantsearch — this backend has no search module (the old page's "No results" was an empty Algolia index, not missing data).
@@ -325,6 +325,7 @@ Homepage (zine) vs. every other page (dossier) chrome: page paper background, ON
 - **Custody line** (`pdp-buybox/index.tsx`): now **sentence case, 12px (`text-xs`), `leading-[1.7]`**, on **two lines** (custody sentence, then the `Shipping & returns` link via `<br/>`). Was uppercase 13px tracking-wide on one line.
 - **Layout breakpoint** (`templates/index.tsx`): the 580px/1fr + 56px (`gap-14`) two-column grid now kicks in at **1024px and up** (`small:`) instead of 1440px (`large:`); stacks below.
 - **Verification (no browser):** `npx tsc --noEmit` → **exit 0 (clean)**. Fetched the live page `http://localhost:8000/us/products/top-shelf-squeaker` (HTTP 200) → one linked stylesheet `/_next/static/chunks/[root-of-the-server]__320235e0._.css` (no inline `<style>`) → fetched that CSS and confirmed **both**: the `.kc` **`6px 6px` stipple layer** is present, and `.pdp-title { … border: 5px solid var(--dossier-ink); … font-size:62px; font-weight:400; text-transform:uppercase; text-wrap:balance; max-width:9em }` is present. (Note: the CSS minifier rewrites `transparent`→`rgba(0,0,0,0)` and `ellipse at`→`at`, so exact-string greps miss it — verified by reading the actual `.kc`/`.pdp-title` blocks.)
+
 ## P4.2a final tweaks + fluid page frame, 2026-10-18
 
 **Scope** (per user): designs are drawn at 1440px / 16px base and the whole UI must scale proportionally (16px @ 1440), not freeze in px. New rule (in `.clinerules`): size all new UI in rem, not px (px ÷ 16); hairline borders (1px/1.5px) may stay px; fixed-pixel columns become proportional (fr/%/vw).
@@ -475,7 +476,6 @@ Homepage (zine) vs. every other page (dossier) chrome: page paper background, ON
 
 **Follow-up (resolved)**
 - ✅ Orphaned starter components **deleted** (`modules/home/components/hero/index.tsx`, `featured-products/index.tsx`, `featured-products/product-rail/index.tsx`) after a full-`src` grep confirmed the only reference to `home/components` was `featured-products` importing its own `product-rail` — nothing outside the folder imported either. Post-deletion: `npx tsc --noEmit` exit 0 and `GET /us` → 200.
-
 
 ## P4.3b — Homepage bottom sections (Manifesto / Stash / Caught-on-Film) + metadata/robots, 2026-10-19
 
@@ -812,6 +812,7 @@ A product CSV import (in `apps/backend/static`) contained a column literally nam
 - No build/seed run this pass (needs a live Postgres); no `git` add/commit/stash/restore run per the rules.
 
 **Status** — Source seed trimmed to 237 countries across region + tax regions + shipping zone; generated `.medusa` copy left for regeneration. Remaining (only if this DB was already seeded): scrub the 13 codes from the existing region/tax/service-zone rows.
+
 ## Pre-deploy fixes — CI `toLower()` + compose `depends_on` + brand audit — 2026-10-20
 
 **What changed**
@@ -914,3 +915,35 @@ A product CSV import (in `apps/backend/static`) contained a column literally nam
 9. Verify: storefront over HTTPS, admin login, `/health` 200, plus the hairpin curl. Then §9 onward — `backup.sh`, cron, and the ~20-minute cutover when the permanent domain is bought.
 
 **Status** — `master` at `2bf9bee`, working tree clean apart from this entry. Both images are proven locally end-to-end and the backend image is fixed in CI. Nothing is blocked on code — the remaining blockers are the AWS instance, the DNS records, and the seeded publishable key.
+
+## Phase D.1 — CI run confirmed green, GHCR auth state, runner notices, log hygiene — 2026-11-02
+
+**What this adds** — Everything after the Phase D push: the CI run for `508467b` is **confirmed green**, GHCR auth is settled enough to act on, the AWS console walkthrough was handed to the owner and **paused mid-checklist by request** to do this log pass. Supersedes the Phase D status pointer: `master` is now at `5061c18` (the Phase D entry itself, pushed), tree clean apart from this entry.
+
+**CI run (owner-reported from the Actions run page for push `508467b`)**
+- Workflow **"Build & push images"** fired on the `deploy/*.Dockerfile` path filter — as designed.
+- Job `backend`: ✅ completed, **8 s**, **60% cached** layers (warm cache: an earlier run already built the base layers, so only the admin-bundle copy layer and downstream moved). Build-record archive offered by Buildx: `danielrmorenop~OutPaws~UZM9MA.dockerbuild` (48.77 KB, 1 build record) — importable into Docker Desktop's Builds view if a deep dive into timing/layers/traces is ever needed.
+- Job `storefront`: grey **skipped** — expected, not an error. Gate is `if: ${{ vars.NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY != '' }}` (`build-images.yml:97`) and that Variable still doesn't exist.
+- Net: **backend image is in GHCR** (`ghcr.io/danielrmorenop/backend:latest`), **storefront image still does not exist**. Owner confirmed the green-check + grey-skipped pair on the run page; the check that closes it out visually is `github.com/danielrmorenop → Packages` listing **backend**.
+
+**GHCR auth (resolved to an action, not a mystery)**
+- Anonymous probe from this box: GHCR token endpoint **and** `docker pull` both → `unauthorized`. GHCR answers identically for a *private* package and a *nonexistent* one, so that probe cannot prove existence — only the Packages page can.
+- Working assumption on the EC2 box: **assume private** → `docker login ghcr.io -u danielrmorenop` with a fine-grained PAT scoped `read:packages` **before** the first `docker compose pull`, or flip both packages to Public in their Package settings (images carry no secrets; the trade-off is anyone can pull). Both are settings-only, no repo impact.
+
+**Two annotations on that run (both non-blocking — recorded so nobody chases them mid-deploy)**
+- **Node 20 deprecation** (GitHub changelog 2025-09-19): `actions/checkout@v4`, `docker/setup-buildx-action@v3`, `docker/login-action@v3`, `docker/build-push-action@v6` are being **forced onto Node 24**. Nothing failed; both images build. Bump the majors after the site is live, not before.
+- **`ubuntu-latest` → Ubuntu 26** "beginning October 19, 2026" (actions/runner-images#14748). That date is **already behind us** (today 2026-11-02), so the label may already be resolving to 26.04 → recommendation: **pin `runs-on: ubuntu-24.04`** on both jobs (`build-images.yml:57`, `:98`) so a runner-image change can't quietly move BuildKit / Docker CLI under us mid-deploy. **Not done** — deliberately left until after the first production deploy.
+  - ⚠ `.github/workflows/build-images.yml` **is** inside its own `paths:` trigger filter, so editing it (including the pin) burns a real build. Make that edit on purpose, right after deploy — not "while we're in there".
+
+**Log hygiene pass (`TASKLOG.md` only — no code touched)**
+- Worktree copy converted **CRLF → LF** to match `.gitattributes` (`*.md text eol=lf`). The committed blob was already LF, so `git diff` after the conversion is **empty** — it just stops the working copy from fighting the attribute (same situation still applies to `deploy/*Dockerfile`, see the Phase D line-endings flag).
+- Added the missing blank line before 3 headings that ran into the preceding paragraph: **P4.1**, **P4.2a final tweaks**, **Pre-deploy fixes**; and collapsed one stray double blank at the **P4.3a → P4.3b** boundary. (CommonMark still rendered those headings fine; it just read as a wall of text / a random gap.)
+- Relocated one orphaned block: the `**Verification**` bullets sitting at the tail of the *Hydration fix* entry belong to **P3.5 `<Photo>`** — they review frames/tape/thumbnails and contradict that entry's own "`tsc` could not be run this session" note (merge artifact from the 2026-10-19 `outpaws/tasklog.md` merge). Wording unchanged, moved under P3.5 only.
+- Rest of the file checked: no tabs, no trailing whitespace, consistent `##`/`###` levels, single blank line between entries, trailing newline present, ⚠ / **Files touched** / **Status** conventions intact.
+
+**Where the AWS walkthrough stands — the real resume point**
+- Console walkthrough had just delivered **step 0** (region **`us-east-1`**, cheapest/Miami-adjacent, free-tier hours apply) and **step 1 — Launch instances**: name `outpaws-prod`, AMI **Ubuntu Server 24.04 LTS** (free-tier tag), type **`t3.small`** (⚠ ignore the console's `t3.micro` free-tier nudge — 1 GB cannot hold this stack), 30 GB **gp3**, new RSA key pair `outpaws-prod.pem` → `~/.ssh/` + `chmod 400` (downloadable once, never in git), default VPC + public IPv4 on, new SG **`outpaws-web`**: SSH 22 from `146.70.183.19/32` + HTTP 80 + HTTPS 443, **no UDP 443** (HTTP/3 is commented out in the Caddyfile). Paused here by request. **No instance launched yet as of this entry** — owner confirms instance + EIP on resume.
+- Resume at **step 2**: Elastic IPs → allocate → associate with `outpaws-prod`, record the EIP. Then **step 3** DNS for `baizengroup.com`: `outpaws`, `api.outpaws` (optional `www.outpaws`) A records → EIP, TTL 300. Order is fixed: **EIP before DNS**, and Caddy cannot issue certs until those names resolve. Steps 4-9 stay as written in the Phase D NEXT block.
+- ⚠ `146.70.183.19/32` is the owner's *current* public IP — if the ISP changes it, fix the **SG rule**, not the key.
+
+**Status** — Repo `master` = `5061c18` + this entry. Backend image built by CI and in GHCR (visibility/packages confirmation still a 10-second eyeball). Storefront image still blocked behind the seeded `pk_…`, which needs the box + DNS first. Every remaining blocker is outside the repo: EC2 instance → EIP → DNS → GHCR PAT. Nothing in the code is in the way.
