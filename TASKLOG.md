@@ -851,3 +851,66 @@ A product CSV import (in `apps/backend/static`) contained a column literally nam
 **Conclusion:** Brand cleanup is **NOT done** — the header / footer / checkout chrome are OutPaws, but the per-page metadata titles/descriptions, the register page, the (dead) side-menu copyright, and BOTH default OG/Twitter images still carry the "Medusa Store" starter branding.
 
 **Status** — Pre-deploy fixes applied to the 3 allowed files + this log. No storefront files changed (audit only). No installs, no destructive git commands.
+
+## Phase D — Full compose-stack smoke test, backend admin-bundle fix, memory caps — 2026-11-02
+
+**Scope** — First end-to-end run of the production stack on this box (Linux, Zorin OS 18.1): build the deploy images locally, boot all five services, fix what breaks, then start the AWS deploy. Read-only audit first, then edits once the owner approved. Environment facts a future session needs: Node **22.23.4** + npm 11.12.1 live under `~/.local` (no system Node), **no sudo** on this box, and Docker only works through `sg docker -c '…'` because the login session predates the `docker` group grant.
+
+**Machine / git access fixed this session**
+- Commit refused (no git identity) → owner set `~/.gitconfig`.
+- `git push` refused (no key) → created `~/.ssh/id_ed25519`, registered the public key on GitHub (fingerprint `SHA256:ijIhZ2jtR+qnxJCVN5VGvEh6tNkrvUwlGrZ4fLYB9lc`). `git@github.com:danielrmorenop/OutPaws.git`, branch **`master`**, now pushes fine.
+- Corrected an earlier audit claim: `node_modules` is **not** a copied Windows tree — the owner ran `npm ci` on Linux (only Linux-native binaries, 0 `.cmd`/`.ps1`).
+
+**Root cause found — backend container crash-looped 45× (exit 1)**
+- Symptom after a real `docker compose up`: migrations completed, then `Error starting server: Could not find index.html in the admin build directory. Make sure to run 'medusa build'…`.
+- Why: `apps/backend/tsconfig.json:14` sets `"outDir": "./.medusa/server"` and the framework writes the admin bundle to `<outDir>/public/admin` (`@medusajs/framework/dist/build-tools/compiler.js:186,317`) → bundle lands in `apps/backend/.medusa/server/public/admin`. The **production** loader instead resolves `join(rootDirectory, ADMIN_RELATIVE_OUTPUT_DIR)` = `<cwd>/public/admin` (`@medusajs/medusa/dist/utils/admin-consts.js`, `dist/loaders/admin.js`; `rootDirectory` comes from the CLI's `path.resolve('.')`, `@medusajs/cli/dist/create-cli.js:55`). Those two paths never meet. `medusa develop` hides the bug (it compiles the admin UI on the fly), which is why dev never showed it.
+
+**Changed (4 files)**
+- `deploy/backend.Dockerfile` (+14) — runtime stage now copies the bundle where `medusa start` looks: `RUN mkdir -p apps/backend/public && cp -r apps/backend/.medusa/server/public/admin apps/backend/public/admin`, placed **before** the existing `useradd … && chown -R medusa:medusa /app` layer so the copy inherits ownership (no extra chown). Comment records the two conflicting paths so nobody "cleans it up".
+- `deploy/docker-compose.yml` (+22/−4) — added the two missing caps: `mem_limit: 384m` on **postgres** and `mem_limit: 128m` on **redis** (they were the only uncapped services, so either could OOM the 2 GB box). 384m ≈ the worst case implied by the tuning flags (`shared_buffers 128` + 30 × `work_mem 2` + `maintenance_work_mem 64` + overhead ≈ 260 MB) with ~9× headroom over observed idle use; 128m = 2× Redis' `--maxmemory 64mb`, which excludes AOF buffers/overhead. Rewrote the stale header note (it said "≈1.6-1.9 GB" and recommended t4g.small) with the real ceiling math, measured usage, swap-first remediation, and an explicit warning that **t4g.\* is off the table while CI builds `linux/amd64`**.
+- `deploy/DEPLOY-AWS.md` §8b (+9) — psql fallback for the publishable key when the admin UI is unavailable: `docker compose exec postgres psql -U outpaws -d outpaws -Atc "select token from api_key where type='publishable'"`, plus the note that in Medusa **2.21.2** the plaintext value lives in **`api_key.token`** (there is no `publishable_key` column; `redacted` is only a masked copy). Verified against a live container.
+- `deploy/.env.example:20` — `GITHUB_ORG=outpaws` → **`danielrmorenop`**: GHCR paths are `ghcr.io/<owner>/…`, so the old default makes `docker compose pull` fail on the box with a confusing "image not found".
+
+**Verified (full local stack)**
+- Rebuilt the backend image: `docker buildx build --load --platform linux/amd64 -f deploy/backend.Dockerfile -t ghcr.io/outpaws/backend:latest my-store-backend/outpaws`. Probed the fix first in a throwaway container (`--entrypoint sh` + the manual `cp`) → `Server is ready on port: 9000`, `/health` 200, `/app` 200.
+- Booted all five services with a throwaway env (DOMAIN=`outpaws.test`, random secrets): backend **healthy at 30 s / 0 restarts**, storefront healthy 10 s / 0, postgres + redis healthy, `OOMKilled=false` on every container.
+- Endpoints: `/health` 200, **`/app` 200** (the admin fix), `/store/products` 200 with the seeded key. Note the correct store path is **`/store/regions`**, not `/store/region` (the latter 404s). Storefront `/` → 307 → `/us` 200.
+- Caddyfile: `docker run --rm --entrypoint caddy caddy:2 validate --config /etc/caddy/Caddyfile --adapter caddyfile` → **"Valid configuration"**; HTTP→HTTPS 308 on apex/www/api; the only error-level log lines are expected ACME failures for the `.test` placeholder names. Caddy image `caddy:2` = **v2.11.7**.
+- Seed re-ran on a fresh volume: sales channel + publishable key + store "OutPaws" + region "Worldwide" + **237** tax regions + 1 stock location + 2 shipping options. It does **not** log the `pk_…` value (which is why the §8b fallback matters) and creates no products.
+- Memory with the new caps: backend 419/900 MiB, storefront 72/400, **postgres 47/384**, **redis 9/128**, caddy 17/64 → caps sum 1876 MB vs 2048 MB physical, actual ~560 MB. Stack torn down after each run (`down -v`) → 0 containers, 0 volumes.
+- **Confirmed Compose expands `${DOMAIN}` inside env values** (the CORS lines are written as `https://${DOMAIN}` and resolved correctly).
+
+**Storefront gotcha (worth remembering)** — `middleware.ts` fetches regions on **every** non-asset request, and that same fetch is the container healthcheck. With the real baked URL for a name that doesn't resolve (`https://api.outpaws.test`) every route 500s (`getaddrinfo ENOTFOUND`) and the container reports unhealthy. So the baked backend URL must be DNS-resolvable *from inside the container*. For the test we built a throwaway storefront image with `NEXT_PUBLIC_MEDUSA_BACKEND_URL=http://backend:9000`.
+
+**Commits (owner approved the push)**
+- `508467b` — `fix(deploy): stage admin bundle for medusa start; cap pg/redis`. Touched `deploy/*.Dockerfile`, so CI ran: **backend green**, storefront skipped by design.
+- `2bf9bee` — `chore(deploy): point the env template at the real GHCR owner`. Outside the workflow's path filter, so no build was burned.
+- Line endings: the working tree is largely CRLF; `.gitattributes` pins LF for `*.sh`, `Dockerfile*`, `*.yml`, `Caddyfile`, `.env.example`, `*.md`. ⚠ `deploy/backend.Dockerfile` / `storefront.Dockerfile` are **not** matched by `Dockerfile*` (different basename), so those blobs stay CRLF — BuildKit tolerates it (both images build), cleanup would be `* text=auto eol=lf` + `git add --renormalize .`. And never `scp deploy/` to the box — clone it.
+
+**Decisions made with the owner**
+- Interim domain = **Option B**: `outpaws.baizengroup.com` + `api.outpaws.baizengroup.com` (+ optional `www.outpaws`) A records → the **Elastic IP**, so Caddy issues **real Let's Encrypt certs** during the wait for the permanent domain (expected later this week). No repo change needed — `DOMAIN=` is the single source and CORS / `BACKEND_PUBLIC_URL` / `NEXT_PUBLIC_*` derive from it. Bare-IP hosting was rejected: Caddy can only self-sign for IP addresses, and the Medusa admin needs real HTTPS for its secure cookies.
+- Only the **storefront** image bakes the domain (Next inlines `NEXT_PUBLIC_*` at build time) → changing domain later = `DOMAIN` + `BACKEND_PUBLIC_URL` + 2 GitHub Variables + one CI storefront build ≈ 20 min. The backend image never needs rebuilding for a domain change (runtime env only).
+- **Don't upload product images until the permanent domain is live** — Medusa persists `BACKEND_PUBLIC_URL`-based URLs (`https://api.<domain>/static/…`) in the DB.
+- Instance spec confirmed: **t3.small (amd64, never t4g.*)**, 30 GB gp3, **us-east-1**, SG `outpaws-web` = SSH 22 from `146.70.183.19/32` + 80 + 443 (UDP 443 deliberately skipped — HTTP/3 is commented out in the Caddyfile), **Elastic IP allocated before DNS**.
+
+**Flags / still open**
+- ⚠ **There is still no storefront image in GHCR** — that job has been skipped on every run. Required chain: backend live on the box → read the seeded `pk_…` → 4 GitHub **Variables** → Actions → **Run workflow** (`workflow_dispatch` exists) → `docker compose pull`.
+- ⚠ GHCR pulls on the box need auth: `docker login ghcr.io -u danielrmorenop` with a fine-grained PAT (`read:packages`), or make both packages public (they contain no secrets). Visibility unconfirmed — an anonymous probe returned `UNAUTHORIZED`, so assume private.
+- ⚠ Hairpin risk on EC2: `curl -I https://api.outpaws.baizengroup.com/health` **from the box itself** may hang because EC2 can't reach its own public IP. Fallback: `extra_hosts: ["api.outpaws.baizengroup.com:<private IP>"]` on the storefront service — the cert still matches.
+- ⚠ Doc bugs not yet fixed: §3 "two A records" but lists three; §7 "five variables"; line 35's "A Postgres publishable key" wording; §14 (~line 501) still says raise to `t3.medium` while §1/the memory budget target t3.small; §2.5 claims an associated EIP is free — AWS has billed public IPv4 at ~$0.005/hr (≈$3.60/mo) since Feb 2024, so the cost table under-reports by that much.
+- ⚠ Dev-tooling bug (prod path unaffected): root `package.json` defines `"backend:seed": "turbo seed --filter=@dtc/backend"` but `apps/backend/package.json` has no `seed` script. Production seeding runs through `npx medusa db:migrate` → `db:migrate:scripts`, which works (proven twice).
+- ⚠ Unchanged from earlier phases: payments are still `pp_system_default` (`@medusajs/payment-stripe` not installed), the "Medusa Store" brand metadata/register-page cleanup from the pre-deploy audit is still not done, default `opengraph-image.jpg` / `twitter-image.jpg` are still the starter's, `DEPLOY-NOTES.md` + `render.yaml` still describe the abandoned Vercel/Render path, ~75 npm-audit findings deferred, and no container log caps in compose (log rotation on the box is worth adding).
+- ⚠ This box already runs an `openwebui` container (~58/62 GiB RAM used) — local image builds still complete.
+
+**NEXT — resume here (AWS; owner drives the console, agent drives the box)**
+1. Console → **us-east-1** → Launch instances: name `outpaws-prod`, **Ubuntu Server 24.04 LTS**, **t3.small** (ignore the `t3.micro` free-tier nudge — 1 GB won't hold this stack), 30 GB gp3, new key pair `outpaws-prod.pem` (`chmod 400`, never in git), new SG `outpaws-web` with the four rules above.
+2. **Elastic IPs** → allocate → associate with `outpaws-prod`. Record the EIP.
+3. DNS for `baizengroup.com`: `outpaws`, `api.outpaws`, (optional `www.outpaws`) A records → EIP, TTL 300. Caddy cannot get certs until these resolve.
+4. On the box (§4): 2 GB swap file, `curl -fsSL https://get.docker.com | sudo sh`, `sudo usermod -aG docker $USER`, then `git clone git@github.com:danielrmorenop/OutPaws.git`.
+5. `cd deploy && cp .env.example .env` → `DOMAIN=outpaws.baizengroup.com`, `POSTGRES_PASSWORD`, and `JWT_SECRET` / `COOKIE_SECRET` / `AUTH_MFA_ENCRYPTION_KEY` each `openssl rand -hex 32`. `.env` stays out of git.
+6. `docker login ghcr.io` → `docker compose up -d postgres redis backend` → healthy in ~30 s → `docker compose exec backend npx medusa user -e <email> -p '<strong pass>'` (exact CLI 2.x flags `-e`/`-p`; the process stays running afterwards, Ctrl+C to exit) → open `https://api.outpaws.baizengroup.com/app` (this is where Caddy fetches certs) → read the `pk_…` from Settings → API Keys or the §8b psql one-liner.
+7. GitHub → Settings → Secrets and variables → Actions → **Variables**: `NEXT_PUBLIC_MEDUSA_BACKEND_URL=https://api.outpaws.baizengroup.com`, `NEXT_PUBLIC_BASE_URL=https://outpaws.baizengroup.com`, `NEXT_PUBLIC_DEFAULT_REGION=us`, `NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY=pk_…`.
+8. Actions → "Build & push images" → **Run workflow** → storefront green → put the same `pk_…` into `deploy/.env` → `docker compose pull && docker compose up -d`.
+9. Verify: storefront over HTTPS, admin login, `/health` 200, plus the hairpin curl. Then §9 onward — `backup.sh`, cron, and the ~20-minute cutover when the permanent domain is bought.
+
+**Status** — `master` at `2bf9bee`, working tree clean apart from this entry. Both images are proven locally end-to-end and the backend image is fixed in CI. Nothing is blocked on code — the remaining blockers are the AWS instance, the DNS records, and the seeded publishable key.
