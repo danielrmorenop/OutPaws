@@ -10,10 +10,15 @@
 #   cp .env.example .env   # then fill in secrets + domains
 #   docker compose up -d
 #
-# NOTE on memory: 900m (backend) + 400m (storefront) + PG + Redis + Caddy +
-# OS ≈ 1.6-1.9 GB. If you see OOM-kills, move to a bigger Free-Tier type
-# (t3.small / t4g.small — NOT t3.medium, which is not Free-Tier eligible) or
-# trim shared_buffers / the caps below.
+# NOTE on memory: the hard ceilings are 900m (backend) + 400m (storefront) +
+# 384m (Postgres) + 128m (Redis) + 64m (Caddy) = 1876 MB, vs 2048 MB of RAM on a
+# t3.small. They are ceilings, not reservations: the measured steady state of
+# this whole stack on Linux is ~560 MB (backend 419 / storefront 72 / PG 47 /
+# Redis 9 / Caddy 17), and page cache inside a container cgroup is reclaimable,
+# so the headroom is real. If you do see OOM-kills, add swap on the box first
+# (cheapest fix), then trim shared_buffers or the caps below; moving to a bigger
+# instance type (t3.medium has 4 GB, but is not on the free tier) is the last
+# resort — and never an ARM type (t4g.*) unless the CI images are built for ARM.
 # ============================================================================
 
 name: outpaws   # fixed project name -> stable volume names (outpaws_postgres_data, ...)
@@ -45,6 +50,12 @@ services:
       - postgres_data:/var/lib/postgresql/data
     networks: [internal]
     # No published ports — reachable only on the internal network.
+    # Hard ceiling so Postgres can never be the thing that OOMs the box. It is
+    # ~9x observed idle use (43 MB) and comfortably above the worst case implied
+    # by the tuning above (shared_buffers 128 + 30 connections x work_mem 2 +
+    # maintenance 64 + overhead ~= 260 MB). Disk-backed page cache inside the
+    # cgroup is reclaimable, so it does not count toward this limit.
+    mem_limit: 384m
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-outpaws} -d ${POSTGRES_DB:-outpaws}"]
       interval: 10s
@@ -70,6 +81,9 @@ services:
     volumes:
       - redis_data:/data
     networks: [internal]
+    # 2x the --maxmemory 64mb above: the cap covers Redis' own overhead, AOF
+    # rewrite buffers and pub/sub clients, which all live outside maxmemory.
+    mem_limit: 128m
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 10s

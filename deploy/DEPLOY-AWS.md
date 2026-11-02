@@ -346,6 +346,15 @@ https://api.your-domain.com/app
 
 > The **publishable key** is the value that goes into `NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY` — in **both** `deploy/.env` and the GitHub **Variable** (so the CI storefront build can inline it). It's safe to expose; the *secret* (private) key stays server-side.
 
+**If the admin UI will not load**, read the same key straight from the database instead (run from `deploy/`):
+
+```bash
+docker compose exec postgres psql -U outpaws -d outpaws \
+  -Atc "select token from api_key where type='publishable'"
+```
+
+Verified against Medusa 2.21.2 in a live container: the seeded key is the row titled **"Default Publishable API Key"** and the `pk_...` value lives in the **`token`** column — there is no `publishable_key` column in this version, and the `redacted` column only shows a masked copy.
+
 **Done when:** `https://api.your-domain.com/app` loads and you can sign in, you've copied the `pk_...` publishable key, and `docker compose ps` shows `backend` as **healthy**.
 
 ### What a fresh database contains

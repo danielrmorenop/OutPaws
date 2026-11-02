@@ -58,6 +58,20 @@ WORKDIR /app
 # it used at build time (e.g. @swc/core, pulled in via @medusajs/framework).
 COPY --from=build /app ./
 
+# Admin bundle path fix (found in the local compose stack test, 2026-11-02).
+# `medusa build` writes the admin UI to apps/backend/.medusa/server/public/admin
+# (apps/backend/tsconfig.json sets outDir to ./.medusa/server, and the framework
+# puts the admin bundle at <outDir>/public/admin). But in production the
+# `medusa start` loader resolves the admin directory as <cwd>/public/admin
+# (@medusajs/medusa dist/utils/admin-consts.js ADMIN_RELATIVE_OUTPUT_DIR).
+# Those two paths only meet if we copy the bundle up, otherwise the server exits
+# 1 with "Could not find index.html in the admin build directory" and the
+# container crash-loops (verified locally: 45 restarts). After this copy,
+# /health and /app both answer 200. `medusa develop` hides this because it
+# compiles the admin UI on the fly.
+RUN mkdir -p apps/backend/public \
+  && cp -r apps/backend/.medusa/server/public/admin apps/backend/public/admin
+
 # Non-root runtime user.
 # NB: UID 1000 is already taken by the `node` user baked into node:22-slim, so
 # `useradd -u 1000` fails ("UID 1000 is not unique"). 1001 is free on this base
