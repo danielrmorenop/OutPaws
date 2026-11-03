@@ -947,3 +947,71 @@ A product CSV import (in `apps/backend/static`) contained a column literally nam
 - ⚠ `146.70.183.19/32` is the owner's *current* public IP — if the ISP changes it, fix the **SG rule**, not the key.
 
 **Status** — Repo `master` = `5061c18` + this entry. Backend image built by CI and in GHCR (visibility/packages confirmation still a 10-second eyeball). Storefront image still blocked behind the seeded `pk_…`, which needs the box + DNS first. Every remaining blocker is outside the repo: EC2 instance → EIP → DNS → GHCR PAT. Nothing in the code is in the way.
+
+## Phase E — PRODUCTION DEPLOY: stack live on EC2 with real TLS (outpaws.baizengroup.com) — 2026-11-03
+
+**Scope** — The AWS deploy Phase D left queued. Owner drove the console, agent drove the box over SSH from this laptop (`~/.ssh/outpaws-prod.pem`, mode `400`). Result: **all five services healthy on the public internet with real Let's Encrypt certs**, storefront rendering SSR HTML. No repo source was modified — every change happened on the server.
+
+**AWS console facts (owner, verified)**
+- Region **us-east-1**, instance `outpaws-prod`, **t3.small** (2 vCPU / 1.9 GiB), **Ubuntu Server 24.04.5 LTS x86_64** = AMI `ami-02ad619be5bc165df`. ⚠ The console AMI list now leads with **Ubuntu 26.04** and buries the free-tier 24.04 row — pick `…165df` (x86), *not* the Arm sibling (`t4g.*`/Arm stays off the table while CI builds `linux/amd64`), and not "Ubuntu Pro".
+- 30 GB gp3, SG `outpaws-web` (22 from `146.70.183.19/32`, 80, 443; no UDP 443).
+- **Elastic IP `3.139.119.167`**, associated with the instance (the EIP list shows `–` until you run Actions → Associate — check it before DNS or Caddy cert issuance fails mysteriously).
+
+**DNS (Cloudflare, `baizengroup.com`) — live facts that change the advice in DEPLOY-AWS.md §3**
+- New records: `outpaws.baizengroup.com` and `api.outpaws.baizengroup.com` → A → `3.139.119.167`, TTL Auto, **DNS only (grey cloud)**. Verified with `dig … @1.1.1.1` → both return the EIP.
+- ⚠ **Grey cloud is mandatory here.** Proxied names terminate TLS at Cloudflare, so Caddy never sees the ACME request and falls back to a self-signed cert → visitors get Cloudflare 525s. Both names were *already present as proxied records* before this deploy (inherited behaviour from the wildcard below), which is why an early `curl` hung instead of refusing.
+- ⚠ **The zone has a proxied wildcard `*.baizengroup.com` → A → `91.92.240.192`.** More-specific records win, so our two names resolve correctly — but any *typo'd* subname silently lands on that host. Do not touch the wildcard: `ai.` and `tv.` are Cloudflare **Tunnels** (`baizen-home`) and `www.`/apex point at `91.92.240.192`; all still working, none affected by this deploy.
+- **`www.outpaws` deliberately NOT created.** The Caddyfile's `www.{$DOMAIN}` block resolves to `www.outpaws.baizengroup.com`, not the zone apex, so it would collide with Cloudflare's hostname if proxied and nobody types it. Consequence: Caddy logs a repeating ACME `NXDOMAIN` failure for that name — cosmetic noise, harmless, worth removing from the Caddyfile in a later pass.
+
+**On the box (§4–§8), all verified with output**
+- Swap: 2 GB `/swapfile`, fstab entry, `vm.swappiness=10` → `free -h` shows `Swap: 2.0Gi`.
+- Docker **29.9.2**, Compose **v5.7.0** via `get.docker.com`; `ubuntu` added to the docker group. git 2.43.0 installed from apt.
+- **Clone auth:** generated a dedicated keypair on the box (`~/.ssh/deploy_key`) and registered its public half as a **read-only Deploy Key** on the repo — no PAT passes through chat, no account-wide credentials live on the server. Clone OK at HEAD `f7016bc`.
+- **GHCR auth:** classic PAT with the single scope **`read:packages`**, piped via `--password-stdin`. Backend pulled at digest `d75d299`; storefront later at `cb46b98`. Both packages confirmed **private**.
+- `.env`: `DOMAIN=outpaws.baizengroup.com`, `GITHUB_ORG=danielrmorenop`, `POSTGRES_PASSWORD` (28 alnum) + `JWT_SECRET` / `COOKIE_SECRET` / `AUTH_MFA_ENCRYPTION_KEY` each 64-hex, **generated on the box** (`secrets.token_hex(32)`), never printed; `.env` is `chmod 600`.
+- ⚠ **Editing gotcha:** the `.env.example` secret lines are `KEY=<spaces># (SECRET)`, so an anchored `^KEY=\s*$` regex silently matches nothing. First pass left all three secrets empty and only Postgres got written. Fixed with a line-wise rewrite that preserves the trailing comment; verified by length+charset check, not by eyeballing the file.
+- `docker compose config` confirms every derived value expanded: `STORE_CORS=https://outpaws.baizengroup.com,https://www.outpaws.baizengroup.com`, `ADMIN_CORS`/`AUTH_CORS` also include `api.`, `BACKEND_PUBLIC_URL=https://api.outpaws.baizengroup.com/static`.
+
+**Certs (the Phase D unknown, now answered)**
+- Caddy issued **real Let's Encrypt certs** on first boot: `certificate obtained successfully` for `outpaws.` and `api.outpaws.`; `openssl s_client` from outside shows `issuer = Let's Encrypt CN=YE2`, `CN=api.outpaws.baizengroup.com`, valid **Nov 3 2026 → Feb 1 2027**. HTTP-01 worked because ports 80/443 are open and the names are grey-clouded.
+- ⚠ The Phase D "hairpin risk" flag did **not** bite: external `curl https://api.outpaws.baizengroup.com/health` → **200 `OK`**. No `extra_hosts` workaround needed, and none added.
+
+**Admin user + publishable key**
+- `docker compose exec -T backend npx medusa user -e dm305@proton.me -p '<generated>'` → "User created successfully". ⚠ The command exits non-zero on **timeout** because it intentionally stays resident (Ctrl+C in an interactive shell); the create line lands first, so treat a timeout exit as success *if* that line is present.
+- ⚠ Table names: Medusa 2.21.2 has **no `admin_user` and no `auth_user`** — it's **`public."user"`** (`user_01M6G0DKRMBRWX5Z1X7HNDXCV1`). The §8b publishable-key query is correct, but `api_key` has **`title`**, not `name`.
+- Publishable key read from `api_key.token`, then written into `deploy/.env` (`pk_462a22d2…`, 67 chars). Verified against the live API: `/store/products` → **200** `{"products":[],"count":0}`.
+
+**CI — first storefront image ever built**
+- Owner set the four GitHub **Variables** (`NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY` / `_BACKEND_URL` / `NEXT_PUBLIC_BASE_URL=https://outpaws.baizengroup.com` / `NEXT_PUBLIC_DEFAULT_REGION=us`). The `if:` gate at `build-images.yml:97` then let the storefront job run.
+- ⚠ **Don't use "Re-run all jobs"** to get a storefront build — that re-runs the *old* pinned commit (`a607ce9`, pre-admin-fix). Use **Run workflow** on the workflow list page so it builds current `master`.
+- Result: backend ✅ 34 s, **storefront ✅ 8m 39s** (full `next build`; that runtime is normal, don't abort at 3 min).
+
+**End state — all verified from outside the box**
+| Check | Result |
+|---|---|
+| `docker compose ps` | postgres, redis, backend, storefront **healthy**; caddy up; **0 restarts** on every app container |
+| `https://outpaws.baizengroup.com/` | 307 → `/us` → **200**, 39.5 kB SSR HTML, title "OutPaws - Vice-inspired toys for dogs who've seen things" |
+| `https://api.outpaws.baizengroup.com/health` | **200** `OK` |
+| `https://api.outpaws.baizengroup.com/app` | **200** — owner signed in, admin-bundle fix confirmed **in production** (the bug that crash-looped 45× locally) |
+| Memory | 964 MiB / 1.9 GiB used, swap touched only 94 MiB; backend 489/900, storefront 94/400, postgres 37/384, redis 8/128, caddy 19/64 |
+
+**Corrections to earlier claims (mine)**
+- ⚠ **`/products` is not a route.** The storefront catalog lives at **`/store`**; `apps/storefront/src/app/[countryCode]/(main)/products/` contains only `[handle]/page.tsx`. Phase D's "`/products` → 200" line was wrong — `/us/products` returns 404 in prod too. Use `/store`.
+- A fresh production DB contains **only the seed baseline** (region, sales channel, stock location, shipping options, publishable key) — **no products**. The local dev catalog is a separate database and has not been migrated.
+
+**Flags / still open**
+- ⚠ No products in prod yet. Migration path = dump local DB + restore via `deploy/restore.sh`, then rewrite stored image URLs from `localhost:9000/static` → `https://api.<domain>/static`, **and** copy the locally-stored upload files into the server's uploads volume (rows otherwise point at missing files). Alternative: re-enter products in admin. Decide **before migrating** whether images move to S3 (`FILE_S3_*`) — that choice changes the migration shape.
+- ⚠ Payments still `pp_system_default`; no Stripe / Medusa-Payments keys set as Variables or in `.env`, so checkout cannot take a card.
+- ⚠ Backups: `deploy/backup.sh` has never run. Wire up cron **before** there is real data to lose (§11).
+- ⚠ Public IP is being scanned within seconds of boot (WordPress probes `/wp-json/`, `/xmlrpc.php`, crawler UAs). Expected; keep SSH pinned to the owner's IP, and remember `146.70.183.19/32` must be updated in the **SG rule** if the ISP changes it.
+- ⚠ Carried forward unchanged: runner pin `runs-on: ubuntu-24.04` still not applied (editing `build-images.yml` burns a build — do it deliberately), Node 20 action deprecation warnings, "Medusa Store" brand metadata + starter `opengraph-image.jpg`/`twitter-image.jpg`, stale `DEPLOY-NOTES.md` / `render.yaml`, ~75 deferred npm-audit findings, no container log caps in compose, and the DEPLOY-AWS.md doc bugs from Phase D.1 (three-vs-two A records, "five variables", §14 t3.medium vs t3.small, EIP IPv4 billing ≈$3.60/mo).
+- ⚠ Permanent domain still pending ("later this week"). Cutover = `DOMAIN` + `BACKEND_PUBLIC_URL` + 2 GitHub Variables + one storefront CI build (~20 min); backend image needs no rebuild.
+
+**NEXT — resume here**
+1. Populate products (decide S3-vs-local-disk first, then migrate or re-enter).
+2. Enable payments: install/config the provider on the backend, add `NEXT_PUBLIC_STRIPE_KEY` (+ Medusa Payments vars) as GitHub Variables **and** in `.env`, rebuild storefront, test a real checkout end-to-end.
+3. First backup + cron (`backup.sh`, §11); then a restore drill — an untested backup is not a backup.
+4. Housekeeping pass (one deliberate commit): pin `runs-on: ubuntu-24.04`, drop the dead `www.outpaws` Caddy block, add compose log caps, fix the DEPLOY-AWS.md doc bugs.
+5. Permanent-domain cutover when it lands.
+
+**Status** — Repo `master` unchanged at `f7016bc` apart from this entry; **no deploy-related code change was needed**. Production is live and healthy at `outpaws.baizengroup.com` / `api.outpaws.baizengroup.com`. Remaining work is content (products), payments, and backups — nothing is blocked on infrastructure or code.
