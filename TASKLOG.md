@@ -1015,3 +1015,41 @@ A product CSV import (in `apps/backend/static`) contained a column literally nam
 5. Permanent-domain cutover when it lands.
 
 **Status** — Repo `master` unchanged at `f7016bc` apart from this entry; **no deploy-related code change was needed**. Production is live and healthy at `outpaws.baizengroup.com` / `api.outpaws.baizengroup.com`. Remaining work is content (products), payments, and backups — nothing is blocked on infrastructure or code.
+
+## Phase E.1 — First production backup + cron, off-box copy, `.gitignore` hygiene — 2026-11-03
+
+**Scope** — Same day as Phase E, closing out the one item that entry insisted on before anything real was at risk: `deploy/backup.sh` had never run. Ran it in production, verified the dump's contents rather than trusting its exit code, copied it off-box, installed cron, and added one missing `.gitignore` rule. No app source touched; no CI build burned (`.gitignore` + `TASKLOG.md` are both outside the workflow's `paths:` filter).
+
+**Backup run on the box (`~/OutPaws/deploy/backup.sh`, after `chmod +x backup.sh restore.sh`)**
+- `DB -> backups/db/outpaws-20261103-063121.sql.gz` (**49 KB**), `uploads -> …-uploads-…tar.gz` (107 bytes = empty archive, correct: no product images uploaded yet). Retention/prune logic and the optional S3 branch both untouched (`BACKUP_S3_BUCKET` still unset → local-only).
+
+**Verification (this is the part worth remembering)**
+- `gzip -t` clean on the box **and** on the laptop copy.
+- **148 tables** in the dump. ⚠ **`pg_dump` writes `COPY … FROM stdin` blocks, not `INSERT` statements** — a grep for `^INSERT INTO` returns **0** and looks like an empty database. Count rows with `awk '/^COPY public\./{t=$2; getline; n=0; while($0 !~ /^\\./){n++; getline} print t" rows="n}'` instead. This nearly produced a false "backup is empty" alarm.
+- Real row counts confirm the dump holds the whole seeded baseline + prod-only state: `region` 1, `region_country` 250, **`tax_region` 237**, `currency` 126, `store_currency` 1, `sales_channel` 1, `stock_location` 1 (+address), `shipping_option` 2 (+2 price sets, 4 rules, 2 types), `api_key` 1 (publishable), **`"user"` 1** (the admin row — i.e. the dump contains credentials/API keys, hence the ignore rule below), `publishable_api_key_sales_channel` 1. All `product*` tables = 0 rows, as expected pre-catalog.
+
+**Off-box copy (what makes it a backup at all)**
+- Both archives pulled to **`~/Documents/Dev/OutPaws-backups/`** on the dev box (outside the repo, so nothing can be committed by accident). SHA-256 recorded in-session: DB `ab3ee160…94351`, uploads `71e55814…ed222c`.
+
+**Cron installed on the box**
+- `crontab -l` → `0 3 * * * cd $HOME/OutPaws/deploy && ./backup.sh >> $HOME/outpaws-backup.log 2>&1`; written by re-installing the whole crontab with existing non-`backup.sh` lines preserved (idempotent pattern). `systemctl is-active cron` → **active**. Script self-prunes to 14 days.
+
+**`.gitignore` fix (the housekeeping ask)**
+- ⚠ **`deploy/backups/` was not ignored.** Phase E's own script writes SQL dumps there, so a local run of `backup.sh` could have swept a live DB dump (admin row + API keys) into a commit. Added `deploy/backups/` with a why-comment after the existing backend uploads rules; confirmed with `git check-ignore -v deploy/backups/db/test.sql.gz` → matched at `.gitignore:30`.
+- ⚠ **Line-ending trap, deliberately left alone:** `.gitattributes` pins EOL for `*.sh`, `Dockerfile*`, `*.yml`, `Caddyfile`, `.env.example`, `*.md`, `.gitattributes` — but **not** `.gitignore`. Its committed blob is **CRLF (42 lines)**, and the edit added 5 more CRLF lines, so the diff stays clean. Adding `text eol=lf` to it would rewrite all 47 lines for zero functional gain. If a future pass normalizes it, expect a whole-file diff in that commit.
+
+**Flags / still open (unchanged from Phase E unless noted)**
+- ⚠ **Restore drill still not done.** The dump is verified readable and complete, but `restore.sh` has never been run against a throwaway volume. Next-session priority #0 — do it with a scratch Postgres container, not on the live DB (`restore.sh` stops the backend, drops/recreates, and requires typing `YES`).
+- ⚠ Backups still land **on the same EBS volume** as the data (fine for accidental deletion, not for volume/instance loss). Off-box coverage is currently a manual laptop copy. Two cheap upgrades: set `BACKUP_S3_BUCKET` (+ `AWS_REGION`) in `.env` — script already supports it via the instance role, no keys stored — or a weekly scheduled pull to the dev box.
+- ⚠ **EC2 stop/start question answered for the owner (no action taken):** stopping is safe — data lives in named Docker volumes on EBS (`postgres_data` 74 MB, `caddy_data` 124 KB holding the LE certs), and containers carry `restart: unless-stopped`, so they return on boot. But it saves only ~half the bill: **Elastic IP bills while associated (~$3.60/mo)** and **gp3 storage keeps billing (~$2.40/mo)**. Use `Stop instance` (not Reboot) to save compute; the EIP stays assigned. Certs valid to **Feb 1 2027**, so ~90 days of renewal headroom — overnight stops are not a cert risk. Site is public and already scanned, so stopping = visitors get connection errors.
+- ⚠ Carried forward: no products in prod (decide S3 vs local-disk uploads *before* migrating the dev catalog), payments still `pp_system_default` with no keys set, runner pin `runs-on: ubuntu-24.04` not applied (editing `build-images.yml` burns a build — do it deliberately), dead `www.outpaws` Caddy block logging ACME `NXDOMAIN` forever, no compose log caps, "Medusa Store" brand metadata + starter OG images, stale `DEPLOY-NOTES.md` / `render.yaml`, ~75 deferred npm-audit findings, DEPLOY-AWS.md doc bugs from Phase D.1.
+- ⚠ **Admin password was exposed in chat** during Phase E (`dm305@proton.me`). Rotate it (admin → Settings → Users) before real orders flow; the copy on the box is `/home/ubuntu/.outpaws_admin_pass` (mode 600).
+
+**NEXT — resume here (owner's "nice-to-haves and next steps" queue)**
+0. **Restore drill** — prove `restore.sh` works into a scratch volume, then decide off-box backup destination (S3 vs scheduled pull).
+1. **Products** — choose S3 (`FILE_S3_*`) vs local disk first, then migrate the dev catalog (dump/restore + rewrite stored image URLs `localhost:9000/static` → `https://api.outpaws.baizengroup.com/static` + copy upload files) or re-enter in admin.
+2. **Payments** — provider config on the backend + `NEXT_PUBLIC_STRIPE_KEY` (and Medusa Payments vars) as GitHub Variables **and** in `.env`, storefront rebuild, one real end-to-end checkout.
+3. **Housekeeping pass** (one deliberate commit): pin `runs-on: ubuntu-24.04`, remove the dead `www.outpaws` Caddy block, add compose log caps, fix DEPLOY-AWS.md doc bugs (§3 two-vs-three records, "five variables", §14 t3.medium vs t3.small, EIP IPv4 billing).
+4. **Permanent domain cutover** when it lands: `DOMAIN` + `BACKEND_PUBLIC_URL` + 2 GitHub Variables + one storefront CI build (~20 min); backend image needs no rebuild.
+
+**Status** — Repo `master` = Phase E entry + this entry (`.gitignore` +1 rule, `TASKLOG.md` only). **Production is live and healthy**: postgres/redis/backend/storefront all healthy, caddy up, 0 restarts, real LE certs to Feb 2027, storefront SSR 200 at `/us`, admin signed in, `/health` 200. First backup exists on-box and off-box, cron armed for 03:00 UTC nightly. Nothing is blocked on infrastructure or code — remaining work is content, payments, backups-hardening, and housekeeping.

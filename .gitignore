@@ -24,6 +24,11 @@ coverage/
 my-store-backend/outpaws/apps/backend/static/
 my-store-backend/outpaws/apps/backend/uploads/
 
+# deploy/backup.sh output — SQL dumps + uploads tarballs. Never commit: they
+# hold the live database (admin user row, API keys). Off-box copies live
+# outside the repo entirely (~/Documents/Dev/OutPaws-backups on the dev box).
+deploy/backups/
+
 # Artifacts
 *.tsbuildinfo
 *.bak
