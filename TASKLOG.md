@@ -1053,3 +1053,58 @@ A product CSV import (in `apps/backend/static`) contained a column literally nam
 4. **Permanent domain cutover** when it lands: `DOMAIN` + `BACKEND_PUBLIC_URL` + 2 GitHub Variables + one storefront CI build (~20 min); backend image needs no rebuild.
 
 **Status** — Repo `master` = Phase E entry + this entry (`.gitignore` +1 rule, `TASKLOG.md` only). **Production is live and healthy**: postgres/redis/backend/storefront all healthy, caddy up, 0 restarts, real LE certs to Feb 2027, storefront SSR 200 at `/us`, admin signed in, `/health` 200. First backup exists on-box and off-box, cron armed for 03:00 UTC nightly. Nothing is blocked on infrastructure or code — remaining work is content, payments, backups-hardening, and housekeeping.
+
+## Phase F (planning) — Permanent-domain cutover plan + go-live decisions — 2026-11-18
+
+**Scope** — **Planning-only session. No code, no config, no CI, no box changes.** `outpaws.us` was purchased through Cloudflare; this entry records the decisions that unblock the path from "live on the interim domain, no products, no payments, no email" to "sales-ready on the permanent domain". Companion doc: `MASTERPLAN.md` (lean; re-read TASKLOG only when detail is needed).
+
+**Verified facts gathered this session (read-only)**
+- `outpaws.us` is **already delegated to Cloudflare** — `dig +short NS outpaws.us` → `mary.ns.cloudflare.com` / `melnicoff.ns.cloudflare.com`. **No A records exist yet** (`dig +short A outpaws.us` → empty). The zone is ready to receive records.
+- **EIP = `3.139.119.167`** — resolved live from `outpaws.` and `api.outpaws.baizengroup.com`. ⚠ TASKLOG Phase E cites `146.70.183.19/32` for the **SSH security-group rule** — that is the **owner's ISP client IP**, not the server. Don't confuse the two. Re-confirm the EIP in the EC2 console before typing it into DNS (a DNS read is not a console read).
+- Interim prod still healthy: `https://outpaws.baizengroup.com/us` → **200** (0.38 s), `https://api.outpaws.baizengroup.com/health` → **200**.
+- `grep` for `baizengroup` across repo docs / config / workflows: **zero references.** The interim hostname lives **only** in the on-box `deploy/.env` and in GitHub Variables. So "kill all baizengroup references" = edit `.env`, edit 2 GH Variables, temporary 301 stub, done.
+- `deploy/Caddyfile` is `DOMAIN`-driven and already covers apex + `www.` (301) + `api.` — **no Caddyfile change is needed for the cutover itself.**
+
+**Decisions taken today (owner)**
+1. **Domain** → cut to `outpaws.us`, then **kill the interim domain** — no trace of `baizengroup` anywhere except this TASKLOG history.
+2. **Email** → **Zoho Mail Basic** (1 user, ~$12/yr, SMTP enabled). **No Cloudflare Email Routing.** Scope is transactional + owner replies only (10–50/day, more with growth); **marketing lives in Klaviyo**, never this mailbox. Zoho's own limits page confirms bulk/burst sending is *not permitted under their business usage policy* and external sending is a reputation-based **50–500 emails/hour** (150 recipients/message on paid plans) — fine for transactional, deliberately not used for bulk.
+3. **Payments** → **Authorize.net** (owner's ISO-reseller friend onboards him; the **LLC is the prerequisite** and the critical path of this workstream). Authorize.net **publishes a Medusa plugin** — `github.com/AuthorizeNet/medusa-payment-plugin` — to be vetted for Medusa v2 currency before we build on it; fallback is a small custom provider over Accept.js. **Stripe / PayPal / Braintree / Adyen rejected** (owner history with the big 3; Braintree is PayPal; Adyen is overkill).
+4. **Media** → **S3, not local disk.** Bucket `outpaws-media` (us-east-1), prefix `static/`, `FILE_S3_FILE_URL=https://media.outpaws.us` fronted by Cloudflare in a later pass. Medusa persists **full file URLs in DB rows**, so the bucket name and file URL are effectively permanent — chosen deliberately. **No product images are uploaded until the new domain and S3 are both live** (Phase E rule, still in force).
+5. **Shipping** → **US only**; international service zones get deleted from the seed entirely. Flat rates per **state batch** (one service zone per batch) + a free-shipping threshold via option rules. Rate table not yet supplied. Labels: manual EasyPost / Pirate Ship at first; an EasyPost-driven "Print label" admin widget later.
+6. **Mobile** → the seven `my-store-frontend/*.dc.html` mockups are **1440-px desktop artboards only** (verified: one `$preview` per file at 1440 px, zero `@media` rules, zero phone frames); git history across all refs contains no other `.dc.html`; a filesystem-wide search found none. **No mobile designs exist in this repo.** Owner will re-export phone artboards in a few days. Meanwhile `tailwind.config.js` defines `small: 1024px` / `medium: 1280px` and there are only **3 `md:` and 6 `medium:`** usages across `src/modules` — i.e. nothing currently styles for phones.
+
+**The cutover, ordered to minimise downtime (agreed — NOT yet executed)**
+1. **Pre-flight:** confirm the EIP in the EC2 console; confirm the `outpaws.us` zone has **no proxied wildcard** (the inherited `*.baizengroup.com` proxied wildcard caused wrong-host resolution in Phase E).
+2. **Cloudflare DNS — all DNS-only (grey cloud):** `A @ → 3.139.119.167`, `A www → 3.139.119.167`, `A api → 3.139.119.167`, TTL Auto. **Grey cloud is mandatory:** proxied records hide ACME from Caddy → self-signed cert → Cloudflare **525s** (Phase E finding). Delete or move anything orange-clouded.
+3. **GitHub Variables first, CI build BEFORE the DNS cut:** `NEXT_PUBLIC_BASE_URL=https://outpaws.us`, `NEXT_PUBLIC_MEDUSA_BACKEND_URL=https://api.outpaws.us` (the other two variables are domain-independent). Trigger via **Run workflow** on current `master` — **never "Re-run all jobs"** (that re-runs the pinned pre-admin-fix commit `a607ce9`). ~9 min storefront build. This bakes the new domain into the *image* while traffic still flows on the old name, so the swap itself is minutes, not an outage.
+4. **Cut DNS** (records may be added earlier; TTL Auto → fast propagation).
+5. **On the box:** `deploy/.env` → `DOMAIN=outpaws.us`; keep the four `NEXT_PUBLIC_*` lines in `.env` identical to the GH Variables. `docker compose up -d` (Caddy + backend recreate). Caddy issues fresh LE certs for `outpaws.us` / `www.` / `api.` (first ACME issuance adds ~10–20 s).
+6. **Verify, from outside the box:** apex `/us` → 200; `www.` → 301 apex; `api./health` → 200; `api./app` admin login; `api./store/products` → 200 with the **existing** `pk_462a22d2…` publishable key (publishable keys are not domain-bound, so it survives).
+7. **Rotate the admin password** (exposed in a Phase E chat) at the first login on the new domain.
+8. **Interim teardown:** add a **temporary** Caddy block hardcoding `outpaws.baizengroup.com` → `redir https://outpaws.us{uri} 301` for ~30 days (stray bookmarks), **then** delete the two `outpaws.baizengroup.com` A records. ⚠ Order matters: that stub needs a cert, so install the stub **before** deleting the old DNS records, or accept that the stub will fail ACME.
+9. ⚠ Housekeeping correction: `www.{$DOMAIN}` in the Caddyfile is **kept** — with a real `www` A record it becomes the useful apex redirect instead of the dead block that logged ACME `NXDOMAIN` in Phase E. **The "remove the dead www Caddy block" item is withdrawn.**
+
+**Revised go-live sequence (supersedes the Phase E.1 "NEXT" list)**
+1. **Domain cutover** → `outpaws.us` (steps above). *Owner is doing DNS now.*
+2. **S3 media** — `outpaws-media` bucket, IAM user scoped to that bucket only, `FILE_S3_*` in `deploy/.env`; also flip `BACKUP_S3_BUCKET` + `AWS_REGION` so backups stop living on the same EBS volume as the DB they protect.
+3. **Products** — import/build the catalog (dev DB holds the content; prod has zero products) with S3 as the file provider; decide migrate-vs-re-enter here.
+4. **Email** — Zoho: confirm SMTP is enabled on the plan, publish **SPF + DKIM + DMARC** for `outpaws.us` in Cloudflare, register Medusa's notification provider (`sendmail` → `smtp.zoho.com:465`, app password, `from: orders@outpaws.us`, `reply_to: hello@outpaws.us`), subscriber on `order.placed`. ⚠ EC2 blocks outbound **port 25** — 465/587 need no AWS unblock. Send a real test order email.
+5. **Shipping rates** — rewrite `apps/backend/src/migration-scripts/initial-data-seed.ts` to US-only zones/batches + free threshold **and** apply the same to the live DB so seed and prod never drift. ⚠ Needs the owner's rate table. Remove international shipping from the seed entirely.
+6. **Authorize.net** — owner files the LLC (critical path); build against a **free Authorize.net sandbox** in parallel; remove the Stripe-only branching (`isStripeLike()` in `modules/checkout/components/payment/index.tsx`); ISO to confirm Accept.js enabled, gateway fee waived, no monthly minimum, webhooks on, statement descriptor = OutPaws.
+7. **Mobile pass** — awaiting re-exported phone mockups, or a spec drafted from the existing zine/dossier tokens for owner sign-off. Fix the breakpoint taxonomy before styling pages.
+8. **Labels** — manual EasyPost/Pirate Ship + paste tracking into Medusa → mark fulfilled; EasyPost "Print label" admin widget once volume justifies it.
+9. **Housekeeping** — restore drill (`restore.sh` still never run against a scratch volume), rotate admin password, compose log caps, pin `runs-on: ubuntu-24.04` (editing `build-images.yml` burns a build — do it deliberately), "Medusa Store" brand metadata + starter `opengraph-image.jpg`/`twitter-image.jpg`, stale `DEPLOY-NOTES.md` (still describes Vercel + Render) and `render.yaml` (dead), ~75 deferred npm-audit findings.
+
+**Flags / still open**
+- ⚠ Owner's **rate table** (state batches + prices, free threshold, AK/HI/territory policy, flat vs weight-based) is the input step 5 waits on.
+- ⚠ **LLC** gates Authorize.net onboarding; the sandbox integration can be built meanwhile.
+- ⚠ **Mobile mockups are not in the repo** — do not assume they exist.
+- ⚠ Cloudflare must **not** proxy `@` or `api` — grey cloud or nothing works.
+- ⚠ Products/images stay parked until steps 1 + 2 are done, or image URLs get rewritten a third time.
+
+**NEXT — resume here**
+1. Owner executes cutover steps 1–2 (Cloudflare records). Then GitHub Variables + CI build (step 3), then the box `.env` + `docker compose up -d` (step 5), then verification (steps 6–8).
+2. Then S3, then products.
+3. Then email, shipping rates, Authorize.net, mobile, labels, housekeeping.
+
+**Status** — Repo `master`: this entry + the reconstructed `MASTERPLAN.md` (the original `MASTERPLAN (1).md` / `THETASK.md` were deleted in `d5cd0e3`). **No code or config was changed this session.** Production is still live and healthy on the interim domain; `outpaws.us` is registered and nameserver-delegated to Cloudflare but has **no records yet**, so nothing serves it. Every step is unblocked except (a) the shipping rate table, (b) the LLC, (c) the mobile mockups.
