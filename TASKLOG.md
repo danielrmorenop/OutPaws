@@ -1108,3 +1108,41 @@ A product CSV import (in `apps/backend/static`) contained a column literally nam
 3. Then email, shipping rates, Authorize.net, mobile, labels, housekeeping.
 
 **Status** — Repo `master`: this entry + the reconstructed `MASTERPLAN.md` (the original `MASTERPLAN (1).md` / `THETASK.md` were deleted in `d5cd0e3`). **No code or config was changed this session.** Production is still live and healthy on the interim domain; `outpaws.us` is registered and nameserver-delegated to Cloudflare but has **no records yet**, so nothing serves it. Every step is unblocked except (a) the shipping rate table, (b) the LLC, (c) the mobile mockups.
+
+## Phase F.1 — Cutover to `outpaws.us` EXECUTED + verified — 2026-11-18 (evening)
+
+**Scope** — Steps 1–5 of the Phase F runbook, executed by the owner with the assistant verifying from outside the box. No repo code or config changed (the change lives in Cloudflare DNS, GitHub Variables, and the on-box `deploy/.env`).
+
+**What was actually done**
+- Cloudflare zone `outpaws.us`: `A @ / A www / A api` → **`3.139.119.167`**, all **DNS-only (grey cloud)**, TTL Auto. No proxied wildcard present in the new zone.
+- GitHub Variables updated (`NEXT_PUBLIC_BASE_URL=https://outpaws.us`, `NEXT_PUBLIC_MEDUSA_BACKEND_URL=https://api.outpaws.us`) **before** the DNS cut, then CI **Run workflow** on `master` → **build green**. This is what kept the swap to ~1 minute instead of an outage.
+- On the box: dated backup of the env file (`deploy/.env.bak-20261118`), then a single `sed` swapping **only** `DOMAIN=` to `outpaws.us`. Then `docker compose pull storefront backend caddy` → `up -d` → `ps` shows backend/storefront/postgres/redis/caddy up, postgres+redis `healthy`, app containers still starting at the moment of capture.
+
+**Verified from outside the box (assistant, curl/openssl)**
+| Check | Result |
+|---|---|
+| `https://outpaws.us/us` | **200**, title "OutPaws - Vice-inspired toys…" |
+| `https://www.outpaws.us/` | **301** → `https://outpaws.us/` (the `www.{$DOMAIN}` Caddy block now works — Phase E's `NXDOMAIN` noise is gone, "remove the dead www block" stays **withdrawn**) |
+| `https://api.outpaws.us/health` | **200** |
+| `https://api.outpaws.us/app` | **200** — admin live on the permanent name |
+| TLS | Let's Encrypt `CN=outpaws.us`, notBefore 2026-11-18, **notAfter 2027-02-16** |
+| `deploy/.env` | `grep -c baizengroup` → **0**; `DOMAIN=outpaws.us`; publishable key unchanged (`pk_462a22d2…` still valid on the new API — keys are not domain-bound) |
+| Storefront container runtime env | **no** `baizengroup` value — new domain correctly baked in |
+
+**⚠ New fact that contradicts Phase E: production is NOT product-free.** `GET /store/products` returns one product — **"Testing" / "Is good for safety" / "Super dope test 1 2 3 here we go it can be real man."** (`prod_01M6G2AY37ZV76PWK4CF26AHFE`, created 2026-11-03, single "Default option" variant) — and it renders on the live homepage of the permanent domain. Its `thumbnail` is still `https://api.outpaws.baizengroup.com/static/1793688172569-MoldyBarryBones.jpg`.
+- **Interim hostname is now dead:** both `outpaws.` and `api.outpaws.baizengroup.com` answer a **TLS internal-error alert**, because Caddy's sites are `{$DOMAIN}`-derived and stopped matching the old names the moment `DOMAIN` changed. So the old DNS records still resolve to the box but nothing serves them.
+- **Fix = delete the "Testing" product in admin** (nothing worth rescuing from it; its image is unreachable anyway). ⚠ Owner still owes this — until then the permanent domain shows placeholder copy to real visitors.
+- ⚠ **Admin password rotation still owed** (exposed in a Phase E chat). Do it in the same admin visit as the product deletion.
+
+**Interim teardown — decision open (owner)**
+(a) delete the two `outpaws.*` A records in the `baizengroup.com` zone now → old name disappears; (b) add a temporary hardcoded Caddy block `outpaws.baizengroup.com` → `redir https://outpaws.us{uri} 301` for ~30 days, which requires **keeping those DNS records** until the stub is in place (it needs its own cert), then delete the records; (c) leave as-is (TLS errors). Assistant recommended (a) given nothing links there, (b) only if stray bookmarks matter. No repo change is needed for either.
+
+**Backups — still on the wrong volume.** `backup.sh` already has the S3 branch (`deploy/backup.sh:73-83`, `aws s3 cp` of `db/<ts>.sql.gz` + `uploads/…tar.gz`, instance-role auth on EC2, warns if the `aws` CLI is missing). Turning on `BACKUP_S3_BUCKET` + `AWS_REGION` in `deploy/.env` is the only step, and it rides along with the existing 03:00 cron. Do it at the same time as creating the `outpaws-media` bucket (next sequence step).
+
+**NEXT — resume here**
+1. Owner: delete the "Testing" product + rotate the admin password at `https://api.outpaws.us/app`. Pick interim-domain option (a)/(b)/(c).
+2. Sequence step 2 — **S3**: bucket `outpaws-media` (us-east-1, prefix `static/`), IAM user scoped to that bucket, `FILE_S3_*` in `deploy/.env`, `FILE_S3_FILE_URL` = the permanent media URL, **plus** `BACKUP_S3_BUCKET` + `AWS_REGION` for backups. Verify with one admin image upload that the returned URL is the intended permanent one **before** importing any catalog.
+3. Then products (step 3), email (step 4), shipping rates (step 5 — **still needs the owner's rate table**), Authorize.net (step 6 — **LLC still the gate**), mobile (step 7 — **mockups still not in the repo**), labels, housekeeping.
+4. Housekeeping addition from this session: `deploy/.env.bak-20261118` is a dated env backup on the box — keep it until the new config has survived a restart, and never commit `deploy/.env*`.
+
+**Status** — **Production now lives on the permanent domain `outpaws.us` / `api.outpaws.us`** with real LE certs to Feb 2027, `www` redirecting, all containers healthy, publishable key unchanged. Interim domain serves nothing (TLS error) and awaits teardown choice. Repo unchanged this session apart from these docs. Remaining blockers are unchanged: rate table, LLC, mobile mockups — plus the two admin chores above and the S3 step.
