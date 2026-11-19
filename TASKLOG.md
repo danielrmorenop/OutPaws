@@ -1146,3 +1146,23 @@ A product CSV import (in `apps/backend/static`) contained a column literally nam
 4. Housekeeping addition from this session: `deploy/.env.bak-20261118` is a dated env backup on the box — keep it until the new config has survived a restart, and never commit `deploy/.env*`.
 
 **Status** — **Production now lives on the permanent domain `outpaws.us` / `api.outpaws.us`** with real LE certs to Feb 2027, `www` redirecting, all containers healthy, publishable key unchanged. Interim domain serves nothing (TLS error) and awaits teardown choice. Repo unchanged this session apart from these docs. Remaining blockers are unchanged: rate table, LLC, mobile mockups — plus the two admin chores above and the S3 step.
+
+## Phase F.2 — Interim-domain teardown decision = **(c) delete it**, session handoff — 2026-11-18 (late)
+
+**Decision (owner, final)** — `outpaws.baizengroup.com` is **retired with no redirect**. No bookmarks or links depend on it; the owner explicitly does not want any trace of it. Option (b) (temporary 301 stub + keeping the DNS alive) is **rejected and will not be revisited**.
+
+**Exact action, still owed by the owner (Cloudflare dashboard — not the repo, not the box)**
+- Cloudflare → **`baizengroup.com`** zone → DNS → Records → **delete** `outpaws` (A → `3.139.119.167`) and `api.outpaws` (A → `3.139.119.167`).
+- ⚠ **Delete BOTH.** The zone carries the inherited **proxied wildcard `*.baizengroup.com` → `91.92.240.192`** (Phase E), so any half-deleted name stops pointing at our box and silently starts serving traffic from an unrelated machine. A "gone" name that resolves somewhere else is worse than a dead one.
+- ⚠ Do **not** touch the wildcard, `ai.`, `tv.` (Cloudflare Tunnels), `www.` or the apex while in that zone.
+- Verified still-present at the time of writing: `dig +short A outpaws.baizengroup.com` and `api.outpaws.baizengroup.com` → both `3.139.119.167`. Re-run those after the delete; both must return empty (not `91.92.240.192`).
+- Nothing on the box needs changing: Caddy's sites derive from `{$DOMAIN}`, so the old names already answer a TLS alert rather than serving.
+
+**⚠ Still outstanding at handoff (verified by API, not by eye)**
+- `GET /store/products` on the permanent domain → **`count: 1`**: the placeholder product **"Testing" / "Is good for safety"** (`prod_01M6G2AY37ZV76PWK4CF26AHFE`) is still live on `outpaws.us` with an unreachable `…baizengroup.com/static/MoldyBarryBones.jpg` thumbnail. Delete/archive it in admin before any real catalog work.
+- **Admin password rotation still not done** (Phase E exposure). Same admin visit.
+
+**NEXT session starts at sequence step 2 — S3.** Handoff state: decision locked (`outpaws-media`, us-east-1, prefix `static/`, IAM user scoped to that bucket only, keys in `deploy/.env` only, `medusa-config.ts` already flips to `@medusajs/medusa/file-s3` automatically when `FILE_S3_BUCKET` + `FILE_S3_REGION` are both set — see the `useS3` branch, ~line 70). ⚠ One choice to settle at the start of that session: `FILE_S3_FILE_URL` = plain `https://outpaws-media.s3.us-east-1.amazonaws.com` (no extra setup, may need a DB URL rewrite later) vs `https://media.outpaws.us` fronted by Cloudflare (never needs rewriting). Whatever is chosen is **written into every image row** — decide before uploading anything. Same step should also flip `BACKUP_S3_BUCKET` + `AWS_REGION` so the 03:00 cron ships dumps off the EBS volume (`backup.sh` S3 branch is already implemented; instance-role auth, no keys).
+Acceptance test for that step, before any import: upload one throwaway image in admin and confirm the returned URL is exactly the intended permanent URL.
+
+**Also still owed / waiting on inputs:** shipping rate table (state batches + prices, free threshold, AK/HI policy) → step 5; LLC filing → step 6 (Authorize.net sandbox build can start meanwhile); mobile mockups re-exported from the design tool → step 7.

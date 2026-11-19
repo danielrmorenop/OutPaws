@@ -11,7 +11,7 @@ Sources of truth: `TASKLOG.md` (history + verified facts), `MEDUSA-ENDPOINTS.md`
 - **Production now lives on the permanent domain `outpaws.us` / `api.outpaws.us`** (cut over 2026-11-18 evening, TASKLOG **Phase F.1**). EC2 + Docker Compose + Caddy, fresh Let's Encrypt certs to **2027-02-16**, `www` → 301, all containers healthy, publishable key unchanged, zero `baizengroup` strings in `deploy/.env` or the storefront runtime env.
 - ⚠ **Production is not product-free**: one placeholder product ("Testing") is live on the homepage and must be deleted in admin. Its image still points at the dead interim hostname.
 - ⚠ **Admin password rotation still owed** (exposed in a Phase E chat) — do it in the same admin visit.
-- ⚠ Interim domain `outpaws.baizengroup.com` now serves nothing (TLS error) — teardown option (delete DNS / temporary 301 stub / leave) not yet chosen.
+- ⚠ Interim domain `outpaws.baizengroup.com` serves nothing (TLS error); **teardown decided = delete the two DNS records, no redirect** (TASKLOG Phase F.2) — records still live as of 2026-11-18 20:00, so this delete is still owed.
 - ⚠ Backups still land on the same EBS volume as the database. `backup.sh` already supports S3; only `BACKUP_S3_BUCKET` + `AWS_REGION` in `deploy/.env` are missing.
 - **`outpaws.us` is purchased** (Cloudflare registrar + nameservers), A records for `@` / `www` / `api` are live, all **DNS-only (grey cloud)**.
 - **Not sales-ready.** No real products, payments are `pp_system_default` (no card checkout possible), no email configured at all (`subscribers/` is empty), shipping rates are seed placeholders ($0.10 / $0.20) against a "Worldwide" zone, mobile layout is effectively unstyled (breakpoints start at 1024–1280 px), and there is no label-printing path.
@@ -30,7 +30,7 @@ Sources of truth: `TASKLOG.md` (history + verified facts), `MEDUSA-ENDPOINTS.md`
 
 ## Sequence (this is the order — don't reorder without a reason)
 
-1. **Domain cutover → `outpaws.us`.** ✅ **DONE 2026-11-18** (TASKLOG Phase F.1). Grey-cloud A records for `@`, `www`, `api` → EIP `3.139.119.167`; GitHub Variables + green CI build **before** the DNS cut; box `DOMAIN=outpaws.us` + `compose pull/up`. Remaining tail: delete the placeholder product, rotate the admin password, choose the interim-domain teardown option.
+1. **Domain cutover → `outpaws.us`.** ✅ **DONE 2026-11-18** (TASKLOG **Phase F.1/F.2**). Grey-cloud A records for `@`, `www`, `api` → EIP `3.139.119.167`; GitHub Variables + green CI build **before** the DNS cut; box `DOMAIN=outpaws.us` + `compose pull/up`. **Interim domain: option (c) — delete it, no redirect ever** (owner decision, locked). Remaining tail: delete the two `outpaws` / `api.outpaws` A records in the `baizengroup.com` zone, delete the placeholder "Testing" product, rotate the admin password.
 2. **S3 media + backups off-volume.** `FILE_S3_*` in `deploy/.env`; flip `BACKUP_S3_BUCKET` / `AWS_REGION`.
 3. **Products.** Import the dev catalog or re-enter in admin — decided at this step, with S3 already as the file provider.
 4. **Email.** Zoho SMTP (`smtp.zoho.com:465`, app password) + SPF/DKIM/DMARC in Cloudflare + Medusa notification provider + `order.placed` subscriber. EC2 blocks port 25 — 465/587 are fine.
@@ -61,7 +61,7 @@ Sources of truth: `TASKLOG.md` (history + verified facts), `MEDUSA-ENDPOINTS.md`
 - Cloudflare **grey cloud** for `@` and `api`, or Caddy never sees ACME and every visitor gets a 525.
 - SSH to the box pins port 22 to the owner's ISP IP, which **changes** (2026-11-18: `146.70.183.19` → `73.244.157.34`); a hung `ssh` means the security group is stale — `curl -s https://api.ipify.org` for the current one. Key: `~/.ssh/outpaws-prod.pem`, user `ubuntu@3.139.119.167`. EC2's blue "Connect" button is *not* a bypass — same blocked port. Long-term fix: SSM Session Manager (needs an `AmazonSSMManagedInstanceCore` instance role).
 - Editing `deploy/.env` by hand risks typos in the middle of a cutover — take a dated copy first (`deploy/.env.bak-<date>`, never committed) and change one line at a time with `sed`.
-- The `baizengroup.com` zone has an inherited **proxied wildcard**; check `outpaws.us` for the same before trusting resolution.
+- The `baizengroup.com` zone has an inherited **proxied wildcard `*.baizengroup.com` → `91.92.240.192`**: a half-deleted subname silently starts resolving to an unrelated machine. When retiring `outpaws` / `api.outpaws`, delete **both** records, and never touch the wildcard, `ai.`, `tv.`, `www.` or the apex in that zone.
 - CI: use **Run workflow** on `master`, never "Re-run all jobs" (re-runs the pinned pre-admin-fix commit).
 - Medusa stores **absolute media URLs** in the DB — set `BACKEND_PUBLIC_URL` / S3 file URL correctly *before* uploading anything.
 - The prod DB and the dev DB are separate; prod has no products until step 3.
