@@ -1205,3 +1205,32 @@ Acceptance test for that step, before any import: upload one throwaway image in 
 2. Owner console (5 min): create `outpaws-backups` (us-east-2, fully private, no bucket policy) + attach an S3 inline policy to the **EC2 instance role** `outpaws-prod-role`; then set `BACKUP_S3_BUCKET` and run `deploy/backup.sh` once, confirm an object lands, and do the restore drill with `pg_restore -l`.
 3. Owner admin: delete "Testing", rotate admin password, price-rounding call, Zoho SMTP details, Authorize.net/ISO details.
 4. Then the shipping rewrite (48 contiguous states, bands $3.99/$4.99/$5.99/$6.99 from `~/Documents/OutPaws-Shipping-48-States.csv`, free at $45) replacing the 250-country $0.10/$0.20 zones, remove `pp_system_default`, wire Zoho SMTP, then Authorize.net.
+
+## Phase H — Shipping bands live, the province-code trap, deploy blocked on GHCR — 2026-12-15
+
+**Applied to production (authorized).** New `apps/backend/src/scripts/apply-outpaws-shipping.ts`: four service zones under the existing fulfillment set (`fuset_01M6G05YPG5Q31ZQ49X2G645XH`) and shipping profile (`sp_01M6G05Y4HK0DQ1RSP3AYBBK75`), one flat `Ground Shipping` option per zone at **$3.99 / $4.99 / $5.99 / $6.99**, and the starter's 237-country "Worldwide" zone with its $0.10/$0.20 Standard/Express options deleted. The script refuses to run unless the bands cover **exactly** the 48 contiguous states + DC — because a state left out does not fail, it silently offers that state's customers no shipping option. Re-runnable: if the zones already exist it diffs state by state and adds what is missing instead of duplicating.
+
+**The owner's spreadsheet is missing New York** — it holds 47 states + DC = "48 rows". NY now rides band 2 ($4.99) next to NJ/PA, with a comment in the script so he can move it if he disagrees.
+
+**Verified through the Store API on the box** (cart → address → `/store/shipping-options?cart_id=`): FL/GA $3.99 · NY/ME/VT $4.99 · TX/OH $5.99 · CA/WA $6.99 · AK/HI **no option** · `Ohio` **no option**. Selecting the CA option gave cart total $14.99 + $6.99 = $21.98.
+
+**Why "Ohio" is no option** — the expensive one: Medusa maps `cart.shipping_address.province` straight onto `geo_zone.province_code` (`province_code: cart.shipping_address?.province` in core-flows), and `cart_address` has no `province_code` column at all. The starter's free-text "State / Province" box therefore matched nothing, so **any** zone we configured would have been invisible to real customers. Storefront fix (commit `0ee9209`): `src/lib/us-states.ts` (48 states + DC, code + name, single source of truth) and `StateSelect` (native `<select>`, values = lower-case codes) in the checkout shipping + billing forms and all three account address forms; `stateLabel()` renders the name back in saved-address cards; the shipping form now states "We ship to the 48 contiguous states and Washington, DC. Shipping is $3.99-$6.99 depending on how far you are from Miami." `tsc --noEmit` clean; `next lint` clean on every touched file (one pre-existing `useEffect` dep warning left alone).
+
+**Workflow quirk worth remembering:** `createShippingOptionsWorkflow` under `medusa exec` writes the option, its type and its flat price, then throws `Method calculatePrices requires currency_code in the pricing context` (there is no HTTP request context). Non-fatal — the script catches it, and the DB confirms the prices landed (`price` rows 3.99/4.99/5.99/6.99 on each option's price set).
+
+**Tooling traps hit again, both cost real time:** `psql -c` and `docker compose exec -T` **swallow the rest of a piped bash script** unless every call gets `< /dev/null`; and availability is read from `/store/shipping-options?cart_id=`, not from `cart.shipping_methods`. There is one region, `Worldwide`, holding 250 countries — address payloads must use lowercase `country_code: "us"` or the cart rejects them with "Country with code US is not within region Worldwide".
+
+**BLOCKER (owner, ~2 minutes):** the box cannot pull images. `ghcr.io/danielrmorenop/backend` and `/storefront` are **private** (GHCR refuses an anonymous pull token, HTTP 403) and the credential stored on the box since 2026-11-18 is rejected (`denied`); the stale login has been removed from the box. Either set both packages **Public** on GitHub (recommended — images carry no secrets, all config is runtime env) or mint a PAT with `Packages: Read` and `echo TOKEN | docker login ghcr.io -u danielrmorenop --password-stdin` on the box. Until then the PDP add-to-cart fix and the state dropdown cannot reach production; the box is still running the 2026-11-18 images.
+
+**Files touched**
+- `apps/backend/src/scripts/apply-outpaws-shipping.ts` (new; applied to prod twice — create, then geo-sync)
+- `apps/storefront/src/lib/us-states.ts`, `modules/checkout/components/state-select/index.tsx` (new)
+- `modules/checkout/components/shipping-address/index.tsx`, `.../billing_address/index.tsx`, `.../address-select/index.tsx`, `modules/account/components/address-card/add-address.tsx`, `.../edit-address-modal.tsx`, `modules/account/components/profile-billing-address/index.tsx`
+- `MASTERPLAN.md` (status bullets, GHCR blocker, shipping row)
+
+**NEXT — resume here**
+1. Owner flips GHCR (public packages, or a new token + `docker login`) → box: `docker compose pull && docker compose up -d` → confirm the Steak PDP keycap reads EXECUTE, the checkout State dropdown offers 49 entries, then walk cart → checkout → order smoke.
+2. Free-at-$45: automatic **promotion** targeting the four Ground options (`createPromotionsWorkflow`, rule `min_subtotal` 4500 cents), then re-test a $45+ cart shows shipping 0.
+3. Owner console: `outpaws-backups` bucket (us-east-2, private) + S3 inline policy on `outpaws-prod-role`, then `BACKUP_S3_BUCKET` + `deploy/backup.sh` + restore drill. Last off-box backup Nov 3.
+4. Owner admin: delete "Testing", rotate admin password, price-rounding call ($14.10 / $16.50 / $17.20 / $24.10 → `.99`?), Zoho SMTP, Authorize.net/ISO.
+5. Then the product page + home page pass, `pp_system_default` removal, mobile CSS, legal pages, and the `medusa-config.ts` empty-string S3 guard patch.
