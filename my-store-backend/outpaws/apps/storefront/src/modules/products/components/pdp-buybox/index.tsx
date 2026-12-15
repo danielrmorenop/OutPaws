@@ -88,20 +88,28 @@ export default function PdpBuybox({
 
   useEffect(() => {
     // single-variant product: preselect its option values so the keycap
-    // is ready immediately (starter behavior).
-    if (!hasOptions && variants.length === 1 && variants[0]?.options) {
+    // is ready immediately (starter behavior). Not gated on hasOptions:
+    // Medusa's admin creates simple products with a synthetic "Default
+    // option", and the store API returns it, so a one-variant product is
+    // ready whether or not its option set is meaningful.
+    if (variants.length === 1 && variants[0]?.options) {
       const optionMap = Object.fromEntries(
         variants[0].options.map((o) => [o.option_id, o.value])
       )
       setOptions(optionMap)
     }
-  }, [hasOptions, variants])
+  }, [variants])
 
   const selectedVariant = useMemo(() => {
+    // A one-variant product resolves to that variant immediately. Without
+    // this, products carrying Medusa's default single option never produced
+    // a selectedVariant, and the keycap sat on "SELECT OPTION" disabled.
+    if (variants.length === 1) {
+      return variants[0]
+    }
     return variants.find(
       (variant) =>
         hasOptions &&
-        variants.length > 1 &&
         isEqual(
           Object.fromEntries(
             (variant.options ?? []).map((o) => [o.option_id, o.value])
@@ -158,7 +166,11 @@ export default function PdpBuybox({
     []
   )
 
-  const ready = hasOptions ? !!selectedVariant : variants.length > 0
+  // Ready = a real choice has been made. A one-variant product is always
+  // ready (selectedVariant resolves to its only variant above); only true
+  // multi-variant products need the shopper to pick first.
+  const ready =
+    hasOptions && variants.length > 1 ? !!selectedVariant : variants.length > 0
   const confiscated = ready && !inStock
 
   const handleAddToCart = async () => {
