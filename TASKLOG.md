@@ -1234,3 +1234,53 @@ Acceptance test for that step, before any import: upload one throwaway image in 
 3. Owner console: `outpaws-backups` bucket (us-east-2, private) + S3 inline policy on `outpaws-prod-role`, then `BACKUP_S3_BUCKET` + `deploy/backup.sh` + restore drill. Last off-box backup Nov 3.
 4. Owner admin: delete "Testing", rotate admin password, price-rounding call ($14.10 / $16.50 / $17.20 / $24.10 → `.99`?), Zoho SMTP, Authorize.net/ISO.
 5. Then the product page + home page pass, `pp_system_default` removal, mobile CSS, legal pages, and the `medusa-config.ts` empty-string S3 guard patch.
+
+## Phase I — Storefront redeployed, checkout smoke-tested, free-at-$45 disproved — 2026-12-15 (evening)
+
+**Deploy (owner unblocked it by making the packages public).** `ghcr.io/danielrmorenop/storefront` now hands out an anonymous pull token (200) and the box pulled today's image (built 22:12–22:14 UTC) → `docker compose up -d storefront`. Verified live:
+- PDP keycap reads **EXECUTE** on `/us/products/steak` — the single-variant buybox bug (Phase G) is fixed in production. You can add to cart.
+- The 48-state dropdown is in the image and in the built bundle (`src/lib/us-states.ts` present, `Rhode Island` found in `.next/static/chunks/4444-*.js`, "48 contiguous" copy in `shipping-address`).
+- Homepage now lists real products (`/us/products/big-smoke|brews|chill-pill|paw-joint|smoke-break`) — Phase G's revalidate caveat cleared itself with the deploy.
+- Band rates still correct after the deploy, through the Store API: FL cart $59.96 → **$3.99**; CA cart $29.98 → **$6.99**.
+- ⚠ **`ghcr.io/danielrmorenop/backend` is still private.** Anonymous token request → 403 for backend, 200 for storefront. The backend container is still the 2026-11-18 image, so nothing under `apps/backend/src` reaches production. Owner action: same Package-settings flip as the storefront (GitHub → profile → Packages → `backend` → Danger zone → change visibility), or a PAT with Packages: Read + `docker login ghcr.io` on the box.
+
+**Checkout actually completes — with no money moving.** Store API walk (cart → FL/CA address → shipping option → `POST /store/payment-collections` → `POST /store/payment-collections/:id/payment-sessions` with `pp_system_default` → `POST /store/carts/:id/complete`) produced **Order #1** `order_01M9XZEM7G3JQQQWWE3FTJFW9C`, 2× Steak $29.98 + $6.99 CA shipping = **$36.97, nothing charged**. Cancelled afterwards with `cancelOrderWorkflow`; the order stays in admin as cancelled. The only provider linked to the region is `pp_system_default` (`region_payment_provider` row from 2026-11-03, `GET /store/payment-providers?region_id=` returns just it) — so the public site right now can take orders that are never paid. Treat that as a go-live blocker, not a nice-to-have.
+
+**Free shipping at $45 — tested on production and disproved, then reverted.** Owner's rule: cart subtotal ≥ $45 ⇒ free shipping. Neither supported route works in Medusa 2.21.2:
+- **Promotions: cannot express it.** `medusa/dist/api/admin/promotions/utils/rule-attributes-map.js` offers only `customer_group`, `region`, `country`, `sales_channel`, `product`, `product_category`, `product_collection`, `product_type`, `product_tag`, and `shipping_option_type` (target rules). **There is no subtotal/min_subtotal rule attribute**, so a $45 gate is not configurable in the Promotions tab at all. (Shipping adjustments themselves are real — `updateCartPromotionsWorkflow` does produce `shippingMethodAdjustmentsToCreate` — they just cannot be conditioned on the cart value.)
+- **Price-set rule: works for the listing, not for the selection — the dangerous half.** `apps/backend/src/scripts/apply-free-shipping.ts` added a $0 price to the Southeast option's price set in an active sale price list, with rule `{ item_total: [{ operator: 'gte', value: 45 }] }`. Measured with a Florida cart holding 4 steaks ($59.96):
+  | call | result |
+  |---|---|
+  | `GET /store/shipping-options?cart_id=` | `calculated_price 0.00` — shows FREE |
+  | `POST /store/carts/:id/shipping-methods` | shipping method **$3.99**, cart total $63.95 |
+
+  Cause, read off the installed code: the pricing context is built from the cart, but the two paths fetch different cart fields. Listing (`listShippingOptionsForCartWorkflow`) uses `fieldsForPricingContext`, which **includes `item_total`** → rule matches. Selection (`listShippingOptionsForCartWithPricingWorkflow`, used by `add-shipping-method-to-cart`) uses `cartFieldsForCalculateShippingOptionsPrices`, which has **no `item_total`** → `matched_count != rules_count`, so the free row is dropped by the SQL and the band rate wins. The selection path has no pricing-context hook to plug into; the alternative attributes in both contexts are only address/region/currency fields, and `items.*` flattens to per-line arrays that the rule SQL compares with `IN` only (no sums). So no variant of this trick can carry the threshold.
+- **Reverted** with `apps/backend/src/scripts/revert-free-shipping.ts`: price list `plist_01M9XZ0FT9MW25CCSZNPHR6RN9` deleted with its price, `price_list` count back to 0, FL cart re-tested at **$3.99**. Only two `price_rule` rows remain and both are soft-deleted `region_id eq` rows from 21:41 UTC (the shipping options workflow), not from this probe. `apply-free-shipping.ts` is kept but now **refuses to run unless `OUTPAWS_ALLOW_PRICE_RULE=1`**, with the whole finding written into its header, because a half-applied free price is worse than none: the customer sees FREE and gets charged.
+- **What will work (next build):** a custom fulfillment provider (`price_type: calculated`, replacing `pp_system_default`) that gets the cart id in its context, loads the cart, and returns the band rate or 0. That single provider also closes the "remove `pp_system_default`" item. Blocked on the backend image until the GHCR flip above.
+
+**New verified facts worth not rediscovering**
+- A shipping option's price set is reached through the **`shipping_option_price_set` link entity** (`query.graph({ entity: 'shipping_option_price_set', fields: ['shipping_option_id','price_set_id'] })`). The `price_set` table has only id/timestamps — no `context`, no `reference` — so `pricing.listPriceSets({})` filtered on `context.shipping_option_id` finds **nothing**.
+- Price list defaults are traps: **`status` defaults to `draft`** and the calculation SQL only joins `status = 'active'`; **`type` defaults to `sale`**, which is what you want (module then takes the *lower* of list price and base price) — the only other type, `override`, replaces the base price outright. Rule values must be numbers (`normalizePrices` throws otherwise) and are compared as `? >= value::numeric`, with amounts in **major units** (45, not 4500).
+- Store API in this version: cart item payloads need **`variant_id`**, not `id`; `?expand=` is rejected ("Unrecognized fields: 'expand'") — use `?fields=id,variants.id`; `GET /store/payment-providers` wants `region_id`, not `cart_id`; there is no `GET /store/payment-options`.
+- Running a script in the container: the app dir is **`/app/apps/backend`** (copy to `/app/apps/backend/src/scripts/`, not `/app/src/scripts`), and `docker compose cp` preserves the source mode — **`chmod 644` the file on the host first** or the container's non-root user gets EACCES on read (and `grep` inside the container then lies with "Permission denied").
+- `docker compose exec -T postgres psql -U $POSTGRES_USER` needs a shell wrapper (`sh -lc`) or the variable reaches psql literally.
+
+**Files touched**
+- `apps/backend/src/scripts/apply-free-shipping.ts` (new; disabled-by-default, documented finding)
+- `apps/backend/src/scripts/revert-free-shipping.ts` (new; used on production)
+- `apps/backend/src/scripts/apply-outpaws-shipping.ts` (fixed a real `tsc` error — `geo_zones.province_code` is `Maybe<string>`, so the annotated callback was invalid; also corrected the header's wrong "put it in the Promotions module" advice)
+- `MASTERPLAN.md` (status, GHCR split, payments reality, corrected shipping row)
+- `TASKLOG.md` (this entry)
+- Throwaway test tooling lives in `tmpfix/` (untracked, not committed): `free-ship-cart-test.sh` (Store API cart→shipping walk), `probe-price-sets.ts`, `cancel-test-order.ts`
+
+**Flags / left unverified**
+- ⚠ The storefront was restarted but **the checkout UI itself was never walked in a browser** — everything above is API-level. The state dropdown and the EXECUTE button are confirmed present in the deployed bundle, not confirmed clicked.
+- ⚠ Order #1 sits in admin as cancelled; the "Testing" product is still live; admin password still not rotated.
+- ⚠ Any backend-side change made since 2026-11-18 (including the catalog and shipping scripts) is **not in the running image** — they were `docker compose cp`'d into a running container and will vanish on the next `up -d`. Bake them by making the backend package pullable.
+- ⚠ Test carts from these probes are left in the DB; Medusa's cart expiry cleans them.
+
+**NEXT — resume here**
+1. Owner: make `ghcr.io/danielrmorenop/backend` public (or PAT + `docker login` on the box) → `docker compose pull backend && up -d backend`. Everything committed since Phase G then lands in the image.
+2. Then the two-provider change as one job: custom fulfillment provider (band rates + free over $45, cart loaded in the provider) replacing `pp_system_default` for shipping, and a real payment provider replacing `pp_system_default` for money. Until the second one lands, the site takes unpaid orders.
+3. Owner admin/console list (unchanged): delete "Testing", rotate admin password, `outpaws-backups` bucket + S3 policy on `outpaws-prod-role` + `BACKUP_S3_BUCKET` + restore drill, Zoho SMTP details, Authorize.net/ISO, price rounding decision.
+4. Then the product page + home page pass, mobile CSS, legal pages, and the `medusa-config.ts` empty-string S3 `endpoint` guard.

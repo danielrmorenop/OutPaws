@@ -19,9 +19,11 @@
  * - 48 contiguous states only. AK, HI, PR, GU and territories get no shipping
  *   option, so checkout stops there; the storefront needs the "we ship to the
  *   48 contiguous states" message (storefront copy task).
- * - Free-shipping-over-$45 is NOT in here. In Medusa v2 that belongs in the
- *   Promotions module (automatic promotion targeting the shipping method), not
- *   in the shipping option price, so it is a separate script.
+ * - Free-shipping-over-$45 is NOT in here, and on 2026-12-15 it turned out it
+ *   cannot be bolted on from the price side or the promotion side: a price-set
+ *   rule works for the option listing but not when the option is selected, and
+ *   this version's promotion rules have no subtotal attribute. It needs a
+ *   custom fulfillment provider — see apply-free-shipping.ts header.
  */
 import {
   createServiceZonesWorkflow,
@@ -152,7 +154,7 @@ export default async function applyOutpawsShipping({ container }: ExecArgs) {
         filters: { id: zone.id },
       })
       const have = (withGeo?.[0]?.geo_zones ?? []).map(
-        (geo: { province_code?: string }) => geo.province_code
+        (geo) => geo.province_code ?? undefined
       )
       const toAdd = band.states.filter((code) => !have.includes(code))
 
