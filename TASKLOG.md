@@ -1166,3 +1166,42 @@ A product CSV import (in `apps/backend/static`) contained a column literally nam
 Acceptance test for that step, before any import: upload one throwaway image in admin and confirm the returned URL is exactly the intended permanent URL.
 
 **Also still owed / waiting on inputs:** shipping rate table (state batches + prices, free threshold, AK/HI policy) → step 5; LLC filing → step 6 (Authorize.net sandbox build can start meanwhile); mobile mockups re-exported from the design tool → step 7.
+
+## Phase G — S3 media live, real catalog imported, simple-product buybox bug — 2026-12-15
+
+**What changed**
+- Owner repointed the EC2 security group SSH source to the current egress IP, so SSH from this machine works again (`ubuntu@3.139.119.167`, key `~/.ssh/outpaws-prod.pem`). Region confirmed **us-east-2** (EIP `3.139.119.167` ∈ `3.136.0.0/13`) — the plan of record said us-east-1 and was wrong.
+- Owner created bucket `outpaws-media` (us-east-2, Block Public Access off, Object Ownership default) + bucket policy granting `s3:GetObject` on `arn:aws:s3:::outpaws-media/static/*` **only**, + IAM user `outpaws-deploy` with an inline policy limited to `outpaws-media` (rw) and `outpaws-backups` (rw, bucket not created yet). Credentials written by the owner into `~/.aws/credentials` under `[outpaws]`; the secret never entered this session and is never printed by any command here.
+- Photo mapping done by viewing every image: `img/` = 20 originals (Brews1-4 + `Bews2.JPG` typo, Steak1-4, Cigar1-4, Cigs1-4, PawJoint1-4, ChillPill1-4) → 6 products. `img-web/` = 24 resized JPEGs, ≤1600px q82 progressive, 275-523 KB, 8.7 MB total, named `<slug>-NN.jpg`.
+- Uploaded 24 objects to `s3://outpaws-media/static/` with `my-store-backend/outpaws/tools/upload-media.mjs` (`@aws-sdk/client-s3` already in `node_modules`, `AWS_PROFILE=outpaws`, dry-run default, `HeadObject` skip makes it idempotent). Public HTTPS 200 + `image/jpeg` confirmed for one per slug. Bucket now holds exactly 24 objects.
+- `deploy/.env` on the box: dated copy `.env.bak-20261215`, then appended `AWS_REGION=us-east-2` + `FILE_S3_FILE_URL/REGION/BUCKET/PREFIX/AUTH_METHOD/ACCESS_KEY_ID/SECRET_ACCESS_KEY`. Backend recreated; healthy; `https://api.outpaws.us/health` 200. A bad `sed` appended `FILE_S3_ENDPOINT` ~100 times; cleaned with an `awk` dedupe from a dated copy (`.env.bak-20261215-dupes`), now 103 lines, one endpoint line.
+- Two real config traps found: (1) `medusa-config.ts` passes `endpoint: process.env.FILE_S3_ENDPOINT` unconditionally, and compose defaults it to `""` → the S3 SDK throws `Invalid URL` on every upload. Papered over on the box with `FILE_S3_ENDPOINT=https://s3.us-east-2.amazonaws.com`; the durable fix is guarding empty values in the config. (2) The s3 provider builds the key as `prefix + filename` with **no separator**, so `FILE_S3_PREFIX=static` writes `staticfoo.jpg`; it must be `static/`.
+- File-provider proof end to end: an in-container exec script using `file.getUploadStream()` wrote `static/probe-…txt`, returned key + public URL, fetched it back over HTTPS 200, then deleted it. So admin/checkout uploads now land in S3, not the EBS volume.
+- Catalog imported into **production** via `npx medusa exec ./src/scripts/import-outpaws-catalog.ts` (script copied into the container with `docker compose cp` + `chmod 644` as root, then removed): steak $14.99, chill-pill $12.99, brews $14.10, paw-joint $17.20, big-smoke $24.10, smoke-break $16.50. Each published, 4 S3 images + thumbnail, sales-channel linked, weight 85 g, `manage_inventory: false`, `allow_backorder: true`, in new collection `Toys` (`pcol_01M9XRWAB39YB3HVSXAW5NN52X`).
+- Verified: Store API `count: 7` (6 new + placeholder), 4 images each, thumbnail `https://outpaws-media.s3.us-east-2.amazonaws.com/static/steak-01.jpg`; live PDP `outpaws.us/us/products/steak` renders $14.99 with 12 S3 refs; `/us/collections/toys` lists all six.
+- Owner decision, locked: **no variants, one product per plush.** `Top Shelf Squeaker` (one product, seven bottle options) is retired — beer is its own product (`Brews`); Dom Pawrignon, Champagne, Tequila, La Chancla will each be their own product with their own photo set later.
+- Storefront bug found, live, and fixed locally: `pdp-buybox` only resolved `selectedVariant` when `variants.length > 1`, so **every single-variant product** — which is how Medusa admin creates simple products, with a synthetic `Default option` — had `ready=false`, keycap stuck on "SELECT OPTION", add-to-cart dead. Confirmed in production on both `/us/products/steak` and `/us/products/testing`. Fix resolves `variants[0]` when there is one variant, preselects its option values, and gates `ready` on genuinely multi-variant products. Option chips were already hidden for one-variant products.
+
+**Files touched**
+- `apps/backend/src/scripts/import-outpaws-catalog.ts` (new; clean under tsc and `npx eslint`)
+- `my-store-backend/outpaws/tools/upload-media.mjs` (new)
+- `apps/storefront/src/modules/products/components/pdp-buybox/index.tsx` (three small edits — **local only, not deployed**)
+- `deploy/.env` on the box (never committed; dated copies `20261215`, `20261215-dupes`)
+- `MASTERPLAN.md` (media row corrected: us-east-2, plain bucket file URL, live since 2026-12-15)
+- `TASKLOG.md` (this entry)
+- `img-web/` 24 resized JPEGs (untracked, like `img/`)
+
+**Flags / left unverified**
+- ⚠ **Nothing can be bought on production right now.** Every single-variant product shows "SELECT OPTION". The fix is uncommitted and undeployed: commit → CI "Run workflow" on `master` → `docker compose pull && up -d storefront` on the box.
+- ⚠ `img/` (17.7 MB) and `img-web/` (8.7 MB) are untracked in git and exist on one disk; the bucket holds only the resized copies.
+- ⚠ Backups are still same-EBS-volume only. `outpaws-backups` does not exist and the EC2 instance role has no S3 permissions, so flipping `BACKUP_S3_BUCKET` alone would fail. Last off-box copy: Nov 3.
+- ⚠ Homepage still renders only the placeholder — `src/middleware.ts:33` sets `revalidate: 3600`, so it self-refreshes within the hour or on the next deploy. The Vice Drawer prefers a `vice-files` collection handle; without it it falls back to the 3 newest, which are now real products.
+- ⚠ Inherited prices kept ($14.10 / $16.50 / $17.20 / $24.10) — owner has not answered on rounding to `.99`. The import skips existing handles, so a change needs an update script or admin edits.
+- ⚠ Still owed by owner: delete the "Testing" product, rotate the admin password (Phase E exposure), MFA on AWS + Cloudflare, LLC filing, Zoho Mail Lite signup + SMTP confirmation, the Authorize.net ISO thread, business bank account.
+- ⚠ The import ran from a copy inside the container, not from the deployed image. Commit the script or the next rebuild won't carry it.
+
+**NEXT — resume here**
+1. Commit + push the three code changes → owner runs CI "Run workflow" on `master` → box: `docker compose pull && docker compose up -d`. Re-test the Steak PDP keycap (should read EXECUTE) and walk a full cart → checkout → order smoke.
+2. Owner console (5 min): create `outpaws-backups` (us-east-2, fully private, no bucket policy) + attach an S3 inline policy to the **EC2 instance role** `outpaws-prod-role`; then set `BACKUP_S3_BUCKET` and run `deploy/backup.sh` once, confirm an object lands, and do the restore drill with `pg_restore -l`.
+3. Owner admin: delete "Testing", rotate admin password, price-rounding call, Zoho SMTP details, Authorize.net/ISO details.
+4. Then the shipping rewrite (48 contiguous states, bands $3.99/$4.99/$5.99/$6.99 from `~/Documents/OutPaws-Shipping-48-States.csv`, free at $45) replacing the 250-country $0.10/$0.20 zones, remove `pp_system_default`, wire Zoho SMTP, then Authorize.net.
