@@ -4,6 +4,7 @@ import { clx } from "@modules/common/components/ui"
 import { Fragment, useMemo } from "react"
 
 import compareAddresses from "@lib/util/compare-addresses"
+import { stateLabel } from "@lib/us-states"
 import { HttpTypes } from "@medusajs/types"
 import Radio from "@modules/common/components/radio"
 
@@ -97,7 +98,7 @@ const AddressSelect = ({
                           {address.postal_code}, {address.city}
                         </span>
                         <span>
-                          {address.province && `${address.province}, `}
+                          {address.province && `${stateLabel(address.province)}, `}
                           {address.country_code?.toUpperCase()}
                         </span>
                       </div>

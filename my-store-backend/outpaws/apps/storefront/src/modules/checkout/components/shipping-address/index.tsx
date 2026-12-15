@@ -6,6 +6,7 @@ import { mapKeys } from "lodash"
 import React, { useEffect, useMemo, useState } from "react"
 import AddressSelect from "../address-select"
 import CountrySelect from "../country-select"
+import StateSelect from "../state-select"
 
 const ShippingAddress = ({
   customer,
@@ -175,14 +176,18 @@ const ShippingAddress = ({
           required
           data-testid="shipping-country-select"
         />
-        <Input
-          label="State / Province"
+        <StateSelect
           name="shipping_address.province"
           autoComplete="address-level1"
           value={formData["shipping_address.province"]}
           onChange={handleChange}
-          data-testid="shipping-province-input"
+          required
+          data-testid="shipping-province-select"
         />
+        <p className="col-span-2 text-small-regular text-ui-fg-subtle">
+          We ship to the 48 contiguous states and Washington, DC. Shipping is
+          $3.99-$6.99 depending on how far you are from Miami.
+        </p>
       </div>
       <div className="my-8">
         <Checkbox

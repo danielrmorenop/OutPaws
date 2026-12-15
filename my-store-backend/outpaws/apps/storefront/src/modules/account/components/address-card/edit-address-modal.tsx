@@ -5,9 +5,11 @@ import {
   updateCustomerAddress,
 } from "@lib/data/customer"
 import useToggleState from "@lib/hooks/use-toggle-state"
+import { stateLabel } from "@lib/us-states"
 import { PencilSquare as Edit, Trash } from "@medusajs/icons"
 import { HttpTypes } from "@medusajs/types"
 import CountrySelect from "@modules/checkout/components/country-select"
+import StateSelect from "@modules/checkout/components/state-select"
 import { SubmitButton } from "@modules/checkout/components/submit-button"
 import Input from "@modules/common/components/input"
 import Modal from "@modules/common/components/modal"
@@ -94,7 +96,7 @@ const EditAddress: React.FC<EditAddressProps> = ({
               {address.postal_code}, {address.city}
             </span>
             <span data-testid="address-province-country">
-              {address.province && `${address.province}, `}
+              {address.province && `${stateLabel(address.province)}, `}
               {address.country_code?.toUpperCase()}
             </span>
           </Text>
@@ -185,12 +187,13 @@ const EditAddress: React.FC<EditAddressProps> = ({
                   data-testid="city-input"
                 />
               </div>
-              <Input
-                label="Province / State"
+              <StateSelect
                 name="province"
                 autoComplete="address-level1"
                 defaultValue={address.province || undefined}
-                data-testid="state-input"
+                required
+                placeholder="Province / State"
+                data-testid="state-select"
               />
               <CountrySelect
                 name="country_code"

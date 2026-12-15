@@ -4,6 +4,7 @@ import React, { useActionState, useEffect, useMemo } from "react"
 
 import Input from "@modules/common/components/input"
 import NativeSelect from "@modules/common/components/native-select"
+import StateSelect from "@modules/checkout/components/state-select"
 
 import { addCustomerAddress, updateCustomerAddress } from "@lib/data/customer"
 import { HttpTypes } from "@medusajs/types"
@@ -161,11 +162,12 @@ const ProfileBillingAddress: React.FC<MyInformationProps> = ({
               data-testid="billing-city-input"
             />
           </div>
-          <Input
-            label="Province"
+          <StateSelect
             name="province"
             defaultValue={billingAddress?.province || undefined}
-            data-testid="billing-province-input"
+            required
+            placeholder="Province / State"
+            data-testid="billing-province-select"
           />
           <NativeSelect
             name="country_code"

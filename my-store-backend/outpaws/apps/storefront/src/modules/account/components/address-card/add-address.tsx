@@ -8,6 +8,7 @@ import { addCustomerAddress } from "@lib/data/customer"
 import useToggleState from "@lib/hooks/use-toggle-state"
 import { HttpTypes } from "@medusajs/types"
 import CountrySelect from "@modules/checkout/components/country-select"
+import StateSelect from "@modules/checkout/components/state-select"
 import { SubmitButton } from "@modules/checkout/components/submit-button"
 import Input from "@modules/common/components/input"
 import Modal from "@modules/common/components/modal"
@@ -113,11 +114,12 @@ const AddAddress = ({
                   data-testid="city-input"
                 />
               </div>
-              <Input
-                label="Province / State"
+              <StateSelect
                 name="province"
                 autoComplete="address-level1"
-                data-testid="state-input"
+                required
+                placeholder="Province / State"
+                data-testid="state-select"
               />
               <CountrySelect
                 region={region}
