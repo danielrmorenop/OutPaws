@@ -1284,3 +1284,51 @@ Acceptance test for that step, before any import: upload one throwaway image in 
 2. Then the two-provider change as one job: custom fulfillment provider (band rates + free over $45, cart loaded in the provider) replacing `pp_system_default` for shipping, and a real payment provider replacing `pp_system_default` for money. Until the second one lands, the site takes unpaid orders.
 3. Owner admin/console list (unchanged): delete "Testing", rotate admin password, `outpaws-backups` bucket + S3 policy on `outpaws-prod-role` + `BACKUP_S3_BUCKET` + restore drill, Zoho SMTP details, Authorize.net/ISO, price rounding decision.
 4. Then the product page + home page pass, mobile CSS, legal pages, and the `medusa-config.ts` empty-string S3 `endpoint` guard.
+
+## Phase J — "Testing" deleted, GHCR backend un-stuck by decision, rotation disproved — 2026-12-15 (night)
+
+**Owner constraint that changed the plan:** the `ghcr.io/danielrmorenop/backend` package **cannot be made public** — the visibility flip reverts to private on save (tried, refreshed). Decision of record: **stop fighting the visibility setting.** Options, best first:
+1. **Fine-grained PAT used as a docker login on the box** — create at `github.com/settings/tokens?type=beta`, resource owner `danielrmorenop`, **Only select repositories → OutPaws**, permissions **Contents: read-only** + **Packages: read-only**, expiry 90 days. On the box (paste the token yourself so it never enters chat):
+   `docker login ghcr.io -u danielrmorenop --password-stdin <<'TOK' → paste → TOK`
+   The credential lands in `~ubuntu/.docker/config.json`; docker uses it automatically for `docker compose pull`. `~/.docker` is not in the uploads backup (that tars the container's `static/`), so a box rebuild needs the login redone.
+2. **Build the backend image on the box** with a self-hosted Actions runner (`GITHUB_ORG` is already an unused placeholder in `deploy/.env`). Capacity checked: `29G` disk, `8.8G` free, `1905 MB` RAM — a Medusa build fits but is tight; runner registration tokens expire in 1 h, and `:latest` on GHCR stays un-pullable either way.
+3. `docker save` on a laptop → `scp` → `docker load`. Same caveat, fine as a one-off.
+
+**Deleted the placeholder product from production.** New `apps/backend/src/scripts/delete-product.ts` (commit `3aab846`, pushed; `tsc --noEmit` and `eslint` clean). It runs **`deleteProductsWorkflow`** — verified as the exact workflow `@medusajs/medusa/dist/api/admin/products/[id]/route.js` calls for `DELETE /admin/products/:id`, so it behaves like the admin Delete button (soft delete → admin Trash, order history intact), not a raw write. Guards: handle must match exactly one product (0 → no-op, >1 → refuse and list); target logged before, remaining handles after. Handle comes from `OUTPAWS_DELETE_HANDLE` / `--handle`, default `testing`.
+- Dry-run first with a handle that matches nothing → logged `no product … nothing to delete` and changed nothing.
+- Real run at **23:41:08 UTC**: `deleting product prod_01M6G2AY37ZV76PWK4CF26AHFE "Testing" (status published, created Nov 03)` → `deleted. 6 products remain: big-smoke, brews, chill-pill, paw-joint, smoke-break, steak`.
+- Verified after: Store API `count 6` with only the six real handles; `outpaws.us/us/products/testing` → **404**; homepage HTML (`55,623` bytes) links big-smoke/brews/chill-pill/paw-joint/smoke-break and contains **zero** `testing` mentions. Collection `toys` still lists all six.
+- Fresh full backup taken **before** the delete (`deploy/backups/db/` + `uploads/outpaws-uploads-20261215-234008.tar.gz`), so the placeholder is restorable.
+- Its single image row stays in S3 as an orphan object — harmless, not worth a bucket edit.
+
+**Admin password rotation: disproved, still owed.** `public.user` has one row (`user_01M6G0DKRMBRWX5Z1X7HNDXCV1`, `dm305@proton.me`, `updated_at 2026-11-03 06:39 UTC`) and `provider_identity` (`provider = emailpass`, `authid_01M6G0DKX2HN94P2JRB25F1E01`) is untouched at **2026-11-03 06:09 UTC**. A password change re-saves that row, so **no rotation has happened** — the Phase E exposure is still live. Admin tables live in the main `outpaws` DB here (single DB, not split per module): `user`, `auth_identity`, `provider_identity`, `user_rbac_role`, `auth_*`.
+
+**Backend image state (important and easy to misread):** CI on `59c262e` finished **23:19:01 UTC** with `backend` job success, so GHCR `backend:latest` now points at code that already contains `import-outpaws-catalog.ts`, `apply-outpaws-shipping.ts`, `apply/revert-free-shipping.ts` (and will contain `delete-product.ts` from the next build). The box still runs image `sha256:c72849b8…` built **2026-11-18 18:38 UTC**. Two consequences: (a) today's scripts only exist as `docker compose cp` copies in the live container and vanish on recreate; (b) since `latest` was repushed, a `up -d` **before** a successful pull fails to find a matching local image. Do the PAT login first, then `docker compose pull backend && up -d backend`.
+
+**Storefront is current.** Container started 21:11 UTC on image built 22:14 UTC; `delete-product.ts`'s commit `59c262e`-vs-`34c493c` delta is non-source, so the deployed storefront already carries every frontend change in `origin/master`. Confirmed in the live bundle inside the container: `Rhode Island` in `.next/static/chunks/4444-b9e0a06a8e038b72.js`, `48 contiguous` in the checkout page chunk.
+
+**Re-verified live shipping end to end** (throwaway `tmpfix/free-ship-cart-test.sh`, correct shape: items in `POST /store/carts`, address in `POST /store/carts/:id`): FL → exactly one option **$3.99**; CA → exactly one **$6.99**; AK → none. `GET /store/shipping-options` **without** `cart_id` still returns all four — always test with a cart. Backend `/health` OK.
+
+**Config hygiene confirmed after the 21:11 UTC backend recreate:** all `FILE_S3_*` survived in both `deploy/.env` (lines 96-103) and the container env; `FILE_S3_ENDPOINT` appears **once** (the earlier sed spam is gone) and `FILE_S3_SESSION_TOKEN` is present-but-empty (compose default), which is correct for `auth_method=access-key`.
+
+**Discovered: the box's git checkout is stale and diverged.** `~/OutPaws` is on `668c281 "domain change success, rebuild backend and frontend"` — **1 ahead / 15 behind** `origin/master` — so `git pull --ff-only` aborts. Deploy scripts therefore go over with `scp`. That old tree also still **tracks** `deploy/backups/db/*.sql.gz` (Nov artifacts, now deleted on disk, unstaged); backups should be untracked on the box the way `.gitignore` already does in `origin/master`. Reconciling the box checkout (fetch + reset to `origin/master`, keeping the uncommitted `deploy/.env` / Caddyfile edits) is owed before the next deploy-script-via-git step.
+
+**Housekeeping on the box:** the throwaway scripts a previous session left loose in `~ubuntu` (`apply-free-shipping.ts`, `revert-free-shipping.ts`, `probe-price-sets.ts`, `tmp-diag-shipping.ts`, `diag-*`, `free-ship-cart-test.sh`, `import-outpaws-catalog.ts`, `cancel-test-order.ts`, `delete-product.ts`) were **moved** to `~/archive/scratch-20261215/` — nothing deleted, and all of them are already committed under `tmpfix/` in `origin/master`, so the archive is disposable.
+
+**Files touched**
+- `my-store-backend/outpaws/apps/backend/src/scripts/delete-product.ts` (new, `3aab846`)
+- `MASTERPLAN.md` (Testing row closed, rotation disproved with timestamps, GHCR alternatives + the `latest`-repush trap, box-repo divergence)
+- `TASKLOG.md` (this entry)
+- On the box: `deploy/.env` untouched; `~/archive/scratch-20261215/` created; fresh backup in `deploy/backups/`.
+
+**Flags / left unverified**
+- ⚠ `pp_system_default` is still the **only** payment provider on the region, so the public site can still complete an order with no money moving. That is the one true go-live blocker.
+- ⚠ Admin password rotation not done (evidence above). Owner should rotate in admin now — no MFA row exists on the admin identity either.
+- ⚠ Task 7's "seed and live never drift" is still open: `apps/backend/src/migration-scripts/initial-data-seed.ts` still builds the starter's 250-country `ALL_COUNTRIES` zones with $0.10/$0.20 options. Live DB is right; a future reseed would silently undo it.
+- ⚠ `tmpfix/` (23 throwaway scripts) plus `img/` (17.7 MB) and `img-web/` (8.7 MB) are now committed in git history via `34c493c`. Fine for durability, but that commit's message ("a lot of stuff, shipping mostly") is useless; hash it or amend if it matters before history gets long.
+
+**NEXT — resume here**
+1. Owner: fine-grained PAT (Contents: read + Packages: read, OutPaws only) → `docker login ghcr.io` on the box → `docker compose pull backend && docker compose up -d backend` → re-run the FL/CA/AK quote walk to prove the bands survive a fresh image.
+2. Then the fulfillment-provider build (band rates + free-at-$45 in one provider, retiring `pp_system_default` for shipping) and the Authorize.net payment provider build.
+3. Owner: rotate the admin password; `outpaws-backups` bucket + S3 policy on `outpaws-prod-role` → `BACKUP_S3_BUCKET` (line 75 of `deploy/.env` is already written, just commented) → restore drill.
+4. Reconcile the box's git checkout to `origin/master`, and sync `initial-data-seed.ts` to the US-only bands.
