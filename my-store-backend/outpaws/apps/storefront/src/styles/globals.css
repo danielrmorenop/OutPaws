@@ -53,6 +53,76 @@
     container-type: inline-size;
   }
 
+  /* P7 Step 2 — the PHONE twin of `.stage`. Below `small:` (1024px) every
+     homepage section is rebuilt in flow, and this supplies the one thing
+     `.stage` deliberately never had: inline padding, the same clamp as
+     `.page-frame`, so phone copy, cards and the header wordmark all start on
+     the same 24px line (at 390px). Five sections must not invent five
+     gutters. TOKENS.md §4. */
+  .stage-flow {
+    position: relative;
+    width: 100%;
+    max-width: 90rem;
+    margin-inline: auto;
+    padding-inline: clamp(1.5rem, 8.33vw, 7.5rem);
+    padding-block: 2.125rem 2.375rem;
+  }
+
+  /* P7 Step 2 — the full-bleed shell for a phone section that paints its own
+     background edge to edge (the manifesto band): same hide rule as
+     .stage-flow, but no gutter of its own (the inner .stage-flow has it). */
+  .stage-bleed {
+    position: relative;
+    width: 100%;
+  }
+
+  /* P7 Step 2 — THE HANDOFF, in exactly one place. Below 1024px the phone
+     flow layout renders and the cqw canvas is hidden (`hidden small:block` on
+     each canvas section); at 1024px and up the canvas renders and every
+     `.stage-flow` / `.stage-bleed` shell is hidden. Because the hidden tree is
+     `display:none`, its `next/image` children never intersect and never
+     fetch — a phone downloads only phone-sized photos. Do NOT add display
+     logic to the components themselves. */
+  @media (min-width: 1024px) {
+    .stage-flow,
+    .stage-bleed {
+      display: none;
+    }
+  }
+
+  /* P7 Step 2 — a horizontal swiper that never puts the page sideways. The
+     TRACK scrolls, hides its scrollbar, and snaps one card at a time
+     (`scroll-snap-stop: always` so a fast flick cannot skip a card). It
+     bleeds back out to the section gutter and re-pads, so the first card is
+     on the same line as the wordmark. `overscroll-behavior-x: contain` keeps
+     a sideways flick from chaining into the document — `document.scrollWidth`
+     must stay equal to `innerWidth` at 320 (the P7 harness asserts it).
+     Pure CSS: no JS, no wheel hijack, degrades to a plain scroll row. */
+  .hp-track {
+    display: flex;
+    gap: 1.125rem;
+    margin-inline: calc(-1 * clamp(1.5rem, 8.33vw, 7.5rem));
+    padding-inline: clamp(1.5rem, 8.33vw, 7.5rem);
+    padding-block: 0.625rem 1.375rem;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+  .hp-track::-webkit-scrollbar {
+    display: none;
+  }
+  .hp-track > * {
+    flex: 0 0 auto;
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+  }
+  /* Bottom-align a track card (the Stash exit card) instead of letting
+     `stretch` pull it to the tallest card and leave an empty ink slab. */
+  .hp-track-end {
+    align-self: flex-end;
+  }
+
   /* P4.3a — homepage "Raid the stash" button (design `.btn`): striped ink
      slab, −1° tilt, hover swaps to solid cobalt with white text. Fonts /
      size / padding are set inline by the hero stage (cqw, so it scales

@@ -11,6 +11,12 @@
  * any width, no horizontal overflow. All placements are inline styles
  * (not Tailwind arbitrary strings), per the P4.3a method.
  *
+ * P7 Step 2 (owner-signed, tools/mobile-spec-home.html): this canvas renders
+ * from `small:` (1024px) up ONLY — `hidden small:block`. Below that the phone
+ * flow layout in ./phone/ renders instead, and both trees read their words
+ * from ./home-copy so they cannot drift. The canvas itself is byte-identical:
+ * no placement, size or style here changed.
+ *
  * Design bug fixed (MASTERPLAN): "Bad habits." wrapped and collided with
  * the intro paragraph — each headline line is now `white-space:nowrap`.
  * In the mock the 158px Bodoni Moda 700 line already overran its 800px h1
@@ -30,8 +36,16 @@ import Photo from "@modules/common/components/photo"
 import { homeImages } from "@lib/home-images"
 import { showPlaceholders } from "@modules/products/components/pdp-report/show-placeholders"
 
-// Design caption under the large photo (P4.3a: default copy without brackets).
-const FIG01_CAPTION = "FIG. 01 — 2:14 A.M., FLASH ON."
+/* P7 Step 2 — homepage copy is single-sourced in ./home-copy: the phone tree
+   in ./phone/ and this canvas must never show different words. */
+import {
+  FIG01_CAPTION,
+  HERO_CTA,
+  HERO_HEADLINE_BOTTOM,
+  HERO_HEADLINE_TOP,
+  HERO_INTRO,
+  HERO_KICKER,
+} from "./home-copy"
 
 export default function HeroStage() {
   const ph = showPlaceholders()
@@ -44,7 +58,7 @@ export default function HeroStage() {
 
   return (
     <section
-      className="stage"
+      className="stage hidden small:block"
       style={{ aspectRatio: "5 / 3" }}
       aria-label="OutPaws — the coastal zine"
     >
@@ -59,7 +73,7 @@ export default function HeroStage() {
           letterSpacing: "0.2em",
         }}
       >
-        ISSUE 01 / THE COASTAL ZINE
+        {HERO_KICKER}
       </p>
 
       {/* Headline (design 52,150) — 140px, see header note on the 158px bug */}
@@ -77,13 +91,13 @@ export default function HeroStage() {
         }}
       >
         <span className="block" style={{ whiteSpace: "nowrap" }}>
-          Bad habits.
+          {HERO_HEADLINE_TOP}
         </span>
         <span
           className="block font-medium italic text-zine-cobalt"
           style={{ whiteSpace: "nowrap" }}
         >
-          Good dog.
+          {HERO_HEADLINE_BOTTOM}
         </span>
       </h1>
 
@@ -99,8 +113,7 @@ export default function HeroStage() {
           lineHeight: 1.6,
         }}
       >
-        Vice-inspired toys for dogs who&apos;ve seen things. Squeaks
-        included. Apologies not.
+        {HERO_INTRO}
       </p>
 
       {/* Raid the stash button (design 64,660) → /store */}
@@ -114,7 +127,7 @@ export default function HeroStage() {
           fontSize: "0.9722cqw",
         }}
       >
-        Raid the stash →
+        {HERO_CTA}
       </LocalizedClientLink>
 
       {/* Large photo (design 830,130, 520×660, +3°, tape center) */}

@@ -1,6 +1,12 @@
 /**
  * P4.3a — Homepage "Vice Drawer" stage (Main.dc.html y 960–1850).
  *
+ * P7 Step 2 (owner-signed, tools/mobile-spec-home.html): this canvas renders
+ * from `small:` (1024px) up ONLY — `hidden small:block`. Below that the phone
+ * flow layout in ./phone/ renders instead, and both trees read their words
+ * from ./home-copy so they cannot drift. The canvas itself is byte-identical:
+ * no placement, size or style here changed.
+ *
  * Stage method (P4.3a spec): `.stage` (position:relative; width:100%;
  * max-width:90rem; margin-inline:auto; container-type:inline-size) plus an
  * inline `aspectRatio: "1440 / 890"` (the design box is 1440×890). Every
@@ -48,12 +54,15 @@ const CARD_SLOTS = [
   },
 ] as const
 
-function firstImageUrl(product: HttpTypes.StoreProduct): string | null {
-  const productImage = product.images?.[0]?.url
-  if (productImage) return productImage
-  const variantImage = (product.variants?.[0]?.images ?? [])[0]?.url
-  return variantImage ?? null
-}
+/* P7 Step 2 — the image rule and the copy are shared with the phone tree
+   (./phone/vice-drawer.tsx); this canvas used to own its own copies. */
+import {
+  VICE_CTA,
+  VICE_HEADLINE_BOTTOM,
+  VICE_HEADLINE_TOP,
+  VICE_KICKER,
+} from "./home-copy"
+import { firstImageUrl } from "./product-image"
 
 export default function ViceDrawerStage({
   products,
@@ -111,7 +120,7 @@ export default function ViceDrawerStage({
 
   return (
     <section
-      className="stage"
+      className="stage hidden small:block"
       style={{ aspectRatio: "1440 / 890" }}
       aria-label="The Vice Drawer"
     >
@@ -126,7 +135,7 @@ export default function ViceDrawerStage({
           letterSpacing: "0.2em",
         }}
       >
-        § 02 — THE VICE DRAWER
+        {VICE_KICKER}
       </p>
 
       {/* Headline (design 52,990 → local 30) */}
@@ -142,10 +151,10 @@ export default function ViceDrawerStage({
         }}
       >
         <span className="block" style={{ whiteSpace: "nowrap" }}>
-          Contraband,
+          {VICE_HEADLINE_TOP}
         </span>
         <span className="block font-medium italic" style={{ whiteSpace: "nowrap" }}>
-          but cute.
+          {VICE_HEADLINE_BOTTOM}
         </span>
       </h2>
 
@@ -163,7 +172,7 @@ export default function ViceDrawerStage({
           textTransform: "uppercase",
         }}
       >
-        See the whole drawer →
+        {VICE_CTA}
       </LocalizedClientLink>
     </section>
   )

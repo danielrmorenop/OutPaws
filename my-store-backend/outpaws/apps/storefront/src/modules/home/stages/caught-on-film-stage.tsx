@@ -1,6 +1,12 @@
 /**
  * P4.3b — Homepage "Caught on film" stage (Main.dc.html y 3370–3680, h 310).
  *
+ * P7 Step 2 (owner-signed, tools/mobile-spec-home.html): this canvas renders
+ * from `small:` (1024px) up ONLY — `hidden small:block`. Below that the phone
+ * flow layout in ./phone/ renders instead, and both trees read their words
+ * from ./home-copy so they cannot drift. The canvas itself is byte-identical:
+ * no placement, size or style here changed.
+ *
  * Stage method (P4.3a spec): `.stage` + inline `aspectRatio: "1440 / 310"`;
  * every child absolutely positioned in `cqw` (design px / 14.4) as inline
  * styles.
@@ -33,6 +39,14 @@ const UGC_SLOTS = [
   { key: "ugc4" as UgcKey, left: "86.1111cqw", top: "2.0833cqw", tilt: 5 }, // 1240,3400
 ] as const
 
+/* P7 Step 2 — copy shared with ./phone/caught-on-film.tsx (see ./home-copy). */
+import {
+  UGC_HEADLINE_BOTTOM,
+  UGC_HEADLINE_TOP,
+  UGC_KICKER,
+  UGC_TAGLINE,
+} from "./home-copy"
+
 export default function CaughtOnFilmStage() {
   const ph = showPlaceholders()
   const slots = UGC_SLOTS.map((slot) => ({
@@ -45,7 +59,7 @@ export default function CaughtOnFilmStage() {
 
   return (
     <section
-      className="stage"
+      className="stage hidden small:block"
       style={{ aspectRatio: "1440 / 310" }}
       aria-label="Caught on film"
     >
@@ -60,7 +74,7 @@ export default function CaughtOnFilmStage() {
           letterSpacing: "0.2em",
         }}
       >
-        § 05 — CAUGHT ON FILM
+        {UGC_KICKER}
       </p>
 
       {/* Headline (design 52,3428 → local 58, 64px/1) */}
@@ -75,7 +89,8 @@ export default function CaughtOnFilmStage() {
           whiteSpace: "nowrap",
         }}
       >
-        @outpaws <i className="font-medium italic">in the wild</i>
+        {UGC_HEADLINE_TOP}{" "}
+        <i className="font-medium italic">{UGC_HEADLINE_BOTTOM}</i>
       </h2>
 
       {/* Four UGC photos */}
@@ -113,8 +128,7 @@ export default function CaughtOnFilmStage() {
           lineHeight: 1.6,
         }}
       >
-        Tag #outpaws. Flash on. Mess in frame. Best shots run in the next
-        issue.
+        {UGC_TAGLINE}
       </p>
     </section>
   )

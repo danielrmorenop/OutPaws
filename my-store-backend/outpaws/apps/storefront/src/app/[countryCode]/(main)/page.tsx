@@ -8,6 +8,12 @@ import HeroStage from "@modules/home/stages/hero-stage"
 import ManifestoStage from "@modules/home/stages/manifesto-stage"
 import StashStage from "@modules/home/stages/stash-stage"
 import ViceDrawerStage from "@modules/home/stages/vice-drawer-stage"
+// P7 Step 2 — the phone twins of the five stages (below `small:`).
+import CaughtOnFilmStagePhone from "@modules/home/stages/phone/caught-on-film"
+import HeroStagePhone from "@modules/home/stages/phone/hero"
+import ManifestoStagePhone from "@modules/home/stages/phone/manifesto"
+import StashStagePhone from "@modules/home/stages/phone/stash"
+import ViceDrawerStagePhone from "@modules/home/stages/phone/vice-drawer"
 
 export const metadata: Metadata = {
   /* P4.3b — homepage metadata (task spec). Site-wide noindex is set in the
@@ -108,8 +114,26 @@ export default async function Home(props: {
        src/modules/home/stages). overflow-x-clip: rotated stage corners can
        overshoot the stage edge — clip them instead of letting the page
        scroll horizontally. The last stage ends at the design's y 3680,
-       exactly where the global footer's ink rule starts — no gap. */
+       exactly where the global footer's ink rule starts — no gap.
+
+       P7 Step 2 (owner-signed review sheet, tools/mobile-spec-home.html) —
+       TWO trees per section, both rendered, one visible:
+         * the phone flow layout (`stages/phone/`), which is the DEFAULT and
+           is hidden at 1024px and up by one media query in globals.css;
+         * the 1440 cqw canvas, `hidden small:block` on each stage.
+       The same products/collections feed both, and both take their copy from
+       `stages/home-copy.ts`. Because the invisible tree is `display:none`,
+       its `next/image` children never intersect and never download — a phone
+       loads only phone-sized photos. The canvas tree is untouched. */
     <main className="w-full overflow-x-clip">
+      <HeroStagePhone />
+      <ViceDrawerStagePhone products={products} />
+      <ManifestoStagePhone />
+      <StashStagePhone
+        products={stash.products}
+        collections={stash.collections}
+      />
+      <CaughtOnFilmStagePhone />
       <HeroStage />
       <ViceDrawerStage products={products} />
       <ManifestoStage />

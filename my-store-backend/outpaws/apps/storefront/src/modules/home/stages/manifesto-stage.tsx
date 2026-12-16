@@ -14,10 +14,19 @@
  * - The design's bracketed line `[KEEP COPY TO 40 WORDS. LEAVE THE EDGES
  *   RAGGED.]` (y 2280) is a note to the designer — NOT rendered.
  */
+/* P7 Step 2 — copy shared with ./phone/manifesto.tsx (see ./home-copy).
+   The three numbered note lines stay literal here: the canvas sets them with
+   <br /> separators inside one flex item, and the phone tree stacks blocks. */
+import {
+  MANIFESTO_HEADLINE_BOTTOM,
+  MANIFESTO_HEADLINE_TOP,
+  MANIFESTO_KICKER,
+} from "./home-copy"
+
 export default function ManifestoStage() {
   return (
     <section
-      className="stage"
+      className="stage hidden small:block"
       style={{ aspectRatio: "1440 / 560" }}
       aria-label="The Manifesto"
     >
@@ -39,7 +48,7 @@ export default function ManifestoStage() {
           letterSpacing: "0.2em",
         }}
       >
-        § 03 — THE MANIFESTO
+        {MANIFESTO_KICKER}
       </p>
 
       {/* Headline (design 76,1990 → local 140, w 860, 80px/1, white) */}
@@ -54,8 +63,8 @@ export default function ManifestoStage() {
           lineHeight: 1,
         }}
       >
-        We don&apos;t make toys.{" "}
-        <i className="font-medium italic">We make evidence.</i>
+        {MANIFESTO_HEADLINE_TOP}{" "}
+        <i className="font-medium italic">{MANIFESTO_HEADLINE_BOTTOM}</i>
       </h2>
 
       {/* Editors' note box (design 1000,1980 → local 130, w 340, rotate 1.5°) */}

@@ -1,6 +1,12 @@
 /**
  * P4.3b — Homepage "The Stash" stage (Main.dc.html y 2410–3370, h 960).
  *
+ * P7 Step 2 (owner-signed, tools/mobile-spec-home.html): this canvas renders
+ * from `small:` (1024px) up ONLY — `hidden small:block`. Below that the phone
+ * flow layout in ./phone/ renders instead, and both trees read their words
+ * from ./home-copy so they cannot drift. The canvas itself is byte-identical:
+ * no placement, size or style here changed.
+ *
  * Stage method (P4.3a spec): `.stage` (1440-wide design canvas) + inline
  * `aspectRatio: "1440 / 960"`; every child absolutely positioned in `cqw`
  * (design px / 14.4) as inline styles.
@@ -35,12 +41,17 @@ const STASH_SLOTS = [
   { left: "77.0833cqw", top: "19.4444cqw", width: "18.75cqw", tilt: 1, aspect: "27/38" }, // 1110,2690 270×380
 ] as const
 
-function firstImageUrl(product: HttpTypes.StoreProduct): string | null {
-  const productImage = product.images?.[0]?.url
-  if (productImage) return productImage
-  const variantImage = (product.variants?.[0]?.images ?? [])[0]?.url
-  return variantImage ?? null
-}
+/* P7 Step 2 — the image rule and the copy are shared with the phone tree
+   (./phone/stash.tsx); this canvas used to own its own copies. */
+import {
+  STASH_EXIT_BOTTOM,
+  STASH_EXIT_CTA,
+  STASH_EXIT_TOP,
+  STASH_HEADLINE_BOTTOM,
+  STASH_HEADLINE_TOP,
+  STASH_KICKER,
+} from "./home-copy"
+import { firstImageUrl } from "./product-image"
 
 export default function StashStage({
   products,
@@ -79,7 +90,7 @@ export default function StashStage({
 
   return (
     <section
-      className="stage"
+      className="stage hidden small:block"
       style={{ aspectRatio: "1440 / 960" }}
       aria-label="The Stash"
     >
@@ -94,7 +105,7 @@ export default function StashStage({
           letterSpacing: "0.2em",
         }}
       >
-        § 04 — THE STASH
+        {STASH_KICKER}
       </p>
 
       {/* Headline (design 52,2510 → local 100, 88px) — nowrap: mockup bug
@@ -110,8 +121,8 @@ export default function StashStage({
           whiteSpace: "nowrap",
         }}
       >
-        Everything{" "}
-        <i className="font-medium italic">we&apos;ve got.</i>
+        {STASH_HEADLINE_TOP}{" "}
+        <i className="font-medium italic">{STASH_HEADLINE_BOTTOM}</i>
       </h2>
 
       {/* Collection link row (design 880,2560 → local 150): "All" + real
@@ -167,7 +178,7 @@ export default function StashStage({
           className="block font-serif"
           style={{ fontSize: "3.0556cqw", lineHeight: 1 }}
         >
-          Still looking?
+          {STASH_EXIT_TOP} {STASH_EXIT_BOTTOM}
         </span>
         <span
           className="inline-block font-space"
@@ -179,7 +190,7 @@ export default function StashStage({
             textTransform: "uppercase",
           }}
         >
-          View all →
+          {STASH_EXIT_CTA}
         </span>
       </LocalizedClientLink>
     </section>
