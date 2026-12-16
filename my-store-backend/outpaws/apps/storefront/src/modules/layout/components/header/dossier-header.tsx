@@ -2,6 +2,7 @@
 
 import { usePathname } from "next/navigation"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import MobileNav, { MobileNavLink } from "../mobile-nav"
 
 /**
  * "Dossier" header — every non-homepage route (P3.1), port of the header row
@@ -16,13 +17,17 @@ import LocalizedClientLink from "@modules/common/components/localized-client-lin
  * thicker underline. Colors/fonts come only from the TOKENS.md tokens
  * (dossier.ink / dossier.ink-soft / dossier.navy, font-plex).
  *
+ * (P7 Step 1: below the small: 1024 tier the nav links — including the
+ * count-bearing Cart entry — live in the shared MobileNav drawer, and the
+ * wordmark drops to Plex Mono 16px / .1em so pill + burger fit the 56px band.)
+ *
  * Links (P3.1 decisions): The Stash → /store (the catalogue page),
  * Zine → /zine, Cart → /cart, logo → home. ACCOUNT is an added link (the
  * designs have no login link) — FLAGGED.
  * (Follow-up: "Shop" was removed from the nav — only "The Stash" is listed.)
  */
 
-const links = [
+const links: MobileNavLink[] = [
   { label: "The Stash", href: "/store", activeOn: "/store" },
   { label: "Zine", href: "/zine", activeOn: "/zine" },
   // FLAG: added — not present in the design; same mono style as the nav.
@@ -45,15 +50,16 @@ export default function DossierHeader({ cartCount }: { cartCount: number }) {
         <LocalizedClientLink
           href="/"
           data-testid="nav-store-link"
-          className="shrink-0 whitespace-nowrap font-plex text-[1.125rem] font-bold tracking-[0.14em] text-dossier-ink hover:text-dossier-navy"
+          className="shrink-0 whitespace-nowrap font-plex text-[1rem] font-bold tracking-[0.1em] text-dossier-ink hover:text-dossier-navy small:text-[1.125rem] small:tracking-[0.14em]"
         >
           OUTPAWS
           <span aria-hidden="true">®</span>
         </LocalizedClientLink>
 
+        {/* Nav is desktop-tier only (small: 1024); phones get the MobileNav drawer. */}
         <nav
           aria-label="Main"
-          className="flex min-w-0 items-center gap-x-3 font-plex text-xs tracking-[0.16em] uppercase"
+          className="hidden min-w-0 items-center gap-x-3 font-plex text-xs tracking-[0.16em] uppercase small:flex"
         >
           {/* Slashes appear ONLY between items — never before the first one. */}
           {[...links, { label: `Cart (${cartCount})`, href: "/cart", activeOn: "/cart" }].map(
@@ -87,6 +93,14 @@ export default function DossierHeader({ cartCount }: { cartCount: number }) {
           )}
         </nav>
       </div>
+
+      {/* Phone chrome (P7 step 1) — portalled, see the zine header note. */}
+      <MobileNav
+        variant="dossier"
+        links={links}
+        cartCount={cartCount}
+        note="We ship to the 48 contiguous states and Washington, DC."
+      />
 
       {/* Thin ink rule beneath the header (design line 47 border-top family). */}
       <div className="border-b border-dossier-ink" />

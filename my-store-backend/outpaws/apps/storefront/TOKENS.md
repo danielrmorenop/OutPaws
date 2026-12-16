@@ -107,8 +107,10 @@ Type ramps use `clamp()` inside a token size rather than inventing one-off pixel
 
 - Same two variants as desktop: **zine** (homepage, `zine.paper` + ink rule) and **dossier** (every other page), driven by the existing path check in `modules/layout/components/header/index.tsx`.
 - Below `small:`: wordmark left, **hamburger** right (44×44, `aria-expanded`, `aria-controls`), cart pill next to it. The nav links move into a **drawer** — right slide-in, `min(20rem, 84vw)`, `z-50`, full-height, same paper background as the active variant, 2px ink rule, links stacked at 44 px, staggered `translate-y` offsets **disabled** (they read as broken at phone width).
-- Drawer behaviour: body scroll lock while open, close on `Esc` / backdrop tap / route change, `role="dialog"` + `aria-modal`, focus trapped and returned to the hamburger, no layout shift on open.
+- Drawer behaviour: body scroll lock while open, close on `Esc` / backdrop tap / route change, `role="dialog"` + `aria-modal`, focus trapped and returned to the hamburger, no layout shift on open. The close button sits **below** the header band (the panel pads itself: `px-4 pt-4`), never on top of the hamburger it replaces.
 - Cart count stays server-rendered in the pill (single source, as today).
+- **Positioning rule (P7 Step 1, non-negotiable):** the burger, the cart pill and the drawer are `position: fixed` and anchored to the header band **by measurement**, not by an offset inside the header row. The chrome is portal-rendered into the sticky header wrapper (`[data-testid="site-header"]`) and reads that band's `getBoundingClientRect()`: pill/burger `top = band.top + inset`, drawer `top = band.bottom`, `height: 100vh`. CSS-only anchoring was tried three times and failed identically — the anchor is a zero-height flex item whose static position lands mid-row, so the offsets drift between skins/routes. Portal target must be the `z-50` sticky wrapper rather than `<body>`: `<main>` is `relative` with `z-index: auto`, so a body-level portal gets its clicks swallowed by the header row.
+- Band height is `h-14` (56px) on phones in both skins, and stays 56px from `small:` up. The chrome's `inset` is 6px (dossier) / 8px (zine).
 
 ### What does NOT carry to mobile
 
@@ -121,3 +123,4 @@ Type ramps use `clamp()` inside a token size rather than inventing one-off pixel
 - `apps/storefront/src/styles/globals.css` — `:root` token variables; `.grain-*`, `.tape*`, `.stamp` utilities
 - `apps/storefront/TOKENS.md` — this file
 - P7 Step 0 (2026-12-16): `apps/storefront/tailwind.config.js` — added the `sm: 640` / `md: 900` phone+tablet tiers and the taxonomy comment above; **no existing screen value was repointed**. `TOKENS.md` §4 — breakpoint table, phone type ramp, interaction floor, header/drawer contract. Review sheet: `tools/mobile-spec.html`.
+- P7 Step 1 (2026-12-16): `src/modules/layout/components/mobile-nav.tsx` (new: burger + slide-in drawer, both skins) and the two headers' tier split; `§4` header/drawer contract gained the **measured-portal anchoring rule** (chrome is portal-rendered into the `z-50` sticky header wrapper and positioned from `getBoundingClientRect()` on the band, not from an offset inside the header row), the fixed 56px phone band, and the panel padding that keeps the close target below the band. Verified with `tools/mobile-check.mjs` at 320/390/414 + desktop.

@@ -16,8 +16,12 @@ import ZineHeader from "./zine-header"
  * - "zine" — homepage only: the pathname is just `/{countryCode}`.
  * - "dossier" — every other page (/store, /zine, /cart, /account, …).
  *
- * Desktop-only for now (mobile pass is P7); overflow is clipped so the
- * tilted elements never create horizontal scroll.
+ * Both variants carry their own phone chrome (P7 Step 1, `../mobile-nav`):
+ * below the `small:` 1024 tier the nav links live in a slide-in drawer and a
+ * compact cart pill replaces the desktop one, so the mobile behaviour is one
+ * component shared by both skins rather than a third variant.
+ *
+ * Overflow is clipped so the tilted elements never create horizontal scroll.
  */
 export default function Header({ cartCount }: { cartCount: number }) {
   const pathname = usePathname() ?? "/"
@@ -29,7 +33,7 @@ export default function Header({ cartCount }: { cartCount: number }) {
   const isZine = segments.length <= 1
 
   return (
-    <div className="sticky top-0 inset-x-0 z-50">
+    <div className="sticky top-0 inset-x-0 z-50" data-testid="site-header">
       {isZine ? (
         <ZineHeader cartCount={cartCount} />
       ) : (
