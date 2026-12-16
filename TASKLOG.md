@@ -1332,3 +1332,40 @@ Acceptance test for that step, before any import: upload one throwaway image in 
 2. Then the fulfillment-provider build (band rates + free-at-$45 in one provider, retiring `pp_system_default` for shipping) and the Authorize.net payment provider build.
 3. Owner: rotate the admin password; `outpaws-backups` bucket + S3 policy on `outpaws-prod-role` → `BACKUP_S3_BUCKET` (line 75 of `deploy/.env` is already written, just commented) → restore drill.
 4. Reconcile the box's git checkout to `origin/master`, and sync `initial-data-seed.ts` to the US-only bands.
+
+## Phase K — box git reconciled, GHCR credential landed, pull blocked on one permission — 2026-12-15 (late night)
+
+**Owner question: "fix the git branches".** Done on the box, no history surgery needed:
+- The unpushed local commit `668c281 "domain change success, rebuild backend and frontend"` was inspected first (`git show --name-only`): **all 32 files are `deploy/backups/**`** — 16 `db/*.sql.gz` + 16 `uploads/*.tar.gz`, nothing in `deploy/` config or `apps/` code. So it was **discarded, not cherry-picked**; nothing of value was lost.
+- Sequence: `tar czf ~/archive/deploy-config-202615.tar.gz --exclude=deploy/backups deploy` (22 KB: `.env`, `.env.bak-20261118`, `.env.bak-20261215`, `.env.bak-20261215-dupes`, `docker-compose.yml`, `Caddyfile`) → `docker tag` the running backend image (below) → `git fetch` → `git checkout -B master origin/master` → `git reset --hard origin/master`.
+- Result: box is at `8747d19` with **0 ahead / 0 behind** and a **clean** `git status`. `deploy/.env` is gitignored in this tree so the reset left it alone: 91 non-empty lines, exactly **one** `FILE_S3_ENDPOINT`, `GITHUB_ORG=danielrmorenop` (line 20 — compose's `ghcr.io/${GITHUB_ORG:-outpaws}/backend` resolves correctly, so the image refs are fine), `IMAGE_TAG=latest`, `DOMAIN=outpaws.us`. The Nov backup files were still on disk after the reset (16 in `deploy/backups/db`, newest `outpaws-20261215-234008.sql.gz`) and are now **ignored rather than tracked**, matching `.gitignore` line 30. The old commit is still recoverable from `git reflog` if it is ever wanted; nothing was pushed and `origin/master` never contained it.
+- Both local and remote (`origin/master`) are now `8747d19`; the dev machine was already clean, so there is exactly **one** branch in play (`master`) on both machines.
+
+**Rollback staged before touching images:** `docker tag ghcr.io/danielrmorenop/backend:latest ghcr.io/danielrmorenop/backend:rollback-20261118` — same image id `c72849b82f15`, `3.56 GB`, the exact image the running container uses. If the pulled image ever fails to boot, retagging restores the previous state without a download.
+
+**GHCR credential (owner pasted a PAT into chat, which breaks the no-secrets-in-chat rule; it was used, never printed, and needs narrowing):**
+- Stored on the box at `~ubuntu/.config/outpaws/ghcr-token`, mode `600`, in a `700` dir; `docker login ghcr.io -u danielrmorenop --password-stdin < ~/.config/outpaws/ghcr-token` → **Login Succeeded** (credential now in `~ubuntu/.docker/config.json`).
+- `docker pull ghcr.io/danielrmorenop/backend:latest` → **`denied`**. Diagnosis, not guesswork:
+  | probe | result |
+  |---|---|
+  | `GET /user` with the token | `danielrmorenop` (valid, unexpired) |
+  | `GET /repos/danielrmorenop/OutPaws` | visible, `private: False`, `pull/push/maintain/admin: true` |
+  | `GET /user/packages?package_type=container` | **"Resource not accessible by personal access token"** |
+  | `ghcr.io/token?scope=repository:danielrmorenop/backend:pull` (basic auth, PAT) | `200`, 124-byte access token |
+  | `GET /v2/danielrmorenop/storefront/manifests/latest` with that token | **200** (public package — proves nothing about the token) |
+  | `GET /v2/danielrmorenop/backend/manifests/latest` with that token | **403 `DENIED`** |
+  Conclusion: the token **does not carry the Packages permission at all** (the "Resource not accessible" line is the tell). The repo permission is fine, so the fix is one toggle on the *same* token: **Edit → Repository permissions → Packages: Read-only → Update**. Editing does not rotate the secret, so the box file and the successful login stay valid — retry `docker compose pull backend` right after.
+- Hygiene flags for the owner: this token is **account-wide with admin/push**, not `OutPaws` + read-only. Narrow it (Only select repositories → OutPaws; Contents: read-only; Packages: read-only) and set an expiry, because the string has now passed through a chat transcript.
+
+**Still true after all of this:** the backend container is the `2026-11-18 18:38` image; `backend:latest` on GHCR is now `3aab846` (CI green at `23:45:12 UTC`) and contains `import-outpaws-catalog.ts`, `apply-outpaws-shipping.ts`, `apply/revert-free-shipping.ts` and `delete-product.ts`. So today's production data changes are still only reproducible from scripts that are not yet in the running image.
+
+**Files touched**
+- `MASTERPLAN.md` (backend-blocker bullet rewritten with the permission diagnosis, rollback tag, box git state)
+- `TASKLOG.md` (this entry)
+- On the box: `~/archive/deploy-config-20261215.tar.gz`, `~/.config/outpaws/ghcr-token` (600), `backend:rollback-20261118` tag, checkout moved `668c281 → 8747d19`.
+
+**NEXT — resume here**
+1. Owner: toggle **Packages: Read-only** on the existing token (and narrow it to OutPaws). Then I run `docker compose pull backend && docker compose up -d backend`, re-walk FL/CA/AK quotes and the 6-product count on the fresh image, and confirm the scripts are inside it.
+2. Verify the claimed admin password rotation from the DB (`provider_identity` / `public.user` `updated_at`).
+3. Owner console: `outpaws-backups` (us-east-2, private) + S3 inline policy on `outpaws-prod-role` → uncomment `BACKUP_S3_BUCKET` (line 75 of `deploy/.env`) → `deploy/backup.sh` → restore drill.
+4. Then the custom fulfillment provider (bands + free-at-$45, retiring `pp_system_default` for shipping), then Authorize.net.
