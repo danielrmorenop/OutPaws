@@ -41,6 +41,9 @@ const toArchiveItem = (
 
   // CASE NO. — first variant SKU with its size/size-suffix stripped
   // (seed SKUs are like "OP-0001-001"); product handle as fallback.
+  // (P7 Step 3 put this rule in `@lib/util/case-number` for the PDP; this copy
+  // swaps over when the Archive gets its own phone pass in P7 Step 4, so this
+  // page's pixels are not touched by a mobile-step refactor.)
   const skuBase = variants[0]?.sku
     ? variants[0].sku.replace(/[-_/ ][A-Za-z0-9]+$/, "")
     : product.handle

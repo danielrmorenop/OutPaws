@@ -33,7 +33,7 @@ export default function WitnessStatements() {
         {statements.map((statement) => (
           <div
             key={statement.reference}
-            className="relative border-[1.5px] border-dossier-ink bg-dossier-card p-6 font-plex text-dossier-ink"
+            className="relative border-[1.5px] border-dossier-ink bg-dossier-card p-5 font-plex text-dossier-ink small:p-6"
             data-testid={`witness-statement-${statement.reference.slice(-3)}`}
           >
             {/* Small flat [SNAP] frame, top-right — placeholder-only. */}
@@ -52,12 +52,19 @@ export default function WitnessStatements() {
             <div className="text-[0.8125rem] font-bold tracking-[0.14em] uppercase">
               {statement.reference}
             </div>
-            <div className="mt-3 text-xs leading-[1.8]">
+            {/* 13px on the phone, 12px on the canvas: two lines of metadata
+                are still type the harness measures, not decoration. The
+                leading is re-stated at `small:` because Tailwind's `text-*`
+                utilities carry one — without `small:leading-[1.8]` the canvas
+                line-height would silently drop from 21.6px to 16px. */}
+            <div className="mt-3 text-[0.8125rem] leading-[1.8] small:text-xs small:leading-[1.8]">
               WITNESS: {statement.witness}
               <br />
               SUBJECT (K9): {statement.subject}
             </div>
-            <p className="my-4 text-[0.9375rem] leading-[1.6]">
+            {/* Reading copy is 16px on the phone (TOKENS §4 floor) and 15px
+                on the canvas, where the column is much wider. */}
+            <p className="my-4 text-[1rem] leading-[1.6] small:text-[0.9375rem]">
               {statement.testimony}
             </p>
             <div className="text-[0.8125rem] font-bold tracking-[0.1em] uppercase">

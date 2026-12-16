@@ -161,20 +161,25 @@ export default function TechnicalReport({
     <section className="mt-[4rem]" aria-label="Technical report">
       <PdpSectionHeading title="Technical report" />
       <div className="grid grid-cols-1 items-start gap-[2.5rem] small:grid-cols-[minmax(0,1fr)_minmax(0,22.5rem)]">
-        {/* FORM OP-TR-01 card */}
-        <div className="border-[1.5px] border-dossier-ink bg-dossier-card px-[2.5rem] py-[2rem] font-plex text-dossier-ink">
+        {/* FORM OP-TR-01 card. P7 Step 3 — the artboard's 40px card padding is
+            12% of a phone screen; 20px keeps the form feeling like a form. Row
+            leading 36px → 32px (the dotted leader wants air, not bulk), and
+            the A./B./C. group labels go to 13px on phones because 12px is
+            under the mono floor (TOKENS.md §4). Everything goes back to the
+            drawn values at `small:`. */}
+        <div className="border-[1.5px] border-dossier-ink bg-dossier-card px-5 py-4 font-plex text-dossier-ink small:px-[2.5rem] small:py-[2rem]">
           <div className="text-sm font-bold tracking-[0.1em] uppercase">
             FORM OP-TR-01 — SUBJECT: {product.title.toUpperCase()}
           </div>
           {groups.map((group) => (
             <div key={group.label}>
-              <div className="mt-[1.375rem] mb-[0.125rem] text-xs font-bold tracking-[0.2em] text-dossier-navy">
+              <div className="mt-[1.375rem] mb-[0.125rem] text-[0.8125rem] font-bold tracking-[0.2em] text-dossier-navy small:text-xs">
                 {group.label}
               </div>
               {group.rows.map((row) => (
                 <div
                   key={row.label}
-                  className="flex items-baseline gap-[0.625rem] text-[0.9375rem] font-medium leading-[2.25rem]"
+                  className="flex items-baseline gap-[0.625rem] text-[0.9375rem] font-medium leading-[2rem] small:leading-[2.25rem]"
                 >
                   {row.label}
                   <i
@@ -188,15 +193,21 @@ export default function TechnicalReport({
           ))}
         </div>
 
-        {/* THREAT LEVEL box */}
-        <div className="rotate-2 border-[5px] border-double border-dossier-navy bg-dossier-card p-6 text-center text-dossier-navy">
+        {/* THREAT LEVEL box. P7 Step 3 — the artboard's 110px stencil number is
+            wider than a phone's content column once the double border and the
+            24px padding are counted, and at 390px the box's PAINTED edges hung
+            ~5px past the column on both sides (a 325px column rotated 2° — see
+            the flag on the review sheet; it never caused horizontal scroll, it
+            just broke the alignment line the header and footer rules hold).
+            Phone scale: 84px number, 16px padding, 1° tilt, 20px pips. */}
+        <div className="rotate-[1deg] border-[5px] border-double border-dossier-navy bg-dossier-card p-4 text-center text-dossier-navy small:rotate-2 small:p-6">
           <div className="font-plex text-[0.8125rem] font-bold tracking-[0.3em]">
             THREAT LEVEL
           </div>
-          <div className="font-stencil text-[6.875rem] leading-[1.05]">
+          <div className="font-stencil text-[5.25rem] leading-[1.05] small:text-[6.875rem]">
             {String(level).padStart(2, "0")}
           </div>
-          <div className="font-stencil text-[1.625rem] tracking-[0.06em]">
+          <div className="font-stencil text-[1.375rem] tracking-[0.06em] small:text-[1.625rem]">
             {THREAT_LABELS[level]}
           </div>
           <div className="my-[0.875rem] flex justify-center gap-2">
@@ -204,12 +215,12 @@ export default function TechnicalReport({
               n <= level ? (
                 <span
                   key={n}
-                  className="h-[1.75rem] w-[1.75rem] bg-dossier-navy"
+                  className="h-[1.25rem] w-[1.25rem] bg-dossier-navy small:h-[1.75rem] small:w-[1.75rem]"
                 />
               ) : (
                 <span
                   key={n}
-                  className="h-[1.75rem] w-[1.75rem] border-[3px] border-dossier-navy"
+                  className="h-[1.25rem] w-[1.25rem] border-2 border-dossier-navy small:h-[1.75rem] small:w-[1.75rem] small:border-[3px]"
                 />
               ),
             )}

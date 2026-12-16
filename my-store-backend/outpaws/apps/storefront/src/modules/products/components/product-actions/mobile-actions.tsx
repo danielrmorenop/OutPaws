@@ -23,6 +23,21 @@ type MobileActionsProps = {
   optionsDisabled: boolean
 }
 
+/**
+ * Starter phone action bar from the Medusa template — NOT RENDERED on the
+ * PDP today (its only importer, `templates/product-actions-wrapper`, has no
+ * call site).
+ *
+ * The P7 plan said the phone PDP should build on this component. It does not,
+ * and P7 Step 3 shipped `pdp-buybox/action-bar.tsx` instead: this bar is a
+ * stock white Medusa skin (`bg-white`, `border-gray-200`, its own option
+ * modal, and a `lg:hidden` breakpoint that is not the dossier `small:` tier),
+ * and it re-derives price/stock/variant state for itself. The dossier PDP
+ * keeps ONE state owner (`pdp-buybox`), so the bar is presentational and the
+ * two keycaps can never disagree. If a future product really needs a variant
+ * picker sheet, that is the moment to reuse this file — and then its state
+ * has to come from the buybox, not from a second copy of the logic.
+ */
 const MobileActions: React.FC<MobileActionsProps> = ({
   product,
   variant,

@@ -97,25 +97,44 @@
      on the same line as the wordmark. `overscroll-behavior-x: contain` keeps
      a sideways flick from chaining into the document — `document.scrollWidth`
      must stay equal to `innerWidth` at 320 (the P7 harness asserts it).
-     Pure CSS: no JS, no wheel hijack, degrades to a plain scroll row. */
-  .hp-track {
+     Pure CSS: no JS, no wheel hijack, degrades to a plain scroll row.
+
+     P7 Step 3 — the scrolling contract is shared with `.pdp-tape` (the PDP
+     OFFICIAL RECORD strip) by grouping the five declarations that define it;
+     `.hp-track` then keeps the homepage-specific extras (gap, gutter bleed,
+     card padding). One contract, so the harness can check every track on the
+     site with one selector instead of one per page. */
+  .hp-track,
+  .pdp-tape {
     display: flex;
-    gap: 1.125rem;
-    margin-inline: calc(-1 * clamp(1.5rem, 8.33vw, 7.5rem));
-    padding-inline: clamp(1.5rem, 8.33vw, 7.5rem);
-    padding-block: 0.625rem 1.375rem;
     overflow-x: auto;
     overscroll-behavior-x: contain;
     scroll-snap-type: x mandatory;
     scrollbar-width: none;
   }
-  .hp-track::-webkit-scrollbar {
+  .hp-track::-webkit-scrollbar,
+  .pdp-tape::-webkit-scrollbar {
     display: none;
   }
-  .hp-track > * {
+  .hp-track > *,
+  .pdp-tape > * {
     flex: 0 0 auto;
     scroll-snap-align: start;
     scroll-snap-stop: always;
+  }
+  .hp-track {
+    gap: 1.125rem;
+    margin-inline: calc(-1 * clamp(1.5rem, 8.33vw, 7.5rem));
+    padding-inline: clamp(1.5rem, 8.33vw, 7.5rem);
+    padding-block: 0.625rem 1.375rem;
+  }
+  /* The PDP tape is a metadata strip, not a card carousel: it carries no gap
+     (each cell brings its own 16px padding + ink rule) and no block padding
+     (the cell padding IS the band's rhythm — the strip measures 73px, which
+     is what bought the fold back). The band itself already goes full-bleed via
+     `.pdp-bleed`, so the track does not bleed again. */
+  .pdp-tape {
+    align-items: stretch;
   }
   /* Bottom-align a track card (the Stash exit card) instead of letting
      `stretch` pull it to the tallest card and leave an empty ink slab. */
@@ -516,5 +535,126 @@
     transform: translateY(0.12em);
     background: #140b05;
     border-radius: 1px;
+  }
+
+  /* ---------- P7 Step 3 — the PDP at phone widths (ADDITIVE overrides) ------
+     TOKENS.md §4 normally puts the phone layout first and carries desktop under
+     `small:`. For the PDP's plain-CSS treatments (the title box, the keycap)
+     that flip is deliberately NOT done: moving 62px / a 5px border / an 8rem
+     cap into a `min-width: 1024px` block means restating the desktop numbers
+     by hand, and a typo there is a silent desktop pixel change. So the desktop
+     values above stay as the base and the phone values arrive in this
+     `max-width` block, which ends 0.02px before Tailwind's `small:` (1024px):
+     at 1024 and up nothing here matches, and the 1280/1440 PDP screenshots stay
+     byte-identical. The JSX (Tailwind) side of the same pass IS phone-first,
+     with the desktop utilities under `small:`, as usual. */
+  @media (max-width: 1023.98px) {
+    /* Title box: 62px Black Ops One is 259px wide for the word "STEAK" alone —
+       two thirds of a 390px screen. 40px keeps the box, the 4px border and the
+       −1.5° tilt, which is what makes it the dossier's SUBJECT stamp. */
+    .pdp-title {
+      font-size: 2.5rem; /* 40px, was 62px */
+      border-width: 0.25rem; /* was 5px */
+      padding: 0.5rem 0.75rem; /* was 10px 18px */
+    }
+
+    /* The EXECUTE keycap. Cap 128px → 100px: the keycap's identity is the
+       layered gradient + the 11px press depth, and both are untouched.
+       "SELECT OPTION" (13 Plex-Mono chars + tracking) is the widest label:
+       30px needs ~292px, and a 320px viewport only offers 267px of content, so
+       the phone cap holds 26px through the phone tier and steps to 30px at
+       `sm:` (640px), where the column is 533px wide. */
+    .kw {
+      padding: 0.875rem;
+      border-radius: 0.875rem;
+    }
+    .kc {
+      height: 6.25rem;
+      border-radius: 0.625rem;
+    }
+    .kt {
+      font-size: 1.625rem;
+      letter-spacing: 0.14em;
+    }
+    .ks {
+      font-size: 0.8125rem; /* 13px = the mono floor (TOKENS.md §4) */
+    }
+
+    @media (min-width: 640px) {
+      .kc {
+        height: 7rem;
+      }
+      .kt {
+        font-size: 1.875rem;
+      }
+    }
+  }
+
+  /* ---------- P7 Step 3 — the bar keycap (design .kw/.kc at field size) -----
+     The phone action bar re-cuts the SAME keycap — same layered gradient, same
+     white lip, same press-depth language — at 46px instead of 128px, so the
+     add-to-cart is recognisably the same control in both places. `.kw--bar`
+     only ever renders inside the phone-only bar (which is `small:hidden`), so
+     it needs no media query. Order matters: these come after the desktop
+     :hover / :active rules and repeat them at matching specificity, or the
+     desktop press shadows would win on the bar. */
+  .kw--bar {
+    padding: 0.3125rem;
+    border-radius: 0.875rem;
+    box-shadow:
+      inset 0 2px 6px #000,
+      0 2px 0 #fff,
+      0 3px 0 rgba(59, 38, 22, 0.35);
+  }
+  .kw--bar .kc {
+    min-width: 8.5rem;
+    height: 2.875rem;
+    border-radius: 0.5rem;
+    box-shadow:
+      0 5px 0 #0d0b09,
+      0 8px 12px rgba(0, 0, 0, 0.45),
+      inset 0 2px 0 rgba(255, 255, 255, 0.3),
+      inset 0 -3px 0 rgba(0, 0, 0, 0.35),
+      inset 0 0 0 4px rgba(0, 0, 0, 0.12);
+  }
+  .kw--bar .kt {
+    font-size: 0.9375rem;
+    letter-spacing: 0.14em;
+  }
+  .kw--bar .ks {
+    margin-top: 0;
+    font-size: 0.8125rem;
+    letter-spacing: 0.14em;
+  }
+  .kw--bar:hover:not(:disabled) .kc {
+    top: 2px;
+    box-shadow:
+      0 3px 0 #0d0b09,
+      0 5px 8px rgba(0, 0, 0, 0.45),
+      inset 0 2px 0 rgba(255, 255, 255, 0.3),
+      inset 0 -3px 0 rgba(0, 0, 0, 0.35),
+      inset 0 0 0 4px rgba(0, 0, 0, 0.12);
+  }
+  .kw--bar:active:not(:disabled) .kc {
+    top: 5px;
+    box-shadow:
+      0 1px 0 #0d0b09,
+      0 2px 4px rgba(0, 0, 0, 0.45),
+      inset 0 2px 0 rgba(255, 255, 255, 0.2),
+      inset 0 -2px 0 rgba(0, 0, 0, 0.35),
+      inset 0 0 0 4px rgba(0, 0, 0, 0.12);
+  }
+
+  /* P7 Step 3 — the phone OFFICIAL RECORD band goes full-bleed. On a phone the
+     band's top and bottom ink rules read as the dossier's page rules, and a
+     band inset 32px from both edges with a data strip scrolling all the way to
+     the edges looks broken. `.pdp-bleed` therefore exists ONLY below `small:`
+     (the 1440 band keeps its inset exactly as drawn), and it cancels precisely
+     the padding `.page-frame` adds — the same clamp, written literally, which
+     is what `.hp-track` already does two blocks up. */
+  @media (max-width: 1023.98px) {
+    .pdp-bleed {
+      margin-inline: calc(-1 * clamp(1.5rem, 8.33vw, 7.5rem));
+    }
   }
 }
