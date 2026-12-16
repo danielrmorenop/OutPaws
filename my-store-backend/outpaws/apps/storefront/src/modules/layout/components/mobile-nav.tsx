@@ -302,7 +302,7 @@ export default function MobileNav({
             aria-label="Close menu"
             tabIndex={-1}
             onClick={close}
-            className={`absolute inset-0 bg-dossier-ink/35 transition-opacity duration-200 ${
+            className={`absolute inset-0 bg-dossier-ink/55 transition-opacity duration-200 ${
               visible ? "opacity-100" : "opacity-0"
             }`}
             data-testid="mobile-nav-backdrop"
@@ -314,7 +314,7 @@ export default function MobileNav({
             role="dialog"
             aria-modal="true"
             aria-label="Mobile navigation"
-            className={`absolute inset-y-0 right-0 flex w-[min(20rem,84vw)] flex-col gap-y-4 border-l-2 px-4 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom))] transition-transform duration-200 ease-out ${
+            className={`absolute inset-y-0 right-0 flex w-[min(20rem,84vw)] flex-col gap-y-4 border-l-2 shadow-[-0.5rem_0_0_rgba(59,38,22,0.12)] px-4 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom))] transition-transform duration-200 ease-out ${
               visible ? "translate-x-0" : "translate-x-full"
             } ${t.panel}`}
             data-testid="mobile-nav-panel"

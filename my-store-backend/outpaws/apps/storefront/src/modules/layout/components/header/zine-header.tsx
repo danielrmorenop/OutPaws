@@ -52,7 +52,7 @@ export default function ZineHeader({ cartCount }: { cartCount: number }) {
         <LocalizedClientLink
           href="/"
           data-testid="nav-store-link"
-          className="inline-block max-w-[11.5rem] shrink-0 -rotate-2 font-serif text-[1.875rem] font-bold leading-none text-zine-ink hover:text-zine-cobalt small:max-w-none small:text-[2.375rem] medium:max-w-[13.5rem] medium:text-[2.125rem] small:medium:max-w-none small:medium:text-[2.375rem]"
+          className="inline-block max-w-[11.5rem] shrink-0 py-2 -rotate-2 font-serif text-[1.875rem] font-bold leading-none text-zine-ink hover:text-zine-cobalt small:max-w-none small:py-0 small:text-[2.375rem] medium:max-w-[13.5rem] medium:text-[2.125rem] small:medium:max-w-none small:medium:text-[2.375rem]"
         >
           OutPaws
           <span className="align-super text-[0.875rem]" aria-hidden="true">

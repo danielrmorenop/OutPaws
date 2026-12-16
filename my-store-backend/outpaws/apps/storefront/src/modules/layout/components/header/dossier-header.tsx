@@ -50,7 +50,7 @@ export default function DossierHeader({ cartCount }: { cartCount: number }) {
         <LocalizedClientLink
           href="/"
           data-testid="nav-store-link"
-          className="shrink-0 whitespace-nowrap font-plex text-[1rem] font-bold tracking-[0.1em] text-dossier-ink hover:text-dossier-navy small:text-[1.125rem] small:tracking-[0.14em]"
+          className="inline-flex min-h-11 shrink-0 items-center whitespace-nowrap font-plex text-[1rem] font-bold tracking-[0.1em] text-dossier-ink hover:text-dossier-navy small:min-h-0 small:text-[1.125rem] small:tracking-[0.14em]"
         >
           OUTPAWS
           <span aria-hidden="true">®</span>

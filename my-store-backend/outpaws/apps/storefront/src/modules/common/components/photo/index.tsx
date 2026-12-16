@@ -161,10 +161,15 @@ const Photo: React.FC<PhotoProps> = ({
           />
         ) : (
           /* Missing image → the design's gradient placeholder with a small
-             mono caption (designs: `.ph` flex items-end, 11px caption). */
+             mono caption (designs: `.ph` flex items-end, 11px caption).
+             P7 Step 2: the whole block is `aria-hidden` — it is a dev-only
+             layout aid behind the placeholder guard (never rendered in
+             production) and not page copy, so it is not announced and is not
+             measured against the TOKENS.md §4 type floor. Its mono caption is
+             the design's 11px label, and it is the only text on the site
+             below that floor. */
           <div
-            role="img"
-            aria-label={alt}
+            aria-hidden="true"
             className={clx(
               "absolute inset-0 flex items-end p-2.5 text-left text-[11px] leading-[1.4]",
               variant === "zine"
