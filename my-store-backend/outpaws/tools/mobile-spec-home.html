@@ -1,0 +1,1442 @@
+<!doctype html>
+<!--
+  OutPaws — P7 Step 2 review sheet: the HOMEPAGE at the phone tiers.
+  Review artifact, not shipped code. Nothing here is imported by the app.
+
+  What this sheet is for: sign-off on the phone layouts for the five homepage
+  sections (hero, Vice Drawer, Manifesto, The Stash, Caught on film) + the
+  footer, BEFORE the stage components get rebuilt. The header/drawer chrome
+  was signed on tools/mobile-spec.html (P7 Step 0) and shipped in P7 Step 1 —
+  it is drawn here only for context and is not part of this change.
+
+  Fidelity: real tokens only (TOKENS.md zine.* colours, the four font tokens),
+  real production photography (hot-linked from outpaws.us — needs network),
+  real product names/prices/collections read from the live catalog.
+  Type sizes and gutters are TRUE 390 px scale, so what you see is what ships.
+
+  The swipers are REAL: drag them (mouse drag / trackpad / touch). Snap, peek
+  and the rolodex fan animation are CSS scroll-snap only — no JavaScript in the
+  shipped version, and nothing to polyfill where unsupported.
+
+  §0 is the decision list. Bottom line: answer those six and this is buildable.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>OutPaws — P7 Step 2 · homepage at the phone tiers</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,wght@0,400;0,700;1,500&family=IBM+Plex+Mono:wght@400;500;700&family=Space+Mono:wght@400;700&family=Black+Ops+One&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --zine-paper: #efe6d2;
+        --zine-ink: #3b2616;
+        --zine-cobalt: #4a6a9e;
+        --zine-white: #fffdf6;
+        --dossier-paper: #f8f4e7;
+        --dossier-card: #fffdf7;
+        --dossier-band: #efe8d3;
+        --dossier-manila: #e2d4a6;
+        --dossier-ink: #3b2616;
+        --dossier-ink-soft: #6b5440;
+        --dossier-navy: #3f5f98;
+        --dossier-stamp: #b5382b;
+        --serif: "Bodoni Moda", Didot, serif;
+        --space: "Space Mono", ui-monospace, monospace;
+        --plex: "IBM Plex Mono", ui-monospace, monospace;
+        --stencil: "Black Ops One", Impact, sans-serif;
+        /* the phone gutter: .page-frame's clamp() resolves to 24px at 390 */
+        --gut: 24px;
+        --colw: 342px; /* 390 - 2*24 */
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #ded3bd;
+        color: var(--dossier-ink);
+        font-family: var(--plex);
+        font-size: 14px;
+        line-height: 1.6;
+      }
+      .sheet {
+        max-width: 1140px;
+        margin: 0 auto;
+        padding: 32px 20px 110px;
+      }
+      h1 {
+        font-family: var(--serif);
+        font-size: 34px;
+        margin: 0 0 4px;
+      }
+      h2 {
+        font-family: var(--serif);
+        font-size: 22px;
+        margin: 52px 0 6px;
+        border-bottom: 2px solid var(--dossier-ink);
+        padding-bottom: 6px;
+      }
+      h3 {
+        font-family: var(--plex);
+        font-size: 12px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        margin: 26px 0 8px;
+      }
+      p.lede {
+        margin: 0 0 10px;
+        color: var(--dossier-ink-soft);
+      }
+      .row {
+        display: flex;
+        gap: 22px;
+        flex-wrap: wrap;
+        align-items: flex-start;
+      }
+      /* Inside a phone frame a mock section heading must not inherit the
+         sheet's own heading treatment (22px + the 2px rule under it). */
+      .frame h2,
+      .frame h1 {
+        border-bottom: 0;
+        padding-bottom: 0;
+        margin: 0 0 18px;
+      }
+      .frame {
+        border: 1px solid rgba(59, 38, 22, 0.35);
+        background: var(--zine-paper);
+        box-shadow: 4px 6px 0 rgba(59, 38, 22, 0.15);
+        width: 390px;
+        overflow: hidden;
+      }
+      .frame.wide {
+        width: 100%;
+        background: var(--dossier-paper);
+      }
+      .caption {
+        font-size: 12px;
+        color: var(--dossier-ink-soft);
+        padding: 9px 11px;
+        background: var(--dossier-band);
+        border-top: 1px solid rgba(59, 38, 22, 0.2);
+        font-family: var(--plex);
+        line-height: 1.5;
+      }
+      code {
+        font-family: var(--space);
+        font-size: 12px;
+        /* a long path like apps/.../phone/*.tsx must be breakable, or it
+           pushes the sheet sideways at 320 px */
+        overflow-wrap: anywhere;
+        background: rgba(59, 38, 22, 0.08);
+        padding: 1px 4px;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        margin-top: 10px;
+        font-size: 13px;
+      }
+      th,
+      td {
+        border: 1px solid rgba(59, 38, 22, 0.25);
+        padding: 7px 9px;
+        text-align: left;
+        vertical-align: top;
+      }
+      th {
+        background: var(--dossier-band);
+        font-family: var(--plex);
+        font-size: 11px;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+      }
+      .note {
+        border-left: 4px solid var(--dossier-stamp);
+        padding: 9px 12px;
+        background: var(--dossier-card);
+        margin: 14px 0;
+      }
+      .pick {
+        border-left: 4px solid var(--dossier-navy);
+        padding: 9px 12px;
+        background: var(--dossier-card);
+        margin: 14px 0;
+      }
+      .flag {
+        color: var(--dossier-stamp);
+        font-weight: 700;
+      }
+
+      /* ---------------- phone chrome (already shipped, context only) -------- */
+      .mz {
+        background: var(--zine-paper);
+        height: 56px;
+        padding: 0 var(--gut);
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      .mz .wordmark {
+        font-family: var(--serif);
+        font-weight: 700;
+        font-size: 30px;
+        line-height: 1;
+        color: var(--zine-ink);
+        transform: rotate(-2deg);
+        flex: 1;
+      }
+      .mz .cart {
+        font-family: var(--space);
+        font-size: 13px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        background: var(--zine-white);
+        border: 1px solid var(--zine-ink);
+        height: 44px;
+        display: inline-flex;
+        align-items: center;
+        padding: 0 12px;
+      }
+      .mz .burger {
+        width: 44px;
+        height: 44px;
+        border: 2px solid var(--zine-ink);
+        background: transparent;
+        display: grid;
+        align-content: center;
+        gap: 6px;
+        padding: 8px;
+      }
+      .mz .burger span {
+        height: 2px;
+        background: var(--zine-ink);
+        display: block;
+      }
+      .inkrule {
+        height: 2px;
+        background: var(--zine-ink);
+      }
+
+      /* ---------------- section scaffold -------------------------------- */
+      .sec {
+        padding: 34px var(--gut) 38px;
+        background: var(--zine-paper);
+      }
+      .kicker {
+        font-family: var(--space);
+        font-size: 13px;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: var(--zine-cobalt);
+        margin: 0 0 10px;
+      }
+      .kicker .swipehint {
+        color: var(--dossier-ink-soft);
+        letter-spacing: 0.12em;
+      }
+      .h2 {
+        font-family: var(--serif);
+        font-weight: 700;
+        font-size: 24px;
+        line-height: 1.05;
+        margin: 0 0 18px;
+        color: var(--zine-ink);
+      }
+      .h1 {
+        font-family: var(--serif);
+        font-weight: 700;
+        font-size: 28px;
+        line-height: 1.05;
+        letter-spacing: -0.02em;
+        margin: 0 0 16px;
+      }
+      .h1 i {
+        font-weight: 500;
+        font-style: italic;
+        color: var(--zine-cobalt);
+      }
+      .body {
+        font-family: var(--space);
+        font-size: 16px;
+        line-height: 1.6;
+        margin: 0;
+      }
+      .cap {
+        font-family: var(--space);
+        font-size: 12px;
+        letter-spacing: 0.12em;
+        color: var(--dossier-ink-soft);
+        margin: 6px 0 0;
+      }
+
+      /* ---------------- polaroid frame (matches <Photo variant="zine">) -- */
+      .ph {
+        position: relative;
+        display: block;
+        border: 12px solid var(--zine-white);
+        box-shadow: 6px 8px 0 rgba(59, 38, 22, 0.22);
+        overflow: visible;
+      }
+      .ph > img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .ph .tape {
+        position: absolute;
+        top: -12px;
+        left: 50%;
+        width: 110px;
+        height: 30px;
+        background: rgba(255, 253, 246, 0.62);
+        border: 1px solid rgba(59, 38, 22, 0.12);
+        transform: translateX(-50%) rotate(-3deg);
+        pointer-events: none;
+      }
+      .t15 {
+        transform: rotate(1.5deg);
+      }
+      .t-15 {
+        transform: rotate(-1.5deg);
+      }
+      .t1 {
+        transform: rotate(1deg);
+      }
+      .t-1 {
+        transform: rotate(-1deg);
+      }
+
+      /* the CTA — same .hp-btn treatment, but sized in rem, not cqw */
+      .hp-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 44px;
+        padding: 12px 20px;
+        background-color: var(--zine-ink);
+        background-image: repeating-linear-gradient(
+          90deg,
+          rgba(255, 253, 246, 0.07) 0 2px,
+          transparent 2px 5px
+        );
+        color: var(--zine-paper);
+        font-family: var(--space);
+        font-size: 14px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        text-decoration: none;
+        transform: rotate(-1deg);
+      }
+
+      /* the NEW DROP stamp */
+      .stamp-circle {
+        width: 92px;
+        height: 92px;
+        border: 2px dashed var(--zine-cobalt);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        font-family: var(--space);
+        font-weight: 700;
+        font-size: 11px;
+        line-height: 1.2;
+        letter-spacing: 0.1em;
+        color: var(--zine-cobalt);
+        transform: rotate(12deg);
+      }
+
+      /* ---------------- swipers (real, draggable) ----------------------- */
+      .track {
+        display: flex;
+        gap: 18px;
+        overflow-x: auto;
+        overscroll-behavior-x: contain;
+        scroll-snap-type: x mandatory;
+        padding: 10px var(--gut) 22px;
+        margin: 0 calc(-1 * var(--gut));
+        scrollbar-width: none;
+        -webkit-overflow-scrolling: touch;
+      }
+      .track::-webkit-scrollbar {
+        display: none;
+      }
+      .card {
+        flex: 0 0 auto;
+        scroll-snap-align: start;
+        scroll-snap-stop: always;
+        text-decoration: none;
+        color: var(--zine-ink);
+      }
+      /* rolodex fan: the design's own small tilts, cards slightly overlapped so
+         a fanned stack of index cards is what you see at rest */
+      .fan {
+        margin-left: -14px;
+      }
+      .fan:first-child {
+        margin-left: 0;
+      }
+      @supports (animation-timeline: view()) {
+        .card {
+          animation: roll linear both;
+          animation-timeline: view(inline);
+          animation-range: entry 0% cover 34%;
+        }
+        @keyframes roll {
+          from {
+            transform: perspective(700px) rotateY(-16deg) translateX(18px);
+            opacity: 0.45;
+          }
+          to {
+            opacity: 1;
+          }
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .card {
+          animation: none;
+        }
+      }
+      .card .title {
+        font-family: var(--space);
+        font-size: 16px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        margin: 12px 0 0;
+      }
+      .card .sub {
+        font-family: var(--space);
+        font-size: 16px;
+        line-height: 1.4;
+        margin: 4px 0 0;
+        color: var(--zine-ink);
+      }
+      .card .sub .price {
+        font-family: var(--serif);
+        font-size: 20px;
+        display: inline-block;
+        margin-left: 4px;
+      }
+      .dots {
+        font-family: var(--space);
+        font-size: 12px;
+        letter-spacing: 0.14em;
+        color: var(--dossier-ink-soft);
+        margin: -8px 0 0;
+      }
+
+      /* chips (collection links) */
+      .chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px 10px;
+        font-family: var(--space);
+        font-size: 13px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        margin: 0 0 6px;
+      }
+      .chips a {
+        color: var(--zine-ink);
+        text-decoration: none;
+        padding: 12px 0; /* 44px row = 20px of type box + 24px of padding */
+        display: inline-block;
+        white-space: nowrap;
+      }
+      .chips a.on {
+        color: var(--zine-cobalt);
+        text-decoration: underline;
+        text-decoration-thickness: 2px;
+        text-underline-offset: 5px;
+      }
+      .chips span.s {
+        color: var(--dossier-ink-soft);
+        padding: 12px 0;
+      }
+
+      /* ink exit card */
+      .exit {
+        /* bottom-aligns to the track baseline instead of stretching to the
+           tallest card, which turns it into an empty ink slab */
+        align-self: flex-end;
+        background: var(--zine-ink);
+        color: var(--zine-paper);
+        padding: 18px 20px;
+        min-height: 200px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        transform: rotate(1deg);
+      }
+      .exit .big {
+        font-family: var(--serif);
+        font-weight: 700;
+        font-size: 26px;
+        line-height: 1;
+      }
+      .exit .go {
+        font-family: var(--space);
+        font-size: 13px;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--zine-white);
+      }
+
+      /* manifesto band */
+      .band {
+        position: relative;
+        background: var(--zine-cobalt);
+        clip-path: polygon(0 3%, 100% 0, 100% 97%, 0 100%);
+        padding: 40px var(--gut) 44px;
+      }
+      .band .kicker {
+        color: var(--zine-white);
+      }
+      .band .h2 {
+        color: var(--zine-white);
+        font-size: 26px;
+      }
+      .band .h2 i {
+        font-weight: 500;
+        font-style: italic;
+      }
+      .notebox {
+        margin-top: 22px;
+        padding: 16px;
+        background: color-mix(in srgb, var(--zine-ink) 85%, transparent);
+        color: var(--zine-white);
+        font-family: var(--space);
+        font-size: 16px;
+        line-height: 1.7;
+        position: relative;
+      }
+      .notebox .tape {
+        position: absolute;
+        top: -14px;
+        left: 24px;
+        width: 110px;
+        height: 30px;
+        background: rgba(255, 253, 246, 0.62);
+        border: 1px solid rgba(59, 38, 22, 0.12);
+        transform: rotate(-4deg);
+      }
+
+      /* footer */
+      .ft-before {
+        padding: 24px var(--gut) 48px;
+        font-family: var(--space);
+        font-size: 12px;
+        letter-spacing: 0.1em;
+        color: var(--zine-ink);
+      }
+      .ft-after {
+        padding: 24px var(--gut) 40px;
+        font-family: var(--space);
+        font-size: 13px;
+        letter-spacing: 0.1em;
+        color: var(--zine-ink);
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0 10px;
+      }
+      .ft-after span,
+      .ft-after a {
+        padding: 14px 0;
+        color: var(--zine-ink);
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+      }
+      .ft-after a:hover {
+        color: var(--zine-cobalt);
+      }
+
+      /* The sheet itself should be readable ON A PHONE — this is the device
+         the decision is about. Frames go to 100% width, annotations stack. */
+      @media (max-width: 560px) {
+        .sheet {
+          padding: 18px 10px 80px;
+        }
+        .row {
+          gap: 14px;
+        }
+        .frame {
+          width: 100%;
+          max-width: 390px;
+        }
+        .frame.wide {
+          width: 100%;
+        }
+        table {
+          font-size: 12px;
+          display: block; /* the annotation tables scroll inside themselves */
+          overflow-x: auto;
+          max-width: 100%;
+        }
+        th,
+        td {
+          padding: 6px;
+        }
+      }
+
+      /* measurement ruler used in the annotation tables */
+      .ruler span.sw {
+        display: inline-block;
+        width: 12px;
+        height: 12px;
+        border: 1px solid rgba(59, 38, 22, 0.4);
+        vertical-align: -1px;
+        margin-right: 4px;
+      }
+
+      /* the composite: cloned section mocks go here (sheet glue only) */
+      #composite .sec,
+      #composite .band {
+        width: 100%;
+      }
+      #composite [id] {
+        outline: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="sheet">
+      <h1>P7 Step 2 — the homepage at the phone tiers</h1>
+      <p class="lede">
+        Review sheet for rebuilding the five homepage <em>stages</em> below
+        <code>small:</code> (1024 px). Every frame is a true 390 px phone:
+        real tokens, real photography from <code>outpaws.us</code>, real
+        product names and prices, real collection titles. The swipers are live —
+        drag them. Fonts come from the same four Google families
+        <code>next/font</code> loads.
+      </p>
+
+      <h2>0 · What I need from you (six ticks)</h2>
+      <table>
+        <tr>
+          <th>#</th>
+          <th>decision</th>
+          <th>my recommendation</th>
+        </tr>
+        <tr>
+          <td>1</td>
+          <td>
+            Section order in the hero: where does the big photo sit relative to
+            the intro copy and the CTA?
+          </td>
+          <td>
+            kicker → masthead → <strong>photo</strong> → caption → intro →
+            <strong>Raid the stash</strong> → second photo + stamp (§3). The
+            photo is the product, so it earns the fold; the CTA stays reachable
+            without hunting. Alternative in the note under §3.
+          </td>
+        </tr>
+        <tr>
+          <td>2</td>
+          <td>
+            Masthead size at phone — you said try 28.
+          </td>
+          <td>
+            <strong>28 px</strong> at 320–639, 34 at 640, 40 at 900 (§11 table).
+            Mock is drawn at 28 so you can feel it against the 24 px section
+            headings.
+          </td>
+        </tr>
+        <tr>
+          <td>3</td>
+          <td>
+            Swipers: rolodex fan (cards slightly overlapped + the design's
+            small tilts) or clean gaps with no overlap?
+          </td>
+          <td>
+            <strong>Fan</strong> for Vice Drawer (§4), clean gaps for the Stash
+            (§6) and Caught on film (§7) — one fanned track is enough to carry
+            the idea; three gets noisy. Both are drawn so you can compare.
+          </td>
+        </tr>
+        <tr>
+          <td>4</td>
+          <td>
+            "Still looking?" as the <strong>last card inside</strong> the Stash
+            track (the rolodex exit card) or a separate full-width block under
+            it?
+          </td>
+          <td>
+            Last card in the track (§6, drawn). It turns the swipe into a
+            destination and saves a full-width block on a long page.
+          </td>
+        </tr>
+        <tr>
+          <td>5</td>
+          <td>
+            Footer: keep one wrapped mono row (bumped to 13 px with 44 px tap
+            rows), or stack into a two-line block?
+          </td>
+          <td>
+            Keep the wrapped row, 13 px, padded tap targets (§8 "after").
+            Smallest change, keeps the design's single line.
+          </td>
+        </tr>
+        <tr>
+          <td>6</td>
+          <td>
+            Drawer panel separation (P7 Step 1 polish): panel and page share the
+            same paper token, so only the dimming defines the edge.
+          </td>
+          <td>
+            Deepen the backdrop to <code>rgba(59,38,22,.55)</code> and keep the
+            existing 2 px ink rule — no new colour (§9). Yes/no.
+          </td>
+        </tr>
+      </table>
+
+      <div class="note">
+        <span class="flag">Two things I found while wiring the mock to real
+        data, both admin-only, no code:</span>
+        the collection chips render the starter titles
+        <em>Toys / Summer Essentials / Winter Layers / Everyday Basics /
+        Limited Run</em>, and there is <strong>no <code>vice-files</code>
+        collection</strong> — so §02 "The Vice Drawer" currently falls back to
+        the three newest products. Renaming those collections (and creating
+        <code>vice-files</code>) in the admin fixes the chip row and makes the
+        section mean what its kicker says. Also every chip links to
+        <code>/store</code> unfiltered — the Archive's filters are client state,
+        so a URL cannot pre-select one. Deep-linking them is a small code task
+        for a later step, not this one.
+      </div>
+
+      <h2>1 · What a phone gets today</h2>
+      <p class="lede">
+        This is the current homepage at 390 px — measured, not remembered. The
+        five stages are drawn on the 1440 px design canvas in
+        <code>cqw</code> units, so at 390 the whole artboard is painted at
+        <strong>27% scale</strong>. No horizontal scroll (that part works), but
+        nothing is legible and the sections collide.
+      </p>
+      <div class="row">
+        <div class="frame" style="width: 300px">
+          <img
+            src="data:image/jpeg;base64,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"
+            alt="current hero at 390px"
+            style="display: block; width: 300px"
+          />
+          <div class="caption">
+            Hero at 390: the headline survives (it was 140 px in the design) —
+            the <strong>intro paragraph computes to 4.06 px</strong> and the
+            CTA label to 3.8 px.
+          </div>
+        </div>
+        <div class="frame" style="width: 300px">
+          <img
+            src="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAoHCAkIBgoJCAkMCwoMDxoRDw4ODx8WGBMaJSEnJiQhJCMpLjsyKSw4LCMkM0Y0OD0/QkNCKDFITUhATTtBQj//2wBDAQsMDA8NDx4RER4/KiQqPz8/Pz8/Pz8/Pz8/Pz8/Pz8/Pz8/Pz8/Pz8/Pz8/Pz8/Pz8/Pz8/Pz8/Pz8/Pz8/Pz//wAARCAC5ASwDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwD06r1l/qT/AL1Uau2X+qb61hHctnPeO7KG7t7AzuUVZ9gwM53DH88VgWvh60lu2Eeol5IhhgIx8vf1q/8AFfUG0/RLMouTJcYBHVSBuB/SuX8N31xqMSAZQK2cJLtMmDk7jj1bpTbSepS2Oqju7XTNE00pulgeNtuOTnOf0JP5VQ8Q60tzoUkluQyGFZGAkAbBIHT8TVyMwT21taXFjG6WxJVkmIKn1GB71EbDRprJvsVrbRPGgQtcoc7OuCe/StOaOtiWm2cZBbNqvhy0iEuxgzFvMGeAxGOPrV/w/NceEYGtLdluWunU7mXGMZ7Vux2+hyQbIhHbyj5SI5DtGT1HPTNZ8eiw3WoCW51WFo7ZdxVHABwT1z0NY2ktEaXT3MO58ba1JY4mkj8l2ZXVTuGcZPPfr0q3pLyanosd5MpeRHkKxo2A/YA/571ZvvDGjXBT7NfW9mrnLrHNuQjGOMj86v6TpVjZW8dlaavaGMcpuY5OTn0rS3Yk6nwavlWFrAU8tltySm7dty57962tX/5Bc30H86z9C0+SzuXd5klDRqq7Dngf/rrS1UZ0y4/3aNbakdTJ0z/j2/4Ea6Gue0v/AFOP9uuhpRGzyvWvDyXGu6je3M7APM5CKcADP5159calbwQStDIFHmExsq/P7c5zXpWqywX19ex2915NykzqVflSc4yK8+vvBNym+SGSKQ9gH7/iK0VkNOxky6/d3PkyXD7jGCuG5yPU+/vXW+FZHuYJZ7tc2ZO1QAA4IPY+n8+elc9H4d1cxCBxBCp5LM+T9OK1dKtrzRIAgnFwoOShGAPXHem2raFN9Dv9Oti17IjgNash2lDjaw9ux610vhqExW1wASR5wI3H2FcRoF2L64Tyd0aRfMwI6e1d94e/49JT6yf0rHmvJA42iS6tcG3hjJQHLY4PtRZztIIuANwHvUHiL/j3h/3z/KnWHAt/oKG9SOhpSK3ltlux7Vw3/CWLpqGFo2mZnKgRMF249c13jcoR7V4hq1lNHrV3dcNBK4C4z1wM0ptrYunFSNJdcuZr6NvPeMSudqBlz1rpZ9ags50tZLqUk8cdBXAi2uHuLd7YorDO4MOT8wNbeqaRdXMonGMbh9089ayTe5q49DpbeVdRuLZ52LeXdB4yGwODwK7evP8AR7OaJ7bflQkgJ54xuyK9A71pS6mVRWscxYcahKPc/wA66euYs+NVkH+03/oVdPVxIZ4V4hvmPiq/XnC3T4x164zWNZ6tcR+I1kBG4RlfujOOK6nWvDV2fENzcSSYSWaRxsA6Fj196W20SCOQsLdTLj7zjJq3JISi2U73WrxrKVFYAMMED3Ndq8OOPQVzNzpFzKjAGFVyvAQDuK6tpASflbk1KaG0w0uPbq1r/wBdBXat9w/SuR0wZ1O2OP4+v4V1r/6tvoae4jmdM/10n0/rWlWbpX+skP8AsitKsiwq7Y/6tvrVKrlj9x/rTjuS9jgPjbIsXh3T3b/n7x/441eeac+oSaHOumSNb3STq27eF+Qqc8/gK9F+NMaS+H9NjkVjuvcDaMkHY3bvXmWnabq9tb3MJjuIfNVSrKSrEAknrz6VUl1BMjsdY1qO9ikm1OSRFcEDdndg8jHUfjV+XXo5zvknDv8AxK2R9fxqifDt87GR1lkJIKMzM5Hp9aG8L6lI4+zWk5IHO5Cc/pSajctXsSrqscomXI3SSZBJHC/41ZS5t3G1Z4yOu0sAT/8Arqi3hPXUUsbBiq8sc4x9fSqL6dKJI4VUy3En3Y4xuz7A9zRZBdnRwbWiZC4B65zz9aktUBm8yPd6DPJHI5xXIy21zb8zW00POMuhWn2V/LZXHmB3Knh1J+8KfKHMe0fDi/kuJntZZCWt0YKDzuXI/kf512+qf8gy4/3DXkvwz1BZvGywW6HyjZuzP2JyvFetan/yDLj/AHDT6EPcyNJ/1WP9uuh71z2j/dI/6aD+ldDSiDPANSnePxBqDruGbmTsefmNOj1CVRgyHFe9lEbqin6io2tbdvvQRH6oDVBc8JOovjDyAfSqc2pxpkySgk8BQck1762mWDfesbY/WFf8Ki/sbSQc/wBm2WT3+zp/hSaGpI8j8IXErTTyN8qsAAoPSvVvDZ3aYW9ZD/SrC6bpkf3LO2T/AHY1H8qswrBCmyFVRc5wo4rOMGndsuU042SMrxGf3cA9yaks+PI/Cma7FJP5PlKTjdnjHpUsEboIyVIxjNU9yOhqHoa8D8R+Itt5PpCTeQkDnMn8TN9a98rxvXvhPq2q6vNdxXtlEJGJ+YsT1OOg9K0jZSTaJu+VpM4PT5LyHUVne6ilRuGDtu2g98GtHUNUWXS3tYFEU6Tbo5/NwQPoD3rfX4L6tj5tXsx9Ec1Yh+C99/y21uAf7kDH+Zrp9pG1jHlluZvhHW5zqdpZNcSTh3UZc98171XnXh34Yro94ly+qmd4/ujyMY/WvRawm4uV4o1jfls2czb8a1IP9tv5101c4v8AyMEg/wCmhro+9ZRKZwN4EjvLmWdxtEj4y2ABk1kajr2nafIkZXdK/wBcAetZlxdyTa9duYml8u4cYPKgbj+VZl8INS1aeWUHPlhZAoZVPfjH4VB2qikrs6W012K4lTzECwueGwSK3RLGVyjh1PcV5rYaZdtqMcVizLargO8hJCe44Ga6hNSsLS9aC1m8wRIVl3nIB+vr/KhDlCMtFozq9LlB1a2UZOX/AKGuuk/1Tf7przrQtcsX8T6fY+YDdTEkRJ823Ck8ntXokv8AqX/3T/KtFscMtzmtJ6yf7orSrO0n/lp9BWjWZQVcsfuv9arYHpVqzAAfHrTjuJ7GL41itn062a6EZCTgp5gyN20/rXOWWl2lzI0qquAey4I9skcVrfE2WGDw5DJMzrtuk2lGKkNg4rl/DviGOOPybpyXJ6nGD9acnZjjqjp50NrbkxQqmFOJMZOfQ565rmNS1Kdp2RJN44cJ94oe/B4H0NdTPJ9uhUWc6oynPB6+49DXE6hZ3kdy+bKYnfkl1Ozd/eLfxGsp36G0LdTj9W8QzXLFdvkIBtKLn5sex/lVzTp400zzrNY5L9RnE0uwqO+3tn3zWlN4Zgunea7dvNlOXbbhc1mXnhG9ZHhsRJKrdgpYD8e1GmhDTvc39P1zUItkN8rEOM7Zl3gj/Zzwa6D/AIRfStTUSm2WzmwOIyNpPuP8MVkeEfCc9tpDJrBMTvOjxISTsC9x6Z6V2h+zxcKsQK8beCQPxq0rDlboO8MaVHY6gCsS7ljKlyoz2710l4plt5osgApyaw9IliuNXjljJ3LGyHkj8xW/L0f/AHK06GDvczbKzESMFkP3s5xU0yy7lxPL07Gpbf7p+tWEUHOaSQFAGUf8tZfxal8yT++34mtDYvpRsX0p2Az/ADH9fzFKJnHp/wB8ir+xf7oo2L/dFFgKQuZB3H5Uv2qX/Z/KrmxP7o/KjYn9xfyoAz5ZWlxuxx6VYP3OaULGeAFNKwGw/SkAsl5bRY8yZVz0zUR1OyA/4+FP0zWfd2xuFTaQu31qt/Zjd5F/I0uYdjXOrWQ/5bZ+imm/2xZf89G/74NZY0z1lH/fNL/Za95f/HaOZjsjROtWY6GQ/RaadcteySn8B/jVH+zE7yH8qX+zIu7t+lLmYWRDbyrNrglQEK8hIB+ldP3rEtbCKK5jdWYkHvW3VREzwy+jWz1u5na6e5Q3JLRdAF3Eke9SSzJdyfuJCcHauYdpKn1x6Vb1LQpri9nl8i4Rt7YIQ9z9KYmkX4jZQ8qbeAfK5qGrnZCtyrUmmaO1WK3tWM5Ll5Nw69sYHauP1nQjaxmayU5Zvm2r8y/8BzzXXW+l/Zo9zeY0vrg9atQ4uLiOO8h3AHG85BGOh96cXYxnJzdzn/hda2qeNbTMm67UuSHyGB2nOQa92m4gf/dP8q8z8M6NbR+PYb9ImWUBzuxjqlelXX/HpN/uH+VaXuYWsc7pXST8K0apaUo2ycelaGB6VkWLVmz6PVarNn/HTjuJ7HH/ABeYp4K3KcEXUf8AWvILW6E8YKthh972Nex/FiN5fBhSKMSSG5i2qe5ya8KOnX1rLuZ0SQ8gA9fbFOSuOLsdRbazeWoAjmK47elbEHjG+jC7yGPfBxXA/wBp7W2zxlWHdeRU6ahbyAYlUEdicVHK0aXR6HB41nBO8FlP4/8A66Q+LnDMi58rO5Af4fUfSuEF0g6MCD70v26HPMij8aWoaHX3fiKWWLYCQh7enuKr/wBuSuhVyW9Ce1cq+q26ghWLsOyjNOsFutVu0hP7qEn5lXqfqapRYnJHqPgO+Murwo5I8xHZcdGPfP0H869Fl7+6muP8O+GpdM1LT7lJRNAsbA4PMZK9PcV19xxA7AkFVJH5Vra2hi3cgt/utVmPvWJp08sqvvc8Y6cVqWo3Ft2T9TUJ6jaDULl7W28yNVY7gMMcVjDxBN5zJKIYQBnLButUvieTF4NlkjYxss8fIJB+9Xjen6NHqrXMsmqyRGKTYYtpc47EZYcUpTUdy4U3PY9jbxZMrlWks0I/vN/9eo5PG0MexpL2yVSwByf65rxG705dKvAyXJlRgVyTsYH9aijR5ktEi+ctKAsfm5/THFHPfVD9nbRnv9h4vsb3UYreK/tGL8bUYEk5AAH510+4/wBw/pXhehGx07xJpralAVu3kjWEOdwBL9Rgdfr6V7tRTlzIVSHKzItrxXndVU5A7/WrLXBCkkKAOpJ6Vk2QxqMw7At/Ok8Snb4Z1M/9Or/youybF4XEGOJ4j9JF/wAacJYj0lQ/8DFfONtby3BZYR9yMuxJwFUdSaeLa6MiogZt33WRvlPGeD06VJfKfRgZT0ZT+NOHPTmvnRrS/jgMzRyrGqLIW3cBWOFPXoar+dKP+Wsn/fZoFyn0ptb+635UbW/un8q+bBcTjpPKP+2h/wAaeL27HS7nH/bVv8aA5T6SiB81eD19Kv18wjUr9el9cj6TN/jTxrGqA5GpXYP/AF3b/GqTsJxPpuivJvhze6ldadePLd3U22YAFpGbHFdh5t9/fuPzNVzE8p1NFcr598P+Wlx+bUv2m+H/AC1n/WjmDlOowM5wKiu+LOf/AK5n+Vc59svh/wAtZaGvb1kKNK5UjBBHUflRzBYn0r7kn1FaFUNLBEcmRj5h/Kr9ZlBViz6vVerFn1f6CqjuJ7HP/EaQReF97SrEFuYvmY4H3q8fu7TSGd55bv8AekZGG3c+wFe865o1nrunGx1BXaAurkI205ByOa59fhp4YUY+yTH/ALbtVNXEnY8EliEjsUXr0HtUL2L7cmNsfSvoUfDrwuFC/YHx/wBfDjP60o+HXhX/AKBhz6+fIP8A2aizHdHzk8CKduCzeg5pyW7H/lj/AOPV9Fj4c+Ewxb+yvmPU/aJef/Hqtf8ACD+GfKjj/sqMrFnYC7HGevenqK6Pm1VMbrwVwc7WH+c16n4Y0+EQxXicsVGQCML7g969APgnwywAbRrc46ZBP9auWfhzRrGMR2mnQRIOiqOBTWhEld3RS0m5P2+OEfdbPI4B49K3rj/j2l/3D/Ko47G1ilEkdvGrjowHNSXH/HvL/uH+VVJ3GjA0n7sn4Vs2f3m+lY2k9JPoP61s2n32+lYrctnKfFxzH4BuXC7sTQ8Zxn5xXhi66ke8wafHBKeS4fJ/HIr3T4tpu+Ht7/syRH/x8V89yWplk3RbliYYBccn8BVNRe44OS2NA+JtQkVomEBjf1hU4P1xVy41UC0WK2u5w5AJARVAP4VSstPhjj2XcMm+X7u4bG4/uZ757Hg1KLOG3uInd5Hty/LbQOnVT6NWTUL6I6IudtSXTZr2bxPp8ty8hK3MfzNGeRvFfT/+NeG6Tey3l4skaAoJUzhuQMjH6V7lV05XujKtDltqc3a/8hSb6v8AzqPxUceE9VPpav8AyqSDjV5R/tP/ADqDxgceDtXP/Tq9Ig8P0mW4guzLZtOlxGhZHgGSuOpI7rjOa1jrdjcui3NuUiWSWRlWMFGZowoO0dPmGfbNZmjXENteSyTvsU28qKcE/MyEAce5q8w0KZiqZTG4xDlQQI+Fc+pfvSZfUS41G1fR5IUaQu1pbwgmIgbkYlufxrCIIPII+oxXSFNM/sW+tIr6MN5scsSSPwzCM7hn0ySAe5xSiHRpZx9oukYZt13NOflUofM/I4HtR1BbHM0pBU4YEH0IxXRXlpBp1lbT20OLk+XmRp1by9y5yy+/PUAAVkapdNc3KhgmIIxCpRt24L0O7v8AWgCnRRRQM9Y+EQ/4kV+f+nkf+giu/rg/hGP+KdvT/wBPZ/8AQFrvKDN7hRRRQIKKKKACiiigAqSGXyyeM5qOimBDJrWyVk+z52nGd/8A9amnXTji3H/ff/1qVrSBmLMmSTk80n2O3/55j86fMwshv9uSf88F/wC+jSf25N2hT8zUn2S3/wCeQo+yW/8AzyWjmYWRF/bc/wDzxj/Wk/tu4/55RfrU/wBlt/8Anin5UfZoP+eKflRzMLIg/tu4/wCeUX601tauT0WMfgatfZ4f+eSflR5EP/PJPyouwsip/bN1/wBM/wDvmmvq12ylSyYIwflq95MX/PNPypfKj/55p/3yKLsLIoaV1lHsK2bT/WN9KrKqr91QPoMVZtP9afpQtwZg/EuPzPAGpjAOFU4P+8K+eV1NkBhI27TwyHBUg9q+k/GtvLdeENSggieaV4gFRBksdw6CvDr3wFqajEOmXskx5dkhbaD6DjmnK19S4X5dDFaV5IXiNwWhk5Ib7xPuetWrfUBb2riaNJ5iNqyPz8uPusOh9j2qVfAfiMDjTr0f9u7VYh+HniCQZexux7GPFKyKvIPCuqsNVO4KEO1AB0+8K+kK8FsPAuu200TRaPJhWUsWIB4P1r3lc7RnriiCSbaJqO6SOdj41mUf7TVU8anHgvV/+vZh/Krrf8h2X/fP8qoeOTjwVqv/AFwI/UUnuSjwc9TSVNALck/aGkHzD7gzx3qw0Vg84WG5kjj8sktMn8XYDH86CyjRUjIgziUN8oIwD19KjpDJJJ5pQBLK74AA3HPTpUdFFABRRRQB698JRjwxdH1vG/8AQFrua4j4UDHhWY+t03/oK129Bm9wooooEFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAVNaf60/SoaASOhxTWgGlRXN3Yujcv5Zl28YwTjpVfyLo/wAEn51fMKx1lJx7Vyn2S5P/ACzb86X7Hc/88z+YpcwWOpLKoyWA+pppmiHWVP8AvoVzH2K4P8H60v2Cf+4Pzo5gsTswbXXKkEFzgg+1Z/jw48E6n/1zA/8AHhV62tJorhHYKADzhquX1jBqNnJaXcPmwSjDoc4PftUlHzgetJXup8BeHW/5hSj/ALaMP60n/CvfDp/5h4H/AG2b/GizK5keF0V7n/wrnw4eto4+kz/41XPw88Nn/l1nH0uWosHMjxSivaT8OvDfaC5H/by1MPw48O9luh/28GkHMjxmivZD8NtAPQ3Y+k3/ANamn4ZaIej3w/7aD/CmHMhfhUMeEWPrcv8AyFdpWdoGhQ6Fp32Kz81ot5fMpBOTWp5T+g/OizJbGUVJ5L+q0vkHuw/KizFciop0ibCOc5ptABRRRSAKKKazBc5zwM9KAHUVGkqOuVJxkDp601riJJTGzYYDOMfT/EU7MCaiooriOYkRknBIPGKRbiNgSC3GM/L69KLMLk1FRC4jMiICdz5wMelS0WAKKKKQBRRRQAUUUUAABJAHU1IIX9h+NMQ4kU+9W6pITIBAe7D8BSiBe7GpqKdkFyMQp6E/jS7I1/hUfWpwowOKQqN68DvVWFciBUdCKNy/3hU+B6D8qXA9KLAV9y+oo3L61LkZxS0WAiQBlBLH86b5SZPy55qeP7pHoTQetFgIBGg6IPypwUDov6VLSiiwEXPoaRVZsnOOfSp6an3T9TRYBmxvUflSbW9qmprnGKLAR7W9qNreg/OpAM0YoArTI7BeBwfWo/Kf0/WrjKSOKbtPpSaC5U8t/wC7+tHlv/dNWsY60UrDuU6hnm8peNu4gn5jhQB1JPYCpqxvEunS6rpV3YQziCS5g8tHbpndkg/UVBRPbapBM4EV9a3O5d+2E/MEzgt1ORnvxWhvTzCm9d45K5GfyrAsNFmh167vZmgAntoYFSMnMaoPmXpznA54qnaaHqMU9krsPMt9TkupbrcMyRNnC+uSCFx0GPpQB1QljOMSIcnA+Ycn0+tQW2oWl15/kXCMIJTFIc42uMZHP1rkYNB1KJrKP7IhW31uS8ZxIuDG2cEc/mOtVte0+4sfDGuLcwKFuNUSeJwQQysyY9x0NAWO/DKQSGUgcEgjikMkYXcZEC5xksMZ+tchq+janPda9NbWiGG7SGJLd5APM2n534IwccDJGcc0v9gXdxpfiSyuICq3kvnWhZlI3BFx06HcvNAHXeYm4rvXcMZG4cZ6UodS20Mpb0BGa5vTtJv4fEQ1C4CMlzZxm6XOQJ06Ae3P6U/QdKvtP1Ji8zyWRhO1J1UyQsWB2q45ZevX0FAG5NLIlxCiJEYzkys0u0oAOCB35+mKkWRHJCOrEdQGBxXOa1pt/d3WrSw24Jlsks7Yl1GQzEyN14xn8cVe03TWttdu5/JEVutvDbW+CPmVckkge5A59KALV1qdtBDfsJFd7GLzJUHb5SQPxxUtjdfabCGeQJHI0avIivuEZIzgmuen0q/n03VIGt8S6jqGZGDqMQblGRz/AHFHHqaLvRrye8u5Vi8qCa+gLRxsuXt41/Lljkg+lAHUK6soZGDL6g5FXdwPcc+9ZOn2cdok+xXBnlMr7mBySAM8cDp0FVbVNRDaeJIoo0VZBMA2dg/hA9Se/pVJiaN13KsMBSgBLHdyPwptvN5tvFI4CFxnGa53UV1mT+1TaxhWdI4bQhkHH8bHntk8e1MvrfVRLq32dWl8y0SOx+dQI2wQ3U8HOD+FO4WOrtZxNaxy8KGGRzVee72Xqx70xs3e9O0q3FvpdtCfmaKNULHkkgYJrG8QPbW+s289xcJDmBlAfgH5s8U3e2hD0NxJXkGVYEetWMn0rk4PEWjtp7rLqENu5OSBJ83FdRFKHiR1DMrKCCB14qrNbgrNXRGJP35XHOas1mvcxrqPlnO/djGPatDcf7jfpSQwXALc96Usvdh+defL4206TVnR7+RFMrRKChC5BIxn8K6vT9ThuLpIF375IvNRHG0lc4zg+9FwaaNUumPvCmpKjZ2kt9BTbiQpbyOynAUk81V0y4SffsBGPWgA1m7FppctwxKKmMseMcgVVtr4NYxTr5jK46mjxftHhm7aRA6LsZwegAcZP4DmuXtdeghuFtzMXKDBiiwAR2471MpNMuMOaNzubGbz4Ny9mI5p1y5QLwDmoNLdZbYsiNGN33enYVDrUskEcRRurHOfpVdCLGjESVyaJJY4gDI4UHpmoLFnktEctyQO1c/401WXTRaLGFcybidw9Mf41UVcT0OlFzA3SZD/AMCFSAgjIIIPcV5tYa9Lcq7SxRgK6oAGIyT9a73Si76XbMdoygPAptWEmTzSKrgHOcUVnX12U1FYdobpzVrz2/uis2y7EVIyhhhgCPQilpM847+lZjEREQYRVUHngYp1GMDJHFGD6H8qACobm2gu4fKuoUmjJBKOMjI6cVKCDnBBx1welLQAlLSKQwypBHqORR6e/SgBaKCCOox9aQcgEdD096AFoooPHWgAoo747+lHbPb1oAKKKKACiiigC5an9z+Ncl8QbWeZrB7e2knK7wfLjLEdPSustP8AVke9T1co88bEs8Zm8JXN9YrLBp1zFcmQ7mMbA469DjjmvXtPR49Nto5AQ6xKrbuuQKsU0yIOrqPxFUlZWEYd4NviGPHdkNb1Yl5tbXbcqwbO3oc9626ENnz+dGjs7a8m1SclhO4aOH5mUsSw49cc+leh+CwZdRs5hNJMFsdhacgyAHBAOOO4rJvfBer3F1rDm2Gy4uEe32yKRtAYcgn36Gui8IaJfabqTTXdt5Km3WMkOCGYYGcA8HAq0lqQ3K9t1/X/AADqNR4064/3DWfoH3ZPr/hV/UzjTZ/9yqGhkBGJOOTWb3NFsXdXhnuNKuIbUgTOuEJx1z71zmneGLmKcz3ot5pcgockFfyFdU1xAhw0yA+hYUw3tqOtxF/30KHFN6hd2sN0+1+yQGP1Yt98t+pqn4gH+jRHsH/pV37faf8APxH/AN9Vnaxd289qqQyh2Dg4Hpg0O1hLc0NM/wCQdD/u1wHxQuNup2UWfuws35t/9avQNOGNPgH+wKwvE/g+28QXKXL3c1vOiBBtAZdoJPQ9+euauLsJnkK381vvNvK0ZYYO09a960tDFpNnGeqwIP8Ax0V5/P8ACxTGxh1hy/YPAMfjg16SqhVCjoBgUN3Hoc/dfPrx7gMP0FX6zx82tyn0dq0Kxe5QVS1GOOQIJLSWfGcGLgr+oq7RSAz4rS2nMjPZyxMeCZCRv4Azwf8AOKkh020hlEscREg/i8xj/WrlFAypLptnKxaSAEkknDEZJOT0NSrbRLKsiqQ6gKDuPAqaigCnDpllBKJIoNjht2QzdfpmnmytjGUMWVLbyCx6+tWaKAKsFha27MYYtpcbW+YnI/Okg06zt/8AUwhOMcMemMevpVuigCqmn2kZQpDgoQV+Y8H86ctlboWKxkFgVPzHoeverFFAFWTT7WREV4QQgwvzHgfnQ9havMZXiy56ncf8atUUAFFFFAgooooAVXZeFYj6Gsd2vXJBaZhn1Na9FMDGFvdN/BJ+JoFjcHqg/EitmigZn2NlJFeRSPtCq2TzW8biFThpUB92AqjVG9tJJ5g6FcBccmmnYTVzb+0Qf89o/wDvsU4TRHpIh/4EK5n+z5/RP++qT7BcD+Ff++qfMKxu6sw/syXBBzj+dZ+m/wDHr/wI1RNlcf3P1FaNlG0VsFcYbJOKTdxpWK91ZyzXDOm3Bx1NRDTpv7yD8TWrRUjMv+zZO8i/rS/2a/eVfyrTooAGvfsdnGGj37QF4OM1GuuRH78Lj6EGiaJJk2yAkZzwcVXOnwHoXH41XMxWRdXWbQ9fMX6r/hUi6rZsf9dj/eUiss6anaRh9RTTpp7Sj8Vp8zCyG2J338r9ep/WtOqlnatbuzMwbIwMVbqBi7W/un8qNrf3T+VeE0Ux8p7ttb+6fyo2t/dP5V4TRQHKe7bW/un8qNrf3T+VeE0UBynu21v7p/Kja390/lXhNFAcp7ttb+6fyo2t/dP5V4TRQHKe7bW/un8qNrf3T+VeE0UBynu21v7p/Kja390/lXhNFAcp7ttb+6fyo2t/dP5V4TRQHKe7bW/un8qNrf3T+VeE0UBynu21v7p/Kja390/lXhNFAcp7ttb+6fyo2t/dP5V4TRQHKe7bW/un8qNrf3T+VeE0UBynu21v7p/Kja390/lXhNFAcp7ttb+6fyo2t/dP5V4TRQHKe7bW/un8qNrf3T+VeE0UBynu21v7p/Kja390/lXhNFAcp7ttb+6fyo2t/dP5V4TRQHKe7bW/un8qNrf3T+VeE0UBynu21v7p/Kja390/lXhNFAcp/9k="
+            alt="current Stash section at 390px"
+            style="display: block; width: 300px"
+          />
+          <div class="caption">
+            The Stash: the collection link row <strong>sits on top of</strong>
+            "Everything we've got.", and the five collage cards are 60–110 px
+            wide with 3 px captions.
+          </div>
+        </div>
+        <div class="frame" style="width: 170px">
+          <img
+            src="data:image/jpeg;base64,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"
+            alt="current full homepage at 390px"
+            style="display: block; width: 150px; margin: 10px"
+          />
+          <div class="caption">
+            Whole page: <strong>1165 px tall</strong> for five sections
+            that are ~3700 px on desktop. Section H2s 23.8 px, captions ~3 px.
+          </div>
+        </div>
+      </div>
+
+      <h2>2 · How the rebuild is structured (one rule, no risk to desktop)</h2>
+      <p class="lede">
+        One handoff point, the same one the header already uses:
+        <strong>below 1024 you get the new phone flow layout; at
+        <code>small:</code> and up the existing canvas renders unchanged</strong>.
+        Each stage component renders both trees; the canvas is wrapped in
+        <code>hidden small:block</code>, the phone layout is
+        <code>block small:hidden</code>.
+      </p>
+      <table>
+        <tr>
+          <th>tier</th>
+          <th>what renders</th>
+        </tr>
+        <tr>
+          <td>320–639 (no prefix)</td>
+          <td>phone layout — this sheet</td>
+        </tr>
+        <tr>
+          <td><code>sm:</code> 640 / <code>md:</code> 900</td>
+          <td>same phone layout, roomier: wider cards, more visible peek</td>
+        </tr>
+        <tr>
+          <td><code>small:</code> 1024 and up</td>
+          <td>the existing cqw canvas — byte-identical to what is live now</td>
+        </tr>
+      </table>
+      <div class="pick">
+        Why two trees instead of making the canvas responsive: the canvas is
+        how the 1440 fidelity was won (P4.3) and it is in production; touching
+        its math is how we would regress desktop. Hidden trees are
+        <code>display:none</code>, so their <code>next/image</code> children
+        never intersect and <strong>never fetch</strong> — a phone downloads
+        only its own photos. New code adds five small components plus
+        <strong>one</strong> shared utility in <code>globals.css</code>
+        (<code>.stage-flow</code> = the <code>.page-frame</code> gutter clamp
+        + vertical rhythm), because <code>.stage</code> has no inline padding
+        of its own and five files must not invent five gutters.
+      </div>
+
+      <h2>3 · § 01 Hero</h2>
+      <div class="row">
+        <div class="frame" id="m-hero">
+          <div class="mz">
+            <span class="wordmark">OutPaws<sup style="font-size: 12px">®</sup></span>
+            <span class="cart">Cart (0)</span>
+            <button class="burger" aria-label="Open menu">
+              <span></span><span></span><span></span>
+            </button>
+          </div>
+          <div class="inkrule"></div>
+          <div class="sec">
+            <p class="kicker">Issue 01 / The coastal zine</p>
+            <h1 class="h1">
+              Bad habits.<br />
+              <i>Good dog.</i>
+            </h1>
+            <div class="ph t15" style="aspect-ratio: 26/33; width: 100%">
+              <span class="tape"></span>
+              <img src="https://outpaws.us/img/dog-messy-rug-toys.jpg" alt="dog with torn rug toys" />
+            </div>
+            <p class="cap">FIG. 01 — 2:14 A.M., FLASH ON.</p>
+            <p class="body" style="margin-top: 18px; max-width: 34ch">
+              Vice-inspired toys for dogs who&apos;ve seen things. Squeaks
+              included. Apologies not.
+            </p>
+            <div style="margin-top: 20px">
+              <a class="hp-btn" href="#">Raid the stash →</a>
+            </div>
+            <div style="display: flex; align-items: center; gap: 20px; margin-top: 30px">
+              <div class="ph t-15" style="aspect-ratio: 9/11; width: 46%">
+                <span class="tape"></span>
+                <img src="https://outpaws.us/img/dog-balcony-toy.jpg" alt="dog on balcony with toy" />
+              </div>
+              <div class="stamp-circle" aria-hidden="true">
+                NEW<br />DROP<br />VOL. 01
+              </div>
+            </div>
+          </div>
+        </div>
+        <div style="max-width: 460px">
+          <h3>Changes vs the canvas</h3>
+          <table>
+            <tr>
+              <td>Masthead</td>
+              <td>28 px Bodoni 700, two lines, the italic cobalt line kept. The
+                canvas <code>white-space:nowrap</code> (a desktop bug fix) is
+                dropped — at 28 px both lines fit without it.</td>
+            </tr>
+            <tr>
+              <td>Photos</td>
+              <td>The design's real aspect ratios (26/33 and 9/11), the
+                12 px <code>zine.white</code> frame, the 6/8 ink shadow and the
+                centre tape all carry. Tilts come down from +3° / −5° to
+                <strong>±1.5°</strong> — at phone width a 5° tilt reads as a
+                mistake, not as a pinned photo.</td>
+            </tr>
+            <tr>
+              <td>CTA</td>
+              <td>Same <code>.hp-btn</code> slab (striped ink, −1°, cobalt on
+                hover/focus) sized in rem: <code>min-height:44px</code>, 14 px
+                label. On the canvas it is 14 px of cqw — 3.8 px at 390.</td>
+            </tr>
+            <tr>
+              <td>Stamp</td>
+              <td>92 px dashed cobalt circle, 12°, <code>aria-hidden</code>.
+                Pinned to the second photo instead of floating mid-canvas.</td>
+            </tr>
+            <tr>
+              <td>Fold</td>
+              <td>At 390×844 this puts kicker + masthead + most of the big
+                photo above the fold; intro + CTA land just under it. The CTA
+                is reachable with the thumb without scrolling sideways.</td>
+            </tr>
+          </table>
+          <div class="note">
+            Alt order (tick it if you prefer): kicker → masthead → intro → CTA →
+            photos. Shorter to the button, but the page opens with a paragraph
+            instead of a dog, and the "coastal zine" identity is weaker.
+          </div>
+        </div>
+      </div>
+
+      <h2>4 · § 02 The Vice Drawer — the rolodex</h2>
+      <p class="lede">
+        Drag it. This is the sideways rolodex you asked for: the design's three
+        card tilts, cards overlapped by 14 px so the stack reads as fanned index
+        cards, one card per snap. The fan-in as a card enters is
+        <code>animation-timeline: view()</code> — pure CSS, real Chromium and
+        Safari support, and where it is unsupported the cards simply snap. No
+        JavaScript ships for any of this.
+      </p>
+      <div class="row">
+        <div class="frame" id="m-vice">
+          <div class="sec">
+            <p class="kicker">§ 02 — The Vice Drawer <span class="swipehint">· swipe →</span></p>
+            <h2 class="h2">
+              Contraband,<br /><i style="font-weight: 500; font-style: italic">but cute.</i>
+            </h2>
+            <div class="track">
+              <a class="card fan t-15" style="width: calc(100% - 44px)">
+                <div class="ph" style="aspect-ratio: 19/20">
+                  <span class="tape"></span>
+                  <img src="https://outpaws-media.s3.us-east-2.amazonaws.com/static/steak-01.jpg" alt="Steak" />
+                </div>
+                <p class="title">Steak</p>
+                <p class="sub">Dry-aged. Never cooked. <span class="price">$14.99</span></p>
+              </a>
+              <a class="card fan t15" style="width: calc(100% - 44px)">
+                <div class="ph" style="aspect-ratio: 19/20">
+                  <span class="tape"></span>
+                  <img src="https://outpaws-media.s3.us-east-2.amazonaws.com/static/big-smoke-01.jpg" alt="Big Smoke" />
+                </div>
+                <p class="title">Big Smoke</p>
+                <p class="sub">Plush cigar. Squeaker inside. <span class="price">$24.10</span></p>
+              </a>
+              <a class="card fan t-1" style="width: calc(100% - 44px)">
+                <div class="ph" style="aspect-ratio: 19/20">
+                  <span class="tape"></span>
+                  <img src="https://outpaws-media.s3.us-east-2.amazonaws.com/static/brews-01.jpg" alt="Brews" />
+                </div>
+                <p class="title">Brews</p>
+                <p class="sub">Plush beer can. Squeaker inside. <span class="price">$14.10</span></p>
+              </a>
+            </div>
+            <p class="dots">01 / 03 — each card links to its dossier</p>
+            <p style="margin-top: 18px">
+              <a href="#" class="hp-card-link" style="font-family: var(--space); font-size: 13px; letter-spacing: .12em; text-transform: uppercase; display: inline-flex; min-height: 44px; align-items: center; color: var(--zine-ink); text-decoration: none">See the whole drawer →</a>
+            </p>
+          </div>
+        </div>
+        <div style="max-width: 460px">
+          <h3>The rolodex mechanics</h3>
+          <table>
+            <tr>
+              <td>Track</td>
+              <td><code>overflow-x:auto</code> + <code>scroll-snap-type:x mandatory</code>
+                + <code>scroll-snap-stop:always</code> on the track, never on
+                <code>body</code>. <code>overscroll-behavior-x:contain</code> so
+                a sideways flick never yanks the page.</td>
+            </tr>
+            <tr>
+              <td>Gutter</td>
+              <td>Track bleeds to the frame edge (<code>margin-inline:-24px</code>)
+                and re-pads 24 px, so the first card starts exactly on the
+                header wordmark's line and the last one can end there.</td>
+            </tr>
+            <tr>
+              <td>Peek</td>
+              <td>Card width is <code>calc(100% - 44px)</code> of the track —
+                298 px in a 342 px column at 390, 228 px at 320 — so the next
+                card is always visibly behind it. That peek <em>is</em> the swipe affordance; the tiny
+                mono "swipe →" in the kicker is the only extra hint.</td>
+            </tr>
+            <tr>
+              <td>Fan</td>
+              <td>−14 px overlap + the design's own tilts (−1.5 / +1.5 / −1°) +
+                the entry animation. This is decision 3: keep the fan here,
+                clean gaps elsewhere.</td>
+            </tr>
+            <tr>
+              <td>Tap</td>
+              <td>Whole card is one link; photo + title + price together are
+                ~350 px tall, so the target is enormous. Title 16 px, subline
+                16 px, price 20 px Bodoni — all legible at arm&apos;s length.</td>
+            </tr>
+            <tr>
+              <td>Data</td>
+              <td>Same three products the canvas uses (first three of
+                <code>vice-files</code>, falling back to three newest — and that
+                fallback is what runs today, see the flag in §0).</td>
+            </tr>
+          </table>
+          <div class="note">
+            A second drawer row (6 products = two rows) is <em>not</em>
+            proposed: §02 keeps three cards, §04 shows the rest. If you want all
+            six swipeable in §02 it is a one-line data change, and the page gets
+            longer before the manifesto.
+          </div>
+        </div>
+      </div>
+
+      <h2>5 · § 03 The Manifesto</h2>
+      <div class="row">
+        <div class="frame" id="m-manifesto">
+          <div class="band">
+            <p class="kicker">§ 03 — The Manifesto</p>
+            <h2 class="h2">
+              We don&apos;t make toys.<br />
+              <i>We make evidence.</i>
+            </h2>
+            <div class="notebox">
+              <span class="tape"></span>
+              01 — Dogs don&apos;t do polite.<br />
+              02 — Taste is a lifestyle, not a price tag.<br />
+              03 — If it isn&apos;t a little messy, it isn&apos;t ours.<br /><br />
+              — The Editors
+            </div>
+          </div>
+        </div>
+        <div style="max-width: 460px">
+          <table>
+            <tr>
+              <td>Band</td>
+              <td>Full-bleed cobalt with the design's slanted edges, kept
+                exactly: <code>clip-path</code> is percentage-based so it works
+                at any width. On phones the section height comes from the copy
+                instead of a canvas <code>aspect-ratio</code>.</td>
+            </tr>
+            <tr>
+              <td>Headline</td>
+              <td>26 px, two lines, italic second line — the same composition
+                as the canvas, reflowed instead of shrunk.</td>
+            </tr>
+            <tr>
+              <td>Note box</td>
+              <td>Moves from a 340 px side column to full column width, still
+                ink at 85% over the cobalt, tape still overlapping its top
+                edge. Rotation dropped (1.5° against a full-width block reads
+                as a rendering glitch); the tape keeps the -4° of physical
+                tape.</td>
+            </tr>
+            <tr>
+              <td>Copy</td>
+              <td>16 px / 1.7. Unchanged wording, including "— The Editors".
+                The design's bracketed <code>[KEEP COPY TO 40 WORDS…]</code>
+                note stays unrendered, as on desktop.</td>
+            </tr>
+          </table>
+        </div>
+      </div>
+
+      <h2>6 · § 04 The Stash — chips + collage track</h2>
+      <div class="row">
+        <div class="frame" id="m-stash">
+          <div class="sec">
+            <p class="kicker">§ 04 — The Stash <span class="swipehint">· swipe →</span></p>
+            <h2 class="h2">
+              Everything <i style="font-weight: 500; font-style: italic">we&apos;ve got.</i>
+            </h2>
+            <div class="chips">
+              <a href="#" class="on">All</a>
+              <span class="s">/</span><a href="#">Toys</a>
+              <span class="s">/</span><a href="#">Summer Essentials</a>
+              <span class="s">/</span><a href="#">Winter Layers</a>
+              <span class="s">/</span><a href="#">Everyday Basics</a>
+              <span class="s">/</span><a href="#">Limited Run</a>
+            </div>
+            <div class="track">
+              <a class="card t-1" style="width: calc(100% - 26px)">
+                <div class="ph" style="aspect-ratio: 4/5">
+                  <span class="tape"></span>
+                  <img src="https://outpaws-media.s3.us-east-2.amazonaws.com/static/steak-01.jpg" alt="Steak" />
+                </div>
+                <p class="title">Steak</p>
+              </a>
+              <a class="card t15" style="width: calc(100% - 112px)">
+                <div class="ph" style="aspect-ratio: 1/1">
+                  <span class="tape"></span>
+                  <img src="https://outpaws-media.s3.us-east-2.amazonaws.com/static/chill-pill-01.jpg" alt="Chill Pill" />
+                </div>
+                <p class="title">Chill Pill</p>
+              </a>
+              <a class="card t-15" style="width: calc(100% - 132px)">
+                <div class="ph" style="aspect-ratio: 5/6">
+                  <span class="tape"></span>
+                  <img src="https://outpaws-media.s3.us-east-2.amazonaws.com/static/paw-joint-01.jpg" alt="Paw Joint" />
+                </div>
+                <p class="title">Paw Joint</p>
+              </a>
+              <a class="card t1" style="width: calc(100% - 92px)">
+                <div class="ph" style="aspect-ratio: 27/38">
+                  <span class="tape"></span>
+                  <img src="https://outpaws-media.s3.us-east-2.amazonaws.com/static/big-smoke-01.jpg" alt="Big Smoke" />
+                </div>
+                <p class="title">Big Smoke</p>
+              </a>
+              <a class="exit card" style="width: calc(100% - 82px)">
+                <span class="big">Still<br />looking?</span>
+                <span class="go">View all →</span>
+              </a>
+            </div>
+            <p class="dots">5 newest + the exit card</p>
+          </div>
+        </div>
+        <div style="max-width: 460px">
+          <table>
+            <tr>
+              <td>Chips first</td>
+              <td>The canvas puts the link row at x 880, which is exactly what
+                collides with the headline at 390. Here it is a wrapped flow row
+                under the headline, 13 px mono with 42 px tap rows. Real
+                collection titles, all → <code>/store</code> (see the §0 flag).</td>
+            </tr>
+            <tr>
+              <td>Collage survives</td>
+              <td>The five design slots had different sizes, tilts and aspects —
+                that identity is what "collage" means, so it becomes
+                <strong>uneven card widths on one track</strong> (316 / 230 /
+                210 / 250) instead of a tidy grid. One feature card, then
+                smaller ones, each keeping its slot's aspect ratio and tilt.</td>
+            </tr>
+            <tr>
+              <td>Exit card</td>
+              <td>Decision 4: "Still looking?" is the last card in the track, so
+                the swipe ends on an ink block instead of the page edge. It
+                bottom-aligns to the track baseline (200 px tall) rather than
+                stretching to the tallest card, which made it an empty slab.</td>
+            </tr>
+            <tr>
+              <td>Alt (if the uneven track feels busy)</td>
+              <td>feature card full width, then a 2×2 grid of the remaining
+                four, then a full-width ink band. Safer, duller, more vertical
+                space. Say the word and I build that instead.</td>
+            </tr>
+          </table>
+        </div>
+      </div>
+
+      <h2>7 · § 05 Caught on film</h2>
+      <div class="row">
+        <div class="frame" id="m-ugc">
+          <div class="sec">
+            <p class="kicker">§ 05 — Caught on film <span class="swipehint">· swipe →</span></p>
+            <h2 class="h2">
+              @outpaws <i style="font-weight: 500; font-style: italic">in the wild</i>
+            </h2>
+            <div class="track" style="gap: 14px">
+              <div class="card t-15" style="width: calc(100% - 146px)">
+                <div class="ph" style="aspect-ratio: 15/19">
+                  <span class="tape"></span>
+                  <img src="https://outpaws.us/img/dog-held-rope-toy.jpg" alt="dog with rope toy" />
+                </div>
+              </div>
+              <div class="card t15" style="width: calc(100% - 146px)">
+                <div class="ph" style="aspect-ratio: 15/19">
+                  <span class="tape"></span>
+                  <img src="https://outpaws.us/img/dog-messy-rug-toys.jpg" alt="dog with rug toys" />
+                </div>
+              </div>
+              <div class="card t-1" style="width: calc(100% - 146px)">
+                <div class="ph" style="aspect-ratio: 15/19">
+                  <span class="tape"></span>
+                  <img src="https://outpaws.us/img/dog-balcony-toy.jpg" alt="dog on balcony" />
+                </div>
+              </div>
+            </div>
+            <p class="body" style="margin-top: 14px; max-width: 32ch">
+              Tag #outpaws. Flash on. Mess in frame. Best shots run in the next
+              issue.
+            </p>
+          </div>
+        </div>
+        <div style="max-width: 460px">
+          <table>
+            <tr>
+              <td>Track, not a 4-up</td>
+              <td>Four 150 px photos at 27% scale were 41 px each. Four 196 px
+                cards on a snap track is the honest fix — and this is the one
+                place where "swipe" is obviously right, because they are
+                snapshots, not products.</td>
+            </tr>
+            <tr>
+              <td>Not links</td>
+              <td>UGC photos go nowhere today, so they are not links (no fake
+                tap targets). When a real Instagram handle exists they can
+                become one link for the whole row.</td>
+            </tr>
+            <tr>
+              <td>Real count</td>
+              <td>Only <code>ugc1–3</code> have photography
+                (<code>ugc4</code> is <code>null</code> in
+                <code>lib/home-images.ts</code>), so three cards render — same
+                as desktop. When a fourth photo lands it just joins the track.</td>
+            </tr>
+          </table>
+        </div>
+      </div>
+
+      <h2>8 · Footer (one line, both skins get it)</h2>
+      <div class="row">
+        <div class="frame">
+          <div class="inkrule"></div>
+          <div class="ft-before">
+            © OUTPAWS / BUREAU OF CONTRABAND / SHIPS FROM MIAMI / INSTAGRAM /
+            EMAIL THE ZINE
+          </div>
+          <div class="caption"><strong>Before.</strong> 12 px, no vertical
+            padding on the links, wraps to three lines; INSTAGRAM and EMAIL are
+            ~14 px tall tap targets.</div>
+        </div>
+        <div class="frame">
+          <div class="inkrule"></div>
+          <div class="ft-after">
+            <span>© OUTPAWS</span><span aria-hidden="true">/</span>
+            <span>BUREAU OF CONTRABAND</span><span aria-hidden="true">/</span>
+            <span>SHIPS FROM MIAMI</span><span aria-hidden="true">/</span>
+            <a href="#">INSTAGRAM</a><span aria-hidden="true">/</span>
+            <a href="#">EMAIL THE ZINE</a>
+          </div>
+          <div class="caption"><strong>After (proposed).</strong> Same flex row,
+            13 px mono, each item padded to a 44 px row. Copy and links
+            untouched, placeholders stay.</div>
+        </div>
+      </div>
+
+      <h2>9 · Drawer separation (P7 Step 1 polish — decision 6)</h2>
+      <div class="row">
+        <div class="frame">
+          <div style="position: relative; height: 380px; background: var(--zine-paper)">
+            <div style="position: absolute; inset: 0; background: rgba(59, 38, 22, 0.35)"></div>
+            <div style="position: absolute; top: 56px; bottom: 0; right: 0; width: min(320px, 84%); background: var(--zine-paper); border-left: 2px solid var(--zine-ink)">
+              <div style="padding: 14px 16px; font-family: var(--space); font-size: 13px; letter-spacing: .14em; text-transform: uppercase">
+                The Stash<br />The Zine<br />Account<br />Cart (0)
+              </div>
+            </div>
+          </div>
+          <div class="caption"><strong>Today.</strong> Backdrop at ~35% ink and
+            the panel uses the same paper token as the page, so the dimming is
+            doing all the edge definition.</div>
+        </div>
+        <div class="frame">
+          <div style="position: relative; height: 380px; background: var(--zine-paper)">
+            <div style="position: absolute; inset: 0; background: rgba(59, 38, 22, 0.55)"></div>
+            <div style="position: absolute; top: 56px; bottom: 0; right: 0; width: min(320px, 84%); background: var(--zine-paper); border-left: 2px solid var(--zine-ink); box-shadow: -8px 0 0 rgba(59, 38, 22, 0.12)">
+              <div style="padding: 14px 16px; font-family: var(--space); font-size: 13px; letter-spacing: .14em; text-transform: uppercase">
+                The Stash<br />The Zine<br />Account<br />Cart (0)
+              </div>
+            </div>
+          </div>
+          <div class="caption"><strong>Proposed.</strong> Backdrop to
+            <code>rgba(59,38,22,.55)</code> plus one hard-edged ink shadow
+            offset — the same treatment the polaroid frames use
+            (<code>6px 8px 0</code>), so it reads as the house style rather
+            than a Material blur. No new colour.</div>
+        </div>
+      </div>
+      <p class="lede">
+        The other Step 1 polish item — the burger and cart pill are missing from
+        the server-rendered HTML and appear at hydration — is a code fix with
+        nothing to preview. I would leave it for a polish commit unless you want
+        it in this one.
+      </p>
+
+      <h2>10 · The whole page, end to end</h2>
+      <p class="lede">
+        Everything above, in order, in one 390 px column (the frames below are
+        cloned from the mocks above, so they are identical — sheet glue only, no
+        shipped code). This is the thing to judge: rhythm, gutters, how long the
+        page is. Total height is <strong>≈3750 px</strong> of scroll (measured in
+        Chromium on this very sheet at 390 px), where today&apos;s miniature is 1165 px; the canvas on desktop stays
+        ~3680 px + footer.
+      </p>
+      <div class="row">
+        <div class="frame" id="composite">
+          <div class="mz">
+            <span class="wordmark">OutPaws<sup style="font-size: 12px">®</sup></span>
+            <span class="cart">Cart (0)</span>
+            <button class="burger" aria-label="Open menu">
+              <span></span><span></span><span></span>
+            </button>
+          </div>
+          <div class="inkrule"></div>
+        </div>
+      </div>
+
+      <h2>11 · Type ramp and the floors this page must not break</h2>
+      <table>
+        <tr>
+          <th>element</th>
+          <th>phone 320–639</th>
+          <th>640+</th>
+          <th>900+</th>
+          <th>1024+ (canvas, unchanged)</th>
+        </tr>
+        <tr>
+          <td>Hero masthead</td>
+          <td><strong>28 px</strong> Bodoni 700</td>
+          <td>34</td>
+          <td>40</td>
+          <td>140 px cqw</td>
+        </tr>
+        <tr>
+          <td>Section H2</td>
+          <td>24 (manifesto 26 — it is the one band with air)</td>
+          <td>28</td>
+          <td>32</td>
+          <td>88 px cqw</td>
+        </tr>
+        <tr>
+          <td>Kicker / nav label</td>
+          <td>13 mono, 0.2em</td>
+          <td>13</td>
+          <td>13</td>
+          <td>12 px cqw</td>
+        </tr>
+        <tr>
+          <td>Body</td>
+          <td>16 / 1.6</td>
+          <td>16</td>
+          <td>16</td>
+          <td>15 px cqw</td>
+        </tr>
+        <tr>
+          <td>Card title / subline</td>
+          <td>16 mono (700 / 400)</td>
+          <td>16</td>
+          <td>16</td>
+          <td>14 / 12 px cqw</td>
+        </tr>
+        <tr>
+          <td>Price</td>
+          <td>20 Bodoni</td>
+          <td>20</td>
+          <td>24</td>
+          <td>12 px cqw</td>
+        </tr>
+        <tr>
+          <td>Button label</td>
+          <td>14 mono 700, 44 px tall</td>
+          <td>14</td>
+          <td>14</td>
+          <td>14 px cqw</td>
+        </tr>
+      </table>
+      <table>
+        <tr>
+          <th>floor</th>
+          <th>on this page</th>
+        </tr>
+        <tr>
+          <td>Gutter 24 px, one shared utility</td>
+          <td>cards, chips, copy and the header wordmark all start on the same
+            line; tracks bleed and re-pad instead of shrinking the gutter</td>
+        </tr>
+        <tr>
+          <td>44×44 tap targets</td>
+          <td>cards (huge), chips (padded rows), CTA, footer links, "see the
+            whole drawer"</td>
+        </tr>
+        <tr>
+          <td>No horizontal scroll on <code>body</code></td>
+          <td>all three swipers snap inside their own track; the harness
+            assertion stays true at 320</td>
+        </tr>
+        <tr>
+          <td>No hover-only affordance</td>
+          <td><code>.hp-btn</code> cobalt swap already has a
+            <code>:focus-visible</code> ring; cards get the same on focus</td>
+        </tr>
+        <tr>
+          <td><code>prefers-reduced-motion</code></td>
+          <td>the rolodex entry animation and the tape/tilt rotation stay, the
+            scroll-driven transform is dropped</td>
+        </tr>
+        <tr>
+          <td>Nothing hidden without a counterpart</td>
+          <td>the canvas is <code>hidden small:</code> with the phone tree
+            beside it — the rule that bit checkout, enforced per section</td>
+        </tr>
+      </table>
+
+      <h2>12 · Build order, files, verification</h2>
+      <table>
+        <tr>
+          <th>step</th>
+          <th>what</th>
+        </tr>
+        <tr>
+          <td>2a</td>
+          <td><code>.stage-flow</code> utility in <code>globals.css</code> +
+            hero phone component (<code>modules/home/stages/phone/hero.tsx</code>)
+            — proves the scaffold, one screenshot diff against desktop</td>
+        </tr>
+        <tr>
+          <td>2b</td>
+          <td>Vice Drawer rolodex + Manifesto</td>
+        </tr>
+        <tr>
+          <td>2c</td>
+          <td>The Stash + Caught on film + footer</td>
+        </tr>
+        <tr>
+          <td>2d</td>
+          <td>harness + docs: extend <code>tools/mobile-check.mjs</code> with a
+            computed font-size floor (body ≥ 16, mono labels ≥ 13, H2 ≥ 24), a
+            44×44 tap-target audit, "exactly one visible H1/H2 per section" (so
+            the two trees cannot both be visible), and a check that each swiper
+            track scrolls without growing <code>document.scrollWidth</code>;
+            then <code>tsc --noEmit</code>, <code>next lint</code>, screenshots
+            at 320/390/414 + 1024/1440 and the 639/640/899/900/1023/1024
+            handoff probe; TOKENS.md §4 gets the homepage contract; TASKLOG
+            entry.</td>
+        </tr>
+        <tr>
+          <td>ship</td>
+          <td>commit per sub-step, push <code>master</code>, CI builds
+            <code>storefront</code>, on the box <code>compose pull storefront &&
+            up -d</code>, then the same harness pointed at
+            <code>BASE=https://outpaws.us</code>. Keep one previous
+            <code>sha-</code> tag as the rollback, delete the older one.</td>
+        </tr>
+      </table>
+      <p class="lede">
+        Files touched: five new
+        <code>apps/storefront/src/modules/home/stages/phone/*.tsx</code>, five
+        existing stage wrappers (one class + one import each),
+        <code>src/styles/globals.css</code> (one utility), the footer
+        component, <code>TOKENS.md</code>, <code>TASKLOG.md</code>,
+        <code>tools/mobile-check.mjs</code>. No new dependencies, no backend
+        change, no desktop style change.
+      </p>
+    </div>
+
+    <script>
+      // Sheet glue only: clone the five section mocks into the composite frame
+      // so the end-to-end column is provably the same markup as above.
+      const target = document.getElementById("composite");
+      for (const id of ["m-hero", "m-vice", "m-manifesto", "m-stash", "m-ugc"]) {
+        const src = document.getElementById(id);
+        const holder = document.createElement("div");
+        holder.innerHTML = src.innerHTML;
+        holder.querySelectorAll("[id]").forEach((n) => n.removeAttribute("id"));
+        // the composite already has exactly one chrome strip at its top
+        holder.querySelectorAll(".mz, .inkrule").forEach((n) => n.remove());
+        while (holder.firstChild) target.appendChild(holder.firstChild);
+        if (id === "m-ugc") {
+          const ft = document.createElement("div");
+          ft.innerHTML =
+            '<div class="inkrule"></div><div class="ft-after"><span>© OUTPAWS</span>' +
+            '<span aria-hidden="true">/</span><span>BUREAU OF CONTRABAND</span>' +
+            '<span aria-hidden="true">/</span><span>SHIPS FROM MIAMI</span>' +
+            '<span aria-hidden="true">/</span><a href="#">INSTAGRAM</a>' +
+            '<span aria-hidden="true">/</span><a href="#">EMAIL THE ZINE</a></div>';
+          while (ft.firstChild) target.appendChild(ft.firstChild);
+        }
+      }
+    </script>
+  </body>
+</html>
