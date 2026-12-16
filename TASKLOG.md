@@ -1403,3 +1403,32 @@ Acceptance test for that step, before any import: upload one throwaway image in 
 2. Authorize.net payment provider (LLC first). Until then the site still takes **unpaid** orders.
 3. Owner console: `outpaws-backups` + S3 policy on `outpaws-prod-role` → uncomment `BACKUP_S3_BUCKET` in `deploy/.env` → `backup.sh` → restore drill (last off-box copy is still Nov 3).
 4. Sync `initial-data-seed.ts` to the US-only bands so a reseed can never undo Phase H.
+
+## Phase P7.0 — mobile taxonomy: the two-tier breakpoint gap that broke the site — 2026-12-16
+
+**Root cause found, and it is one line.** `apps/storefront/tailwind.config.js` defines its own `extend.screens` — `2xsmall:320, xsmall:512, small:1024, medium:1280, large:1440, xlarge:1680, 2xlarge:1920` — **nothing between 320 and 1024**. A 390 px phone therefore receives styles written against the 1440 px `.dc.html` artboards. Verified the second taxonomy is also live: `@medusajs/ui-preset` exports only `{content, plugins}` (no `theme.screens`), so Tailwind's defaults `sm/md/lg/xl/2xl` = 640/768/1024/1280/1536 remain active. Current usage split: **53 × `small:`** (OutPaws pages, artboard-derived) and **33 × default prefixes** (`sm:16, lg:14, md:3, xl:4`, mostly starter components). Both work; neither is renamed.
+
+**Change (config only, no page touched):**
+- Added `sm: 640px` and `md: 900px` to `extend.screens`, plus a taxonomy comment: **no prefix = phone (write mobile first), `sm:` = 640, `md:` = 900 (tablet), `small:` = 1024 desktop**; new code must not introduce bare `lg:`/`xl:` because `small:`/`medium:` already mean those widths in this project.
+- `sm: 640` equals Tailwind's default, so **zero behaviour change for the 16 existing `sm:` usages**. `md:` moves 768 → 900, affecting exactly **3** starter usages (`checkout/components/shipping/index.tsx` ×2 `md:pt-0`, `order/components/onboarding-cta/index.tsx` `md:items-center`): their tablet padding engages 132 px later. Cosmetic, and inside a range that is broken today. `lg/xl/2xl` untouched (verified below).
+- `TOKENS.md` new §4: breakpoint table, **phone type ramp** (wordmark 30→34→38, H1 28px at phone, body never below 16 px because iOS zooms inputs under that, mono nav labels stay 0.8125rem), interaction floor (44×44 tap targets, 16 px inputs, no horizontal scroll at 320 px, `env(safe-area-inset-bottom)` on fixed bars), the header/drawer contract, and an explicit **"what does not carry to mobile"** list (nav `translate-y` stagger, ±2° tilts, `lg:ml-*` masthead offsets, absolute artboard coordinates).
+- Review sheet `my-store-backend/outpaws/tools/mobile-spec.html`: the proposed phone header (both zine + dossier skins), the drawer frame, the type ramp, the rules table. Tokens only, no new colours or fonts; not imported by the app.
+
+**Verified:** `resolveConfig` on the edited file → `sm 640, md 900, lg 1024, xl 1280, 2xl 1536, 2xsmall 320, xsmall 512, small 1024, medium 1280, large 1440` (i.e. `md` is the only default redefined, as intended). Full `npm run build` in `apps/storefront` → **exit 0**, all routes compiled.
+
+**Findings that change the P7 work, recorded now:**
+- The starter's mobile nav is **gone** — `modules/layout/components/` has `side-menu` (a desktop footer drawer), no `mobile-nav`, no burger. Header is self-labelled: *"Desktop-only for now (mobile pass is P7)"*.
+- **Checkout renders nothing below 1024**: `src/app/[countryCode]/(checkout)/layout.tsx` is in the `hidden small:` set, so the mobile funnel is closed, not merely ugly. Seven files hide below `small:` without a mobile counterpart (`cart-dropdown`, `account/overview`, `account-nav`, `payment-container`, `cart/item`, `cart/templates/items`, checkout layout).
+- A `products/components/product-actions/mobile-actions.tsx` already exists (fixed bottom bar, `lg:hidden`) — unused scaffolding to build on for the PDP.
+- Route names, for the nav spec: homepage is the zine header at `/[countryCode]`; catalogue is **`/store`** ("The Stash"); `/zine` is the manifesto page — the "zine" word means two different things in this repo, worth watching when the drawer labels get written.
+
+**Files touched**
+- `apps/storefront/tailwind.config.js` (2 tiers + taxonomy comment)
+- `apps/storefront/TOKENS.md` (§4 mobile spec)
+- `my-store-backend/outpaws/tools/mobile-spec.html` (new review sheet)
+
+**NEXT — resume here**
+1. Owner reviews `tools/mobile-spec.html` (phone header + drawer + type ramp). Sign-off or notes, then Step 1.
+2. **Step 1 — global header:** responsive `ZineHeader`/`DossierHeader` below `small:`, new `mobile-nav` (burger 44×44, `aria-expanded`, drawer `min(20rem,84vw)`, scroll-lock, focus trap, close on Esc/backdrop/route change), cart pill with the server-rendered count.
+3. Steps 2+ once chrome is locked: homepage → PDP (build on `mobile-actions.tsx`) → `/store` → cart+checkout (delete the desktop-only gate) → manifesto/account/footer. Verification plan: Playwright + headless Chromium on the dev machine (dev-only tool, nothing added to the app) screenshotting 320/390/414 × 7 routes, failing on horizontal overflow — needs local `docker compose up` (Postgres+Redis+backend, local seed) to shoot real data.
+4. Deploy note: this commit alone changes almost nothing visible, so deploy it **with** Step 1 as the first P7 production push.

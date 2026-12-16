@@ -63,9 +63,35 @@ module.exports = {
       maxWidth: {
         "8xl": "100rem",
       },
+      // ------------------------------------------------------------------
+      // Breakpoint taxonomy — P7 Step 0 (2026-12-16). Read before adding a prefix.
+      //
+      // Two scales are live in this codebase and they do NOT collide:
+      //  1. The OutPaws names below (`extend.screens`): small:1024 / medium:1280 /
+      //     large:1440 / xlarge:1680 / 2xlarge:1920. They were drawn against the
+      //     1440px `.dc.html` artboards, so `small:` and up mean DESKTOP widths.
+      //     53 usages exist — do not rename or repoint them.
+      //  2. Tailwind's own defaults (sm/md/lg/xl/2xl = 640/768/1024/1280/1536),
+      //     inherited because `@medusajs/ui-preset` exports no `theme.screens`
+      //     (verified against the installed preset). 33 usages exist, almost all
+      //     in starter components. Legacy, still working, no need to churn them.
+      //
+      // The gap that caused P7: nothing between 320px and 1024px, so a 390px phone
+      // got styles written for 1024px+. Closed by the two explicit tiers below.
+      //
+      // NEW WORK USES ONLY THESE FOUR:
+      //   (no prefix) = 320-639  phone — the mobile layout is the DEFAULT, write it first
+      //   sm:         = 640      large phone / landscape
+      //   md:         = 900      tablet
+      //   small:      = 1024     desktop, i.e. the existing artboard-driven styles
+      // Do not introduce bare `lg:` / `xl:` in new code: `small:` / `medium:` already
+      // mean those widths here, and mixing the two taxonomies is how pages break.
+      // ------------------------------------------------------------------
       screens: {
         "2xsmall": "320px",
         xsmall: "512px",
+        sm: "640px",
+        md: "900px",
         small: "1024px",
         medium: "1280px",
         large: "1440px",

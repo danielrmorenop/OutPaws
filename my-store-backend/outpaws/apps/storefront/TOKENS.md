@@ -66,9 +66,58 @@ Space Mono and IBM Plex Mono are exposed as **separate** tokens on purpose (Home
 | `.tape` + `.tape-dossier` (96×26, `rgba(214,196,150,.6)`, border `rgba(59,38,22,.14)`) | `.tape` in `PDP.dc.html` |
 | `.stamp` (+ `:hover` / `:active` / `:focus-visible`) | `.stamp` in `Manifesto.dc.html` lines 33–36 (44px/1 Black Ops One, 7px double border, rotate −4deg, opacity .92, red text-shadow) |
 
+## 4. Mobile (P7) — taxonomy and locked rules
+
+No phone artboards exist (all seven `*.dc.html` are 1440 px), so mobile is **designed from these tokens**, not scaled from the artboards. The master plan's standing rule applies: never scale an absolute-positioned 1440 layout down — rebuild it as flow/flex/grid.
+
+### Breakpoints (`tailwind.config.js`)
+
+| prefix | width | meaning |
+|---|---|---|
+| *(no prefix)* | 320–639 | **phone — the default.** Write the mobile layout first, then add desktop overrides |
+| `sm:` | 640 | large phone / landscape |
+| `md:` | 900 | tablet |
+| `small:` | 1024 | desktop — the existing artboard-driven styles (53 existing usages, untouched) |
+| `medium:` / `large:` / `xlarge:` | 1280 / 1440 / 1680 | wider desktop |
+
+Legacy Tailwind defaults (`sm/md/lg/xl` at 640/768/1024/1280, 33 usages, almost all starter components) remain valid but are **not** to be extended: new code uses only `(none)`, `sm:`, `md:`, `small:`.
+
+### Type at 390 px
+
+| element | token | 320–639 | 640+ | 1024+ (current) |
+|---|---|---|---|---|
+| Wordmark "OutPaws®" | `font-serif` bold | 1.875rem (30) | 2.125rem (34) | 2.375rem (38) |
+| Page H1 (PDP name) | `font-serif` bold | 1.75rem (28) | 2.125rem | 3rem |
+| Section H2 | `font-serif` | 1.5rem (24) | 1.75rem | 2.125rem |
+| Body | `font-plex` / `font-space` | 1rem / 1.5 line-height — **never below 16px**, it is also the input zoom floor | 1rem | 1rem |
+| Eyebrow / nav label | `font-space` uppercase `tracking-[0.14em]` | 0.8125rem (keeps the identity; mono does not need shrinking) | 0.8125rem | 0.8125rem |
+| Price | `font-serif` | 1.25rem | 1.5rem | 1.5rem |
+
+Type ramps use `clamp()` inside a token size rather than inventing one-off pixel values.
+
+### Interaction floor (applies to every page)
+
+- Tap targets **≥ 44×44 px**; ≥ 8 px between adjacent targets (mono nav links get padding, not smaller text).
+- Inputs and `<select>` at **16 px** — below that iOS zooms the page on focus and the layout shifts.
+- No hover-only affordance: hover states must also exist as focus/active states.
+- No horizontal page scroll at 320 px — swipers use `overflow-x: auto` + scroll-snap on their own track, never on `body`.
+- Fixed elements (bottom action bar, toast) respect `env(safe-area-inset-bottom)`.
+
+### Header + drawer contract (the global chrome)
+
+- Same two variants as desktop: **zine** (homepage, `zine.paper` + ink rule) and **dossier** (every other page), driven by the existing path check in `modules/layout/components/header/index.tsx`.
+- Below `small:`: wordmark left, **hamburger** right (44×44, `aria-expanded`, `aria-controls`), cart pill next to it. The nav links move into a **drawer** — right slide-in, `min(20rem, 84vw)`, `z-50`, full-height, same paper background as the active variant, 2px ink rule, links stacked at 44 px, staggered `translate-y` offsets **disabled** (they read as broken at phone width).
+- Drawer behaviour: body scroll lock while open, close on `Esc` / backdrop tap / route change, `role="dialog"` + `aria-modal`, focus trapped and returned to the hamburger, no layout shift on open.
+- Cart count stays server-rendered in the pill (single source, as today).
+
+### What does NOT carry to mobile
+
+`translate-y` nav stagger, `-rotate-2` / `rotate-2` wordmark and cart-tilt, the `lg:ml-24` style masthead offsets, `absolute` artboard coordinates, and any `hidden small:` content without a mobile replacement. Every hidden desktop block needs an explicit mobile counterpart, or it must be deleted.
+
 ## Files changed
 
 - `apps/storefront/tailwind.config.js` — `zine`/`dossier` color groups; `serif`/`space`/`plex`/`stencil` font tokens (existing `@medusajs/ui-preset` and `grey` scale untouched)
 - `apps/storefront/src/app/layout.tsx` — `next/font/google` loading + CSS variables on `<html>`
 - `apps/storefront/src/styles/globals.css` — `:root` token variables; `.grain-*`, `.tape*`, `.stamp` utilities
 - `apps/storefront/TOKENS.md` — this file
+- P7 Step 0 (2026-12-16): `apps/storefront/tailwind.config.js` — added the `sm: 640` / `md: 900` phone+tablet tiers and the taxonomy comment above; **no existing screen value was repointed**. `TOKENS.md` §4 — breakpoint table, phone type ramp, interaction floor, header/drawer contract. Review sheet: `tools/mobile-spec.html`.

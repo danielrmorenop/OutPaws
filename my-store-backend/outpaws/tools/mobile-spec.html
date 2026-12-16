@@ -1,0 +1,497 @@
+<!doctype html>
+<!--
+  OutPaws — P7 Step 0 mobile spec sheet (review artifact, not shipped code).
+
+  Purpose: lock the header/drawer contract and the phone type ramp BEFORE any page
+  is refactored. Everything here uses only the real tokens from
+  apps/storefront/TOKENS.md (zine.* / dossier.* colours, the four font tokens) and
+  the breakpoint tiers just added to tailwind.config.js (no-prefix 320-639, sm 640,
+  md 900, small 1024).
+
+  Open in a browser, review, approve or send changes. Nothing in this file is
+  imported by the app; the fonts are the same Google families next/font loads.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>OutPaws — P7 Step 0 · mobile spec</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,wght@0,400;0,700;1,500&family=IBM+Plex+Mono:wght@400;500;700&family=Space+Mono:wght@400;700&family=Black+Ops+One&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --zine-paper: #efe6d2;
+        --zine-ink: #3b2616;
+        --zine-cobalt: #4a6a9e;
+        --zine-white: #fffdf6;
+        --dossier-paper: #f8f4e7;
+        --dossier-card: #fffdf7;
+        --dossier-band: #efe8d3;
+        --dossier-manila: #e2d4a6;
+        --dossier-ink: #3b2616;
+        --dossier-ink-soft: #6b5440;
+        --dossier-navy: #3f5f98;
+        --dossier-stamp: #b5382b;
+        --serif: "Bodoni Moda", Didot, serif;
+        --space: "Space Mono", ui-monospace, monospace;
+        --plex: "IBM Plex Mono", ui-monospace, monospace;
+        --stencil: "Black Ops One", Impact, sans-serif;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #ded3bd;
+        color: var(--dossier-ink);
+        font-family: var(--plex);
+        font-size: 14px;
+        line-height: 1.6;
+      }
+      .sheet {
+        max-width: 1100px;
+        margin: 0 auto;
+        padding: 32px 20px 96px;
+      }
+      h1 {
+        font-family: var(--serif);
+        font-size: 34px;
+        margin: 0 0 4px;
+      }
+      h2 {
+        font-family: var(--serif);
+        font-size: 22px;
+        margin: 44px 0 6px;
+        border-bottom: 2px solid var(--dossier-ink);
+        padding-bottom: 6px;
+      }
+      h3 {
+        font-family: var(--plex);
+        font-size: 12px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        margin: 26px 0 8px;
+      }
+      p.lede {
+        margin: 0 0 8px;
+        color: var(--dossier-ink-soft);
+      }
+      .row {
+        display: flex;
+        gap: 20px;
+        flex-wrap: wrap;
+        align-items: flex-start;
+      }
+      .frame {
+        border: 1px solid rgba(59, 38, 22, 0.35);
+        background: var(--dossier-paper);
+        box-shadow: 4px 6px 0 rgba(59, 38, 22, 0.15);
+      }
+      .frame.w390 {
+        width: 390px;
+      }
+      .frame.w1440 {
+        width: 100%;
+      }
+      .caption {
+        font-size: 12px;
+        color: var(--dossier-ink-soft);
+        padding: 8px 10px;
+        background: var(--dossier-band);
+        border-top: 1px solid rgba(59, 38, 22, 0.2);
+      }
+      code {
+        font-family: var(--space);
+        font-size: 12px;
+        background: rgba(59, 38, 22, 0.08);
+        padding: 1px 4px;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        margin-top: 10px;
+        font-size: 13px;
+      }
+      th,
+      td {
+        border: 1px solid rgba(59, 38, 22, 0.25);
+        padding: 7px 9px;
+        text-align: left;
+        vertical-align: top;
+      }
+      th {
+        background: var(--dossier-band);
+        font-family: var(--plex);
+        font-size: 11px;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+      }
+      .note {
+        border-left: 4px solid var(--dossier-stamp);
+        padding: 8px 12px;
+        background: var(--dossier-card);
+        margin: 12px 0;
+      }
+
+      /* ---------- header: DESKTOP (unchanged, for reference) ---------- */
+      .hz {
+        background: var(--zine-paper);
+        padding: 26px 32px 22px;
+        display: flex;
+        align-items: center;
+        gap: 32px;
+      }
+      .hz .wordmark,
+      .mz .wordmark {
+        font-family: var(--serif);
+        font-weight: 700;
+        line-height: 1;
+        color: var(--zine-ink);
+        transform: rotate(-2deg);
+        display: inline-block;
+      }
+      .hz .wordmark {
+        font-size: 38px;
+      }
+      .hz nav,
+      .mz nav.links {
+        display: flex;
+        gap: 40px;
+        flex: 1;
+        justify-content: center;
+      }
+      .navlabel {
+        font-family: var(--space);
+        font-size: 13px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--zine-ink);
+        white-space: nowrap;
+      }
+      .hz .cart {
+        font-family: var(--space);
+        font-size: 13px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        background: var(--zine-white);
+        padding: 6px 12px;
+        transform: rotate(2deg);
+      }
+      .rule {
+        height: 2px;
+        background: var(--zine-ink);
+        transform: rotate(-0.25deg);
+      }
+
+      /* ---------- header: PHONE (proposed) ---------- */
+      .mz {
+        background: var(--zine-paper);
+        padding: 14px 16px 12px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .mz .wordmark {
+        font-size: 30px;
+        flex: 1;
+      }
+      .mz .cart {
+        font-family: var(--space);
+        font-size: 13px;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        background: var(--zine-white);
+        padding: 10px 12px;
+        min-height: 44px;
+        display: flex;
+        align-items: center;
+      }
+      .burger {
+        width: 44px;
+        height: 44px;
+        border: 2px solid var(--zine-ink);
+        background: transparent;
+        display: grid;
+        gap: 6px;
+        align-content: center;
+        justify-items: stretch;
+        padding: 0 9px;
+      }
+      .burger span {
+        height: 2px;
+        background: var(--zine-ink);
+        display: block;
+      }
+      .mz nav.links {
+        display: none;
+      }
+
+      /* ---------- drawer (proposed) ---------- */
+      .stage {
+        position: relative;
+        overflow: hidden;
+        background: var(--zine-paper);
+        height: 480px;
+      }
+      .stage .pagehint {
+        padding: 16px;
+        color: var(--zine-ink);
+        opacity: 0.45;
+        font-family: var(--plex);
+      }
+      .scrim {
+        position: absolute;
+        inset: 0;
+        background: rgba(59, 38, 22, 0.35);
+      }
+      .drawer {
+        position: absolute;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        width: 84%;
+        background: var(--zine-paper);
+        border-left: 2px solid var(--zine-ink);
+        padding: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+      .drawer .top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        min-height: 44px;
+      }
+      .x {
+        width: 44px;
+        height: 44px;
+        border: 2px solid var(--zine-ink);
+        display: grid;
+        place-items: center;
+        font-family: var(--space);
+        font-size: 18px;
+      }
+      .drawer a {
+        font-family: var(--space);
+        font-size: 15px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--zine-ink);
+        text-decoration: none;
+        min-height: 44px;
+        display: flex;
+        align-items: center;
+        border-bottom: 1px solid rgba(59, 38, 22, 0.18);
+      }
+      .drawer a.on {
+        color: var(--zine-cobalt);
+      }
+      .drawer .fine {
+        margin-top: auto;
+        font-size: 11px;
+        color: var(--dossier-ink-soft);
+      }
+      .ruler {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 11px;
+        color: var(--dossier-ink-soft);
+      }
+      .swatch {
+        width: 22px;
+        height: 22px;
+        border: 1px solid rgba(59, 38, 22, 0.4);
+        display: inline-block;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="sheet">
+      <h1>OutPaws · P7 Step 0</h1>
+      <p class="lede">
+        Mobile chrome contract + phone type ramp. Tokens only, nothing invented.
+        Approve this frame and the ramp, then every page pass has one rule to
+        follow.
+      </p>
+
+      <h2>1 · Breakpoints (live in <code>tailwind.config.js</code>)</h2>
+      <table>
+        <tr>
+          <th>prefix</th>
+          <th>width</th>
+          <th>meaning</th>
+        </tr>
+        <tr>
+          <td><em>none</em></td>
+          <td>320–639</td>
+          <td><strong>phone — the default.</strong> Mobile is written first, desktop overrides come after.</td>
+        </tr>
+        <tr>
+          <td><code>sm:</code></td>
+          <td>640</td>
+          <td>large phone / landscape</td>
+        </tr>
+        <tr>
+          <td><code>md:</code></td>
+          <td>900</td>
+          <td>tablet</td>
+        </tr>
+        <tr>
+          <td><code>small:</code></td>
+          <td>1024</td>
+          <td>desktop — the existing 53 artboard-driven usages, unchanged</td>
+        </tr>
+      </table>
+      <div class="note">
+        <strong>One documented side effect of setting <code>md: 900</code>:</strong>
+        Tailwind's default <code>md</code> was 768, and 3 starter components use
+        <code>md:</code> (<code>shipping/index.tsx</code> ×2,
+        <code>onboarding-cta</code>). Their tablet padding now engages 132px later.
+        Cosmetic, in a range that is currently broken anyway. No <code>sm:</code>
+        behaviour changes — the added tier equals the default 640.
+      </div>
+
+      <h2>2 · Header — desktop today (reference, not changing)</h2>
+      <div class="frame w1440">
+        <div class="hz">
+          <span class="wordmark">OutPaws<sup style="font-size: 14px">®</sup></span>
+          <nav>
+            <span class="navlabel" style="transform: translateY(0)">The Stash</span>
+            <span class="navlabel" style="transform: translateY(24px)">Zine</span>
+            <span class="navlabel" style="transform: translateY(6px)">Stockists</span>
+            <span class="navlabel" style="transform: translateY(10px)">Account</span>
+          </nav>
+          <span class="cart">Cart (2)</span>
+        </div>
+        <div class="rule"></div>
+        <div class="caption">
+          zine variant (homepage only). Staggered <code>translate-y</code> offsets and
+          ±2° tilts are the personality — they stay at 1024 and up.
+        </div>
+      </div>
+
+      <h2>3 · Header — phone (proposed)</h2>
+      <div class="row">
+        <div class="frame w390">
+          <div class="mz">
+            <span class="wordmark">OutPaws<sup style="font-size: 12px">®</sup></span>
+            <span class="cart">Cart (2)</span>
+            <button class="burger" aria-label="Open menu"><span></span><span></span><span></span></button>
+          </div>
+          <div class="rule"></div>
+          <div class="ruler" style="padding: 10px 16px">
+            wordmark 30px · hamburger 44×44 · cart pill 44 tall · ink rule kept
+          </div>
+          <div class="caption">
+            Same two variants driven by the existing path check. Nav links move into
+            the drawer; stagger offsets and tilts are <em>off</em> at phone width
+            (they read as broken, not designed).
+          </div>
+        </div>
+        <div class="frame w390">
+          <div class="stage">
+            <div class="pagehint">page content behind, scroll-locked</div>
+            <div class="scrim"></div>
+            <div class="drawer">
+              <div class="top">
+                <span class="navlabel">Menu</span>
+                <span class="x">×</span>
+              </div>
+              <a class="on">The Stash</a>
+              <a>Zine</a>
+              <a>Stockists</a>
+              <a>Cart (2)</a>
+              <a>Account</a>
+              <div class="fine">
+                We ship to the 48 contiguous states and DC · shipping $3.99–$6.99
+              </div>
+            </div>
+          </div>
+          <div class="caption">
+            <code>min(20rem, 84vw)</code> right slide-in · <code>z-50</code> ·
+            <code>role="dialog"</code> + <code>aria-modal</code> · focus trapped,
+            returned to the hamburger · closes on <code>Esc</code>, backdrop tap and
+            route change · body scroll-lock · no layout shift.
+          </div>
+        </div>
+      </div>
+
+      <h2>4 · Dossier variant (every non-home page)</h2>
+      <div class="frame w390">
+        <div class="mz" style="background: var(--dossier-paper)">
+          <span class="wordmark" style="color: var(--dossier-ink)">OutPaws<sup style="font-size: 12px">®</sup></span>
+          <span class="cart" style="background: var(--dossier-card)">Cart (2)</span>
+          <button class="burger" style="border-color: var(--dossier-ink)" aria-label="Open menu">
+            <span style="background: var(--dossier-ink)"></span><span style="background: var(--dossier-ink)"></span><span style="background: var(--dossier-ink)"></span>
+          </button>
+        </div>
+        <div style="height: 2px; background: var(--dossier-ink)"></div>
+        <div class="caption">
+          Same anatomy, <code>dossier.paper</code> / <code>dossier.card</code> /
+          <code>dossier.ink</code> instead of zine. One component, two skins — as today.
+        </div>
+      </div>
+
+      <h2>5 · Type ramp on phone</h2>
+      <div class="frame" style="width: 100%; padding: 18px 20px">
+        <div style="font-family: var(--serif); font-size: 28px; font-weight: 700; line-height: 1.1">
+          Big Smoke Cigar
+        </div>
+        <div style="font-family: var(--serif); font-size: 20px; margin-top: 6px">$24.10</div>
+        <div style="font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; font-family: var(--space); color: var(--dossier-ink-soft); margin-top: 12px">
+          Dossier no. 04 · 85 g · plush
+        </div>
+        <div style="font-family: var(--plex); font-size: 16px; margin-top: 10px; max-width: 46ch">
+          Body copy stays at 16px. It is the iOS input-zoom floor and the readability
+          floor; the ramp happens in headings, never by shrinking paragraphs.
+        </div>
+        <div class="ruler" style="margin-top: 14px">
+          <span class="swatch" style="background: var(--dossier-paper)"></span> paper
+          <span class="swatch" style="background: var(--dossier-card)"></span> card
+          <span class="swatch" style="background: var(--dossier-band)"></span> band
+          <span class="swatch" style="background: var(--dossier-manila)"></span> manila
+          <span class="swatch" style="background: var(--dossier-navy)"></span> navy
+          <span class="swatch" style="background: var(--dossier-stamp)"></span> stamp
+        </div>
+      </div>
+
+      <h2>6 · Fixed rules carried into every page pass</h2>
+      <table>
+        <tr>
+          <th>rule</th>
+          <th>why</th>
+        </tr>
+        <tr>
+          <td>Tap targets ≥ 44×44, ≥ 8 px apart</td>
+          <td>thumb accuracy; mono nav links get padding, not smaller text</td>
+        </tr>
+        <tr>
+          <td>Inputs / selects at 16 px</td>
+          <td>iOS zooms the page on focus below that, which shifts the layout</td>
+        </tr>
+        <tr>
+          <td>No horizontal scroll at 320 px</td>
+          <td>swipers snap inside their own track, never on <code>body</code></td>
+        </tr>
+        <tr>
+          <td>Fixed bars respect <code>env(safe-area-inset-bottom)</code></td>
+          <td>home indicator overlaps a bottom add-to-cart bar otherwise</td>
+        </tr>
+        <tr>
+          <td>Every <code>hidden small:</code> needs a mobile counterpart</td>
+          <td>this is exactly how checkout ended up showing "desktop only"</td>
+        </tr>
+        <tr>
+          <td>No artboard scaling</td>
+          <td><code>absolute</code> 1440 coordinates become <code>flex</code>/<code>grid</code></td>
+        </tr>
+      </table>
+    </div>
+  </body>
+</html>
