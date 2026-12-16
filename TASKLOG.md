@@ -1371,3 +1371,35 @@ Acceptance test for that step, before any import: upload one throwaway image in 
 4. Then the custom fulfillment provider (bands + free-at-$45, retiring `pp_system_default` for shipping), then Authorize.net.
 
 **Addendum, same night — the token toggle does not exist.** The owner's screenshot of the `outpaws-dev` fine-grained token shows "No items available" when searching **pack** in the Repository-permissions picker, and that is not user error: GitHub lists **"Using fine-grained personal access token to access Packages"** among the *major gaps* of fine-grained PATs (docs *Managing your personal access tokens → Fine-grained personal access tokens limitations*). Extra probes that day: `GET /repos/danielrmorenop/OutPaws/packages?package_type=container` → **404** for this token, `GET /repos/danielrmorenop/OutPaws/actions/runs` → **200** (so repo permissions do work), `GET /v2/danielrmorenop/backend/manifests/latest` → **403 DENIED**. Same reason the package visibility flip "reverts": fighting the visibility setting was never the path. **Decision: use a personal access token (classic) with `read:packages` and no other scope**, drop it into `~ubuntu/.config/outpaws/ghcr-token`, `docker login ghcr.io -u danielrmorenop --password-stdin < that-file`, then `docker compose pull backend`. Afterwards the fine-grained `outpaws-dev` token should be deleted — it cannot do the one job it was minted for, and it currently has no expiry.
+
+## Phase L — backend image deployed: the Nov 18 container is gone — 2026-12-16 (00:28 UTC)
+
+**Unblocked by a classic PAT** (fine-grained cannot access Packages at all — see the Phase K addendum). Owner minted a classic token; it is stored on the box at `~ubuntu/.config/outpaws/ghcr-token` (mode `600`, dir `700`) and `docker login ghcr.io -u danielrmorenop` → **Login Succeeded**. `docker manifest inspect` then returned readable, confirming the permission gap (not the login) was the whole blocker.
+
+**Sequence, in order (each step verified before the next):**
+1. `docker image prune -f` → reclaimed **7.849 GB**, disk 8.7 GB free → 16 GB free (the pull needed the headroom; old image is `3.56 GB`).
+2. Fresh full backup **before** touching containers: `deploy/backups/db/outpaws-20261216-002445.sql.gz` (80K) + `uploads/outpaws-uploads-20261216-002445.tar.gz` (180K).
+3. `docker pull ghcr.io/danielrmorenop/backend:latest` → digest `sha256:34388819192667df…`, image **created 2026-12-15 23:42:50 UTC** (= CI on commit `3aab846`). Run detached (`nohup … > ~/pull-backend.log`) because the download outlives an ssh session.
+4. Checked the new image **before** restarting anything: `docker run --rm --entrypoint sh … -lc 'ls /app/apps/backend/src/scripts'` → `apply-free-shipping.ts, apply-outpaws-shipping.ts, delete-product.ts, fix-invalid-currency-codes.ts, import-outpaws-catalog.ts, revert-free-shipping.ts, sanitize-import-csv.ts, seed-demo-products.ts`.
+5. `docker compose up -d backend` → `/health` was **502 for ~50 s** (Medusa migrations + module init) then **200**; container `Up (healthy)` on image `343888191926`. Logs show `Running migrations… → Migrations completed` and no errors. The old image is retained as `ghcr.io/danielrmorenop/backend:rollback-20261118` (`c72849b82f15`).
+
+**Verified on the new image (not assumed):**
+- Store API `count 6`: `big-smoke, brews, chill-pill, paw-joint, smoke-break, steak` — the deleted placeholder stayed deleted across the recreate, which also proves the delete is real data, not container state.
+- Shipping through the new image: FL → exactly one option **3.99**, CA → exactly one **6.99**, AK → **no option** (`free-ship-cart-test.sh`, moved to `~/archive/scratch-20261215/`).
+- `price_list` where `deleted_at is null` → **0**, so the free-at-$45 probe remains fully reverted on a fresh image.
+- `outpaws.us/us/products/testing` → **404**; homepage has 0 `testing` mentions; Steak PDP keycap reads **EXECUTE**.
+- S3 media still served: `https://outpaws-media.s3.us-east-2.amazonaws.com/static/chill-pill-01.jpg` → **200 `image/jpeg`**; 9 `FILE_S3_*` vars in the new container, exactly one `FILE_S3_ENDPOINT` in `deploy/.env`.
+- Storefront untouched: still the 2026-12-15 22:14 image, state dropdown still in `4444-*.js`.
+
+**What this changes structurally:** backend code now ships through CI → GHCR → `compose pull`, like the storefront. Today's scripts are no longer `docker compose cp` artifacts that vanish on recreate, and a bad deploy is one `docker tag` from being undone. Disk after: **13 GB free**, 54%.
+
+**Flags**
+- ⚠ The classic token is broader than needed (`repo` + write/delete packages, unexpired?) and has passed through chat. Narrow it to `read:packages` only, delete the fine-grained `outpaws-dev` token (it can never do this job), and note CI does not need either (it uses `GITHUB_TOKEN`).
+- ⚠ `/health` returning 502 for ~50 s during backend start is normal, but the storefront shows errors in that window — worth a Caddy/healthcheck consideration before any future backend restart during trading hours.
+- ⚠ Throwaway test carts from these walks are left in the DB (Medusa expires them).
+
+**NEXT — resume here**
+1. Custom fulfillment provider: band rates + free-at-$45 in one provider with the cart loaded in the provider context, replacing `pp_system_default` for shipping. Now unblocked — it lands through CI like everything else.
+2. Authorize.net payment provider (LLC first). Until then the site still takes **unpaid** orders.
+3. Owner console: `outpaws-backups` + S3 policy on `outpaws-prod-role` → uncomment `BACKUP_S3_BUCKET` in `deploy/.env` → `backup.sh` → restore drill (last off-box copy is still Nov 3).
+4. Sync `initial-data-seed.ts` to the US-only bands so a reseed can never undo Phase H.
