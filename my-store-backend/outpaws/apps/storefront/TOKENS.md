@@ -112,6 +112,85 @@ Type ramps use `clamp()` inside a token size rather than inventing one-off pixel
 - **Positioning rule (P7 Step 1, non-negotiable):** the burger, the cart pill and the drawer are `position: fixed` and anchored to the header band **by measurement**, not by an offset inside the header row. The chrome is portal-rendered into the sticky header wrapper (`[data-testid="site-header"]`) and reads that band's `getBoundingClientRect()`: pill/burger `top = band.top + inset`, drawer `top = band.bottom`, `height: 100vh`. CSS-only anchoring was tried three times and failed identically — the anchor is a zero-height flex item whose static position lands mid-row, so the offsets drift between skins/routes. Portal target must be the `z-50` sticky wrapper rather than `<body>`: `<main>` is `relative` with `z-index: auto`, so a body-level portal gets its clicks swallowed by the header row.
 - Band height is `h-14` (56px) on phones in both skins, and stays 56px from `small:` up. The chrome's `inset` is 6px (dossier) / 8px (zine).
 
+### Homepage dual tree (P7 Step 2, owner-signed on `tools/mobile-spec-home.html`)
+
+The homepage is the one page that is **rendered twice** rather than made
+responsive, because its desktop form is a 1440 px artboard (`.stage` +
+absolute `cqw` children), not a responsive layout. Below `small:` that
+artboard paints at ~27% scale — measured at 390 px: body copy 4.06 px, section
+H2 23.8 px, whole page 1165 px tall, Stash link row sitting on top of the
+headline. It is not repairable with prefixes, so `src/modules/home/stages/phone/`
+rebuilds the five sections in flow.
+
+- **The handoff is ONE rule.** `globals.css` hides `.stage-flow` /
+  `.stage-bleed` at `min-width: 1024px`; each canvas `<section>` carries
+  `hidden small:block`. No component gets its own display logic, and no
+  section may be added without both trees. Because the invisible tree is
+  `display:none`, its `next/image` children never intersect and never fetch —
+  a phone downloads only the phone-sized renditions.
+- **Gutter is inherited, not invented.** `.stage-flow` uses the same
+  `clamp(1.5rem, 8.33vw, 7.5rem)` inline padding as `.page-frame` (24 px at
+  390 px), so phone copy, cards and the header wordmark start on one line.
+  Vertical rhythm `2.125rem / 2.375rem` is the shared floor between floors.
+- **Swipers.** `.hp-track` = flex row, `overflow-x: auto`,
+  `scroll-snap-type: x mandatory`, `scroll-snap-stop: always` on the children
+  (a fast flick must not skip a card), `overscroll-behavior-x: contain`,
+  scrollbar hidden, and it bleeds back out to the gutter with negative margin
+  then re-pads, so the first card is on the wordmark line. Never on `body`.
+  Pure CSS — no JS, no wheel hijack, degrades to a plain scroll row.
+  `.hp-track-end` bottom-aligns a card instead of stretching it.
+- **Type shipped at 390 px.** Masthead (hero H1) `1.75rem` → `sm:` `2.125rem`
+  → `md:` `2.5rem` (the canvas keeps its own 140 px `cqw` masthead); section
+  H2 `1.5rem` → `sm:` `1.75rem` → `md:` `2rem`, manifesto `1.625rem`; kicker
+  `0.8125rem` mono `0.2em`; body `1rem` / `1.6`; card title `1rem` mono bold
+  `0.06em`; card price `1.25rem` serif; CTA label `0.875rem` with
+  `min-height: 44px`; footer `0.8125rem` on phone and the existing
+  `0.75rem` from `small:`. The `FIG. 01` caption is 13 px (mono floor).
+  The only type allowed under the floor is **decoration inside
+  `aria-hidden`** — the dashed `NEW / DROP / VOL. 01` stamp is 11 px, sized at
+  the same 11/92 ratio as the canvas.
+- **Tilts cut.** The canvas tilts (`+3° / −5°` hero, `−4/2/−2/5` UGC, `1.5°`
+  note box) do not carry: at phone width they read as a rendering mistake.
+  Phone keeps **±1–1.5°** on photos and 1° on the Stash exit card. The 12 px
+  `zine.white` frame, the hard `6px 8px` ink shadow and the tape DO carry.
+- **Owner's "clean gaps" call on the rolodex:** the review sheet's fanned,
+  overlapping Stash/Drawer track is **not** shipped. Shipped = snap track +
+  peek (`calc(100% - 2.75rem)` cards) + a mono `swipe →` hint in the kicker,
+  so nothing overlaps and no tap target can clip its neighbour. The sheet's
+  `animation-timeline: view()` fan and its static `01 / 03` counter are
+  sheet-only decoration (a static counter would lie about position).
+- **Copy and image rules are single-sourced.** `stages/home-copy.ts` holds
+  every homepage string (both trees read it); `stages/product-image.ts` holds
+  the `firstImageUrl` rule the canvas used to duplicate. A copy edit is one
+  line, so the two trees cannot drift.
+- **Footer.** Phone stacks the five items in two GROUPS — the identity pair,
+  then the ship line plus the two links — at 13 px, with 44 px rows on the
+  links. The signed sheet showed two lines; at 390 px the five items at the
+  mono floor need three (group two is ~396 px of type in a 342 px column), so
+  the groups wrap and every "/" is welded to the item AFTER it: a line may
+  start with "/" but may never end with one. Flagged to the owner rather than
+  bought back with 12 px type. From `small:` both wrappers go
+  `display: contents` and the row is the pre-P7 single line at 12 px again.
+- **Line-height trap (why the footer's leading sits on the wrappers).** Pre-P7
+  the footer row carried no `leading` utility, so its 12 px items inherited
+  Preflight's `line-height: 1.5` **ratio** and computed 18 px. Any leading set
+  on the row itself — even `normal` — breaks that inheritance, moves the row
+  1 px and shifts the footer's full-bleed ink rule on short pages (caught on
+  `/us/cart` at 1440). The `leading-[1.5]` therefore lives on the two
+  wrappers: at `small:` they are `display: contents`, so the ratio still
+  inherits down to the items. Evidence: `/us/cart`, `/us/account`, `/us/store`,
+  `/us/product/*` and `/us/zine` at 1440 and 1280 came back **byte-identical**
+  to the pre-P7 screenshots.
+- **The 44 px floor includes the wordmark.** The zine `OutPaws®` link measured
+  143×35 px and the dossier one 20 px tall, so both carry phone-only vertical
+  padding (`py-2` zine, `inline-flex min-h-11 items-center` dossier) removed
+  again at `small:`.
+- **Drawer polish (same step, owner-signed).** Backdrop
+  `bg-dossier-ink/55` (was `/35` — too thin to read as a wall between the
+  drawer and the page) and the panel carries the zine hard-offset shadow
+  `shadow-[-0.5rem_0_0_rgba(59,38,22,0.12)]` on its left edge, matching the
+  photo frames rather than a blurred drop shadow.
+
 ### What does NOT carry to mobile
 
 `translate-y` nav stagger, `-rotate-2` / `rotate-2` wordmark and cart-tilt, the `lg:ml-24` style masthead offsets, `absolute` artboard coordinates, and any `hidden small:` content without a mobile replacement. Every hidden desktop block needs an explicit mobile counterpart, or it must be deleted.
@@ -122,5 +201,6 @@ Type ramps use `clamp()` inside a token size rather than inventing one-off pixel
 - `apps/storefront/src/app/layout.tsx` — `next/font/google` loading + CSS variables on `<html>`
 - `apps/storefront/src/styles/globals.css` — `:root` token variables; `.grain-*`, `.tape*`, `.stamp` utilities
 - `apps/storefront/TOKENS.md` — this file
+- P7 Step 2 (2026-12-16): homepage phone tiers. `apps/storefront/src/styles/globals.css` — `.stage-flow`, `.stage-bleed`, `.hp-track`, `.hp-track-end` and the single `min-width: 1024px` handoff rule. New `src/modules/home/stages/` — `home-copy.ts`, `product-image.ts`, `phone/{hero,vice-drawer,manifesto,stash,caught-on-film}.tsx`; `src/app/[countryCode]/(main)/page.tsx` renders both trees; the five canvas files keep their artboards behind `hidden small:block` and now read the shared copy. Global bits in the same pass: `footer/zine-footer.tsx` (phone stack), `header/zine-header.tsx` + `header/dossier-header.tsx` (wordmark tap floor), `layout/components/mobile-nav.tsx` (backdrop `/55`, hard-offset panel shadow), `common/components/photo/index.tsx` (dev placeholder is `aria-hidden`, not a fake `role="img"` label). Review sheet: `tools/mobile-spec-home.html`.
 - P7 Step 0 (2026-12-16): `apps/storefront/tailwind.config.js` — added the `sm: 640` / `md: 900` phone+tablet tiers and the taxonomy comment above; **no existing screen value was repointed**. `TOKENS.md` §4 — breakpoint table, phone type ramp, interaction floor, header/drawer contract. Review sheet: `tools/mobile-spec.html`.
 - P7 Step 1 (2026-12-16): `src/modules/layout/components/mobile-nav.tsx` (new: burger + slide-in drawer, both skins) and the two headers' tier split; `§4` header/drawer contract gained the **measured-portal anchoring rule** (chrome is portal-rendered into the `z-50` sticky header wrapper and positioned from `getBoundingClientRect()` on the band, not from an offset inside the header row), the fixed 56px phone band, and the panel padding that keeps the close target below the band. Verified with `tools/mobile-check.mjs` at 320/390/414 + desktop.
