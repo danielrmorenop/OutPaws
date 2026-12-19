@@ -106,7 +106,7 @@ const ONLY = process.env.ROUTES ? process.env.ROUTES.split(",") : null
 // ENFORCED=home,pdp,cart overrides which routes fail the run on a floor miss,
 // so a page can be measured (REPORTED) before its phone pass and enforced after.
 const ENFORCED = new Set(
-  (process.env.ENFORCED || "home,pdp").split(",").map((s) => s.trim())
+  (process.env.ENFORCED || "home,pdp,cart,checkout-address,checkout-delivery,checkout-payment").split(",").map((s) => s.trim())
 )
 
 // The one width that pays for the live add-to-cart proof (see the PDP guards):
