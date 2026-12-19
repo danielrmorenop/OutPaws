@@ -30,7 +30,7 @@ const BillingAddress = ({ cart }: { cart: HttpTypes.StoreCart | null }) => {
 
   return (
     <>
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 gap-x-4 gap-y-5 sm:grid-cols-2">
         <Input
           label="First name"
           name="billing_address.first_name"
@@ -83,6 +83,7 @@ const BillingAddress = ({ cart }: { cart: HttpTypes.StoreCart | null }) => {
           onChange={handleChange}
         />
         <CountrySelect
+          label="Country"
           name="billing_address.country_code"
           autoComplete="country"
           region={cart?.region}
@@ -92,6 +93,7 @@ const BillingAddress = ({ cart }: { cart: HttpTypes.StoreCart | null }) => {
           data-testid="billing-country-select"
         />
         <StateSelect
+          label="State"
           name="billing_address.province"
           autoComplete="address-level1"
           value={formData["billing_address.province"]}

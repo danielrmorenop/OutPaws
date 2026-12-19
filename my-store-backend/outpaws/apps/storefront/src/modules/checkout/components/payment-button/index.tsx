@@ -1,6 +1,7 @@
 "use client"
 
 import { isManual, isStripeLike } from "@lib/constants"
+import { convertToLocale } from "@lib/util/money"
 import { placeOrder } from "@lib/data/cart"
 import { HttpTypes } from "@medusajs/types"
 import { Button } from "@modules/common/components/ui"
@@ -8,6 +9,13 @@ import { useElements, useStripe } from "@stripe/react-stripe-js"
 import { useParams } from "next/navigation"
 import React, { useState } from "react"
 import ErrorMessage from "../error-message"
+
+// The money line the keycap subtitle carries on both variants.
+const money = (cart: HttpTypes.StoreCart) =>
+  convertToLocale({
+    amount: cart.total ?? 0,
+    currency_code: cart.currency_code,
+  })
 
 type PaymentButtonProps = {
   cart: HttpTypes.StoreCart
@@ -38,7 +46,11 @@ const PaymentButton: React.FC<PaymentButtonProps> = ({
       )
     case isManual(paymentSession?.provider_id):
       return (
-        <ManualTestPaymentButton notReady={notReady} data-testid={dataTestId} />
+        <ManualTestPaymentButton
+          notReady={notReady}
+          cart={cart}
+          data-testid={dataTestId}
+        />
       )
     default:
       return <Button disabled>Select a payment method</Button>
@@ -139,15 +151,27 @@ const StripePaymentButton = ({
 
   return (
     <>
-      <Button
-        disabled={disabled || notReady}
+      {/* The artboard draws the last action of the funnel as the same press
+          machine as the PDP (`.kw`), cut to the form size (`.kw--form`): `EXECUTE
+          TRANSFER` with the money in the subtitle. `Place order` in a 48px-tall
+          black pill was the starter's version of the most important button on
+          the site. */}
+      <button
+        type="button"
+        disabled={disabled || notReady || submitting}
         onClick={handlePayment}
-        size="large"
-        isLoading={submitting}
+        className="kw kw--form mt-2 w-full"
         data-testid={dataTestId}
       >
-        Place order
-      </Button>
+        <span className="kc">
+          <span className="kt whitespace-normal small:whitespace-nowrap">
+            {submitting ? "EXECUTING…" : "EXECUTE TRANSFER"}
+          </span>
+          <span className="ks whitespace-nowrap">
+            {`PLACE ORDER \u00B7 ${money(cart)}`}
+          </span>
+        </span>
+      </button>
       <ErrorMessage
         error={errorMessage}
         data-testid="stripe-payment-error-message"
@@ -156,7 +180,15 @@ const StripePaymentButton = ({
   )
 }
 
-const ManualTestPaymentButton = ({ notReady }: { notReady: boolean }) => {
+const ManualTestPaymentButton = ({
+  notReady,
+  cart,
+  "data-testid": dataTestId,
+}: {
+  notReady: boolean
+  cart: HttpTypes.StoreCart
+  "data-testid"?: string
+}) => {
   const [submitting, setSubmitting] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
 
@@ -178,15 +210,27 @@ const ManualTestPaymentButton = ({ notReady }: { notReady: boolean }) => {
 
   return (
     <>
-      <Button
-        disabled={notReady}
-        isLoading={submitting}
+      {/* Same keycap as the Stripe variant, with the honesty line where the
+          money normally sits: this provider is the manual one, so the button
+          says what happens instead of pretending. The testid is carried through
+          the prop now (it was hardcoded here while the Stripe variant took the
+          prop, so the two buttons could drift apart). */}
+      <button
+        type="button"
+        disabled={notReady || submitting}
         onClick={handlePayment}
-        size="large"
-        data-testid="submit-order-button"
+        className="kw kw--form mt-2 w-full"
+        data-testid={dataTestId}
       >
-        Place order
-      </Button>
+        <span className="kc">
+          <span className="kt whitespace-normal small:whitespace-nowrap">
+            {submitting ? "EXECUTING\u2026" : "EXECUTE TRANSFER"}
+          </span>
+          <span className="ks whitespace-nowrap">
+            {`NOTHING IS CHARGED \u00B7 ${money(cart)}`}
+          </span>
+        </span>
+      </button>
       <ErrorMessage
         error={errorMessage}
         data-testid="manual-payment-error-message"

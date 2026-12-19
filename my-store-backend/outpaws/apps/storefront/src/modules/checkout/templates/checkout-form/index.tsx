@@ -24,8 +24,10 @@ export default async function CheckoutForm({
     return null
   }
 
+  // P7 Step 5 — the four steps are cards now (each component owns its `.ds-card`
+  // and its `01…04` heading), so this wrapper only spaces them.
   return (
-    <div className="w-full grid grid-cols-1 gap-y-8">
+    <div className="grid w-full min-w-0 grid-cols-1 gap-5">
       <Addresses cart={cart} customer={customer} />
 
       <Shipping cart={cart} availableShippingMethods={shippingMethods} />

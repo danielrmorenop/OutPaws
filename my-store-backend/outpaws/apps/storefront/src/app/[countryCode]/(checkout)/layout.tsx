@@ -19,7 +19,7 @@ export default function CheckoutLayout({
         <nav className="page-frame flex h-14 items-center justify-between gap-x-6">
           <LocalizedClientLink
             href="/cart"
-            className="flex min-w-0 items-center gap-x-2 whitespace-nowrap font-plex text-xs tracking-[0.16em] uppercase underline underline-offset-4 hover:text-dossier-navy"
+            className="flex min-h-11 min-w-0 items-center gap-x-2 whitespace-nowrap font-plex text-[0.8125rem] tracking-[0.16em] uppercase underline underline-offset-4 hover:text-dossier-navy focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dossier-navy"
             data-testid="back-to-cart-link"
           >
             <ChevronDown className="h-4 w-4 shrink-0 rotate-90 text-dossier-ink-soft" size={16} />
@@ -37,7 +37,7 @@ export default function CheckoutLayout({
 
           <LocalizedClientLink
             href="/"
-            className="shrink-0 whitespace-nowrap font-plex text-[1.125rem] font-bold tracking-[0.14em] text-dossier-ink hover:text-dossier-navy"
+            className="inline-flex min-h-11 shrink-0 items-center whitespace-nowrap font-plex text-[1.125rem] font-bold tracking-[0.14em] text-dossier-ink hover:text-dossier-navy focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dossier-navy"
             data-testid="store-link"
           >
             OUTPAWS

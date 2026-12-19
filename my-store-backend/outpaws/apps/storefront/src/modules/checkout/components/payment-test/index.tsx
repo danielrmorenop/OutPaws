@@ -1,11 +1,21 @@
-import { Badge } from "@modules/common/components/ui"
-
+/**
+ * P7 Step 5 — the honesty tag (the artboard's `.tg`, ported as `.ds-tag`).
+ *
+ * Two changes, one of them not about styling. The starter showed this notice
+ * only when `NODE_ENV === "development"`, in a Medusa Badge at 10px, hidden
+ * below the `small:` breakpoint. So on the deployed store — where the provider
+ * is still the manual `pp_system_default` and no card is ever charged — the
+ * sentence that tells a customer what kind of checkout they are on was not
+ * rendered at all, and on a phone it would have been 10px.
+ *
+ * It is now 13px mono at every width and it renders for any manual provider, in
+ * any environment: the tag describes the PROVIDER, not the build.
+ */
 const PaymentTest = ({ className }: { className?: string }) => {
   return (
-    <Badge color="orange" className={className}>
-      <span className="font-semibold">Attention:</span> For testing purposes
-      only.
-    </Badge>
+    <span className={`ds-tag ${className ?? ""}`.trim()}>
+      Test provider &middot; nothing is charged
+    </span>
   )
 }
 

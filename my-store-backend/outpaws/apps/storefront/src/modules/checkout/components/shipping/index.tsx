@@ -3,12 +3,11 @@ import { Radio, RadioGroup } from "@headlessui/react"
 import { setShippingMethod } from "@lib/data/cart"
 import { calculatePriceForShippingOption } from "@lib/data/fulfillment"
 import { convertToLocale } from "@lib/util/money"
-import { CheckCircleSolid, Loader } from "@medusajs/icons"
+import { Loader } from "@medusajs/icons"
 import { HttpTypes } from "@medusajs/types"
 import ErrorMessage from "@modules/checkout/components/error-message"
-import Divider from "@modules/common/components/divider"
 import MedusaRadio from "@modules/common/components/radio"
-import { Button, clx, Heading, Text } from "@modules/common/components/ui"
+import { Button, clx, Heading } from "@modules/common/components/ui"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { useEffect, useState } from "react"
 
@@ -152,47 +151,41 @@ const Shipping: React.FC<ShippingProps> = ({
   }, [isOpen])
 
   return (
-    <div className="bg-white">
-      <div className="flex flex-row items-center justify-between mb-6">
+    <section
+      className="ds-card flex min-w-0 flex-col gap-4 small:p-7"
+      data-testid="shipping-section"
+    >
+      <div className="flex flex-wrap items-center gap-3">
         <Heading
           level="h2"
-          className={clx(
-            "flex flex-row text-3xl-regular gap-x-2 items-baseline",
-            {
-              "opacity-50 pointer-events-none select-none":
-                !isOpen && cart.shipping_methods?.length === 0,
-            }
-          )}
+          className={clx("ds-head !text-[0.8125rem]", {
+            "opacity-50":
+              !isOpen && (cart.shipping_methods?.length ?? 0) === 0,
+          })}
         >
-          Delivery
-          {!isOpen && (cart.shipping_methods?.length ?? 0) > 0 && (
-            <CheckCircleSolid />
-          )}
+          02 &middot; Delivery
         </Heading>
         {!isOpen &&
           cart?.shipping_address &&
           cart?.billing_address &&
           cart?.email && (
-            <Text>
-              <button
-                onClick={handleEdit}
-                className="text-ui-fg-interactive hover:text-ui-fg-interactive-hover"
-                data-testid="edit-delivery-button"
-              >
-                Edit
-              </button>
-            </Text>
+            <button
+              onClick={handleEdit}
+              className="ml-auto inline-flex min-h-11 flex-none items-center border-[1.5px] border-dossier-ink bg-dossier-card px-4 font-plex text-[0.8125rem] font-bold uppercase tracking-[0.12em] text-dossier-ink hover:bg-dossier-band focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dossier-navy"
+              data-testid="edit-delivery-button"
+            >
+              Edit
+            </button>
           )}
       </div>
       {isOpen ? (
         <>
           <div className="grid">
             <div className="flex flex-col">
-              <span className="font-medium txt-medium text-ui-fg-base">
-                Shipping method
-              </span>
-              <span className="mb-4 text-ui-fg-muted txt-medium">
-                How would you like you order delivered
+              <span className="ds-head !mb-3">Freight option</span>
+              <span className="mb-4 font-plex text-[0.9375rem] leading-[1.6] text-dossier-ink-soft">
+                Priced by zone, keyed to the state on file above. Options load
+                as soon as the address is saved.
               </span>
             </div>
             <div data-testid="delivery-options-container">
@@ -256,14 +249,12 @@ const Shipping: React.FC<ShippingProps> = ({
                         data-testid="delivery-option-radio"
                         disabled={isDisabled}
                         className={clx(
-                          "flex items-center justify-between text-small-regular cursor-pointer py-4 border rounded-rounded px-8 mb-2 hover:shadow-borders-interactive-with-active",
-                          {
-                            "border-ui-border-interactive":
-                              option.id === shippingMethodId,
-                            "hover:shadow-brders-none cursor-not-allowed":
-                              isDisabled,
-                          }
-                        )}
+                            "ds-opt mb-2.5 cursor-pointer",
+                            {
+                              "bg-dossier-band font-bold": option.id === shippingMethodId,
+                              "cursor-not-allowed opacity-50": isDisabled,
+                            }
+                          )}
                       >
                         <div className="flex items-center gap-x-4">
                           <MedusaRadio
@@ -326,12 +317,10 @@ const Shipping: React.FC<ShippingProps> = ({
                           disabled={option.insufficient_inventory}
                           data-testid="delivery-option-radio"
                           className={clx(
-                            "flex items-center justify-between text-small-regular cursor-pointer py-4 border rounded-rounded px-8 mb-2 hover:shadow-borders-interactive-with-active",
+                            "ds-opt mb-2.5 cursor-pointer",
                             {
-                              "border-ui-border-interactive":
-                                option.id === shippingMethodId,
-                              "hover:shadow-brders-none cursor-not-allowed":
-                                option.insufficient_inventory,
+                              "bg-dossier-band font-bold": option.id === shippingMethodId,
+                              "cursor-not-allowed opacity-50": option.insufficient_inventory,
                             }
                           )}
                         >
@@ -339,11 +328,11 @@ const Shipping: React.FC<ShippingProps> = ({
                             <MedusaRadio
                               checked={option.id === shippingMethodId}
                             />
-                            <div className="flex flex-col">
-                              <span className="text-base-regular">
+                            <div className="flex min-w-0 flex-col">
+                              <span className="truncate font-plex text-[0.9375rem] text-dossier-ink">
                                 {option.name}
                               </span>
-                              <span className="text-base-regular text-ui-fg-muted">
+                              <span className="font-plex text-[0.8125rem] text-dossier-ink-soft">
                                 {formatAddress(
                                   (option as unknown as { service_zone?: { fulfillment_set?: { location?: { address: HttpTypes.StoreCartAddress } } } }).service_zone?.fulfillment_set?.location
                                     ?.address as HttpTypes.StoreCartAddress
@@ -351,7 +340,7 @@ const Shipping: React.FC<ShippingProps> = ({
                               </span>
                             </div>
                           </div>
-                          <span className="justify-self-end text-ui-fg-base">
+                          <span className="flex-none text-right font-plex text-[0.9375rem] font-bold text-dossier-ink">
                             {convertToLocale({
                               amount: option.amount!,
                               currency_code: cart?.currency_code,
@@ -373,7 +362,7 @@ const Shipping: React.FC<ShippingProps> = ({
             />
             <Button
               size="large"
-              className="mt"
+              className="mt-4 w-full"
               onClick={handleSubmit}
               isLoading={isLoading}
               disabled={!cart.shipping_methods?.[0]}
@@ -384,27 +373,23 @@ const Shipping: React.FC<ShippingProps> = ({
           </div>
         </>
       ) : (
-        <div>
-          <div className="text-small-regular">
-            {cart && (cart.shipping_methods?.length ?? 0) > 0 && (
-              <div className="flex flex-col w-1/3">
-                <Text className="txt-medium-plus text-ui-fg-base mb-1">
-                  Method
-                </Text>
-                <Text className="txt-medium text-ui-fg-subtle">
-                  {cart.shipping_methods!.at(-1)!.name}{" "}
-                  {convertToLocale({
-                    amount: cart.shipping_methods!.at(-1)!.amount!,
-                    currency_code: cart?.currency_code,
-                  })}
-                </Text>
-              </div>
-            )}
-          </div>
+        <div className="flex min-w-0 flex-col sm:max-w-[24rem]">
+          {cart && (cart.shipping_methods?.length ?? 0) > 0 && (
+            <div className="ds-rw">
+              <span>Method</span>
+              <span data-testid="shipping-method-summary">
+                {cart.shipping_methods!.at(-1)!.name}
+                {" · "}
+                {convertToLocale({
+                  amount: cart.shipping_methods!.at(-1)!.amount!,
+                  currency_code: cart?.currency_code,
+                })}
+              </span>
+            </div>
+          )}
         </div>
       )}
-      <Divider className="mt-8" />
-    </div>
+    </section>
   )
 }
 

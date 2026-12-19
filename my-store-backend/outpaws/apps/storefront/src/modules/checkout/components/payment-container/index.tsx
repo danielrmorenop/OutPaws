@@ -1,5 +1,5 @@
 import { Radio as RadioGroupOption } from "@headlessui/react"
-import { Text, clx } from "@modules/common/components/ui"
+import { clx } from "@modules/common/components/ui"
 import React, { useContext, type JSX } from "react"
 
 import Radio from "@modules/common/components/radio"
@@ -25,38 +25,34 @@ const PaymentContainer: React.FC<PaymentContainerProps> = ({
   disabled = false,
   children,
 }) => {
-  const isDevelopment = process.env.NODE_ENV === "development"
-
   return (
     <RadioGroupOption
       key={paymentProviderId}
       value={paymentProviderId}
       disabled={disabled}
       className={clx(
-        "flex flex-col gap-y-2 text-small-regular cursor-pointer py-4 border rounded-rounded px-8 mb-2 hover:shadow-borders-interactive-with-active",
+        // P7 Step 5 — the same selectable-block treatment the freight options
+        // use (the artboard's `.sb`): ink border, band fill when selected, a
+        // 44px minimum row. Column layout, because a Stripe payment element can
+        // be mounted inside the option.
+        "ds-opt mb-2.5 cursor-pointer flex-col items-stretch gap-3",
         {
-          "border-ui-border-interactive":
+          "bg-dossier-band font-bold":
             selectedPaymentOptionId === paymentProviderId,
+          "cursor-not-allowed opacity-50": disabled,
         }
       )}
     >
-      <div className="flex items-center justify-between ">
-        <div className="flex items-center gap-x-4">
-          <Radio checked={selectedPaymentOptionId === paymentProviderId} />
-          <Text className="text-base-regular">
-            {paymentInfoMap[paymentProviderId]?.title || paymentProviderId}
-          </Text>
-          {isManual(paymentProviderId) && isDevelopment && (
-            <PaymentTest className="hidden small:block" />
-          )}
-        </div>
-        <span className="justify-self-end text-ui-fg-base">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <Radio checked={selectedPaymentOptionId === paymentProviderId} />
+        <span className="min-w-0 flex-1 font-plex text-[0.9375rem] text-dossier-ink">
+          {paymentInfoMap[paymentProviderId]?.title || paymentProviderId}
+        </span>
+        <span className="flex-none text-dossier-ink-soft">
           {paymentInfoMap[paymentProviderId]?.icon}
         </span>
       </div>
-      {isManual(paymentProviderId) && isDevelopment && (
-        <PaymentTest className="small:hidden text-[10px]" />
-      )}
+      {isManual(paymentProviderId) && <PaymentTest />}
       {children}
     </RadioGroupOption>
   )
@@ -87,9 +83,7 @@ export const StripePaymentContainer = ({
       {selectedPaymentOptionId === paymentProviderId &&
         (stripeReady ? (
           <div className="my-4 transition-all duration-150 ease-in-out">
-            <Text className="txt-medium-plus text-ui-fg-base mb-1">
-              Enter your payment details:
-            </Text>
+            <span className="ds-label !mb-2">Enter payment details</span>
             <PaymentElement
               options={{ layout: "accordion" }}
               onChange={(e) => {

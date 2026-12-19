@@ -1,6 +1,11 @@
 import { HttpTypes } from "@medusajs/types"
-import { Container } from "@modules/common/components/ui"
 import Checkbox from "@modules/common/components/checkbox"
+
+// P7 Step 5: this form is the one page on the site a phone user actually has to
+// fill in, and the audit found every control at 14px (iOS zooms the page at that
+// size) plus a two-up grid that gave 135px fields at 320px. The field styling and
+// the 16px floor come from `.fld` / `Input` / `NativeSelect`; the grid is the only
+// layout decision left here.
 import Input from "@modules/common/components/input"
 import { mapKeys } from "lodash"
 import React, { useEffect, useMemo, useState } from "react"
@@ -98,8 +103,8 @@ const ShippingAddress = ({
   return (
     <>
       {customer && (addressesInRegion?.length || 0) > 0 && (
-        <Container className="mb-6 flex flex-col gap-y-4 p-5">
-          <p className="text-small-regular">
+        <div className="ds-card mb-6 flex flex-col gap-y-4">
+          <p className="font-plex text-[0.9375rem] leading-[1.6] text-dossier-ink">
             {`Hi ${customer.first_name}, do you want to use one of your saved addresses?`}
           </p>
           <AddressSelect
@@ -111,9 +116,9 @@ const ShippingAddress = ({
             }
             onSelect={setFormAddress}
           />
-        </Container>
+        </div>
       )}
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 gap-x-4 gap-y-5 sm:grid-cols-2">
         <Input
           label="First name"
           name="shipping_address.first_name"
@@ -168,6 +173,7 @@ const ShippingAddress = ({
           data-testid="shipping-city-input"
         />
         <CountrySelect
+          label="Country"
           name="shipping_address.country_code"
           autoComplete="country"
           region={cart?.region}
@@ -177,6 +183,7 @@ const ShippingAddress = ({
           data-testid="shipping-country-select"
         />
         <StateSelect
+          label="State"
           name="shipping_address.province"
           autoComplete="address-level1"
           value={formData["shipping_address.province"]}
@@ -184,9 +191,10 @@ const ShippingAddress = ({
           required
           data-testid="shipping-province-select"
         />
-        <p className="col-span-2 text-small-regular text-ui-fg-subtle">
-          We ship to the 48 contiguous states and Washington, DC. Shipping is
-          $3.99-$6.99 depending on how far you are from Miami.
+        <p className="col-span-full font-plex text-base leading-[1.6] text-dossier-ink-soft">
+          We ship to the 48 contiguous states and Washington, DC. Freight is
+          $3.99-$6.99 depending on how far you are from Miami, and the zone is
+          keyed to the state below.
         </p>
       </div>
       <div className="my-8">
@@ -198,7 +206,7 @@ const ShippingAddress = ({
           data-testid="billing-address-checkbox"
         />
       </div>
-      <div className="grid grid-cols-2 gap-4 mb-4">
+      <div className="grid grid-cols-1 gap-x-4 gap-y-5 mb-4 sm:grid-cols-2">
         <Input
           label="Email"
           name="email"
