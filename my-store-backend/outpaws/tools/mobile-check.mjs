@@ -84,10 +84,17 @@ try {
 }
 
 const BASE = process.env.BASE || "http://localhost:8000"
+
+// OUT is used literally, so two runs — e.g. the same routes against the
+// pre-change build and against the current one, for a pixel diff — would
+// overwrite each other's shots. RUN=<name> nests a run in its own folder under
+// OUT, which is what the Step 5 regression check uses.
+const OUT = process.env.RUN
+  ? `${process.env.OUT || "/tmp/p7-shots"}/${process.env.RUN}`
+  : process.env.OUT || "/tmp/p7-shots"
 const WIDTHS = (process.env.WIDTHS || "320,390,414")
   .split(",")
   .map((w) => parseInt(w, 10))
-const OUT = process.env.OUT || "/tmp/p7-shots"
 const PAGE_HEIGHT = Number(process.env.PAGE_HEIGHT || 900)
 // ROUTES=home,store narrows the run while iterating on one page.
 const ONLY = process.env.ROUTES ? process.env.ROUTES.split(",") : null
@@ -96,42 +103,71 @@ const ONLY = process.env.ROUTES ? process.env.ROUTES.split(",") : null
 // route-specific guards are ENFORCED here and merely REPORTED everywhere else,
 // so a page that has not had its phone pass yet still shows its numbers
 // without failing the build (TASKLOG keeps the per-step status).
-const ENFORCED = new Set(["home", "pdp"])
+// ENFORCED=home,pdp,cart overrides which routes fail the run on a floor miss,
+// so a page can be measured (REPORTED) before its phone pass and enforced after.
+const ENFORCED = new Set(
+  (process.env.ENFORCED || "home,pdp").split(",").map((s) => s.trim())
+)
 
 // The one width that pays for the live add-to-cart proof (see the PDP guards):
 // the widest phone width in the run — the one a real handset reports — so the
 // run writes one cart into the dev backend, not one per phone width.
 const PARITY_WIDTH = Math.max(0, ...WIDTHS.filter((w) => w < 1024))
 
+// P7 Step 5 — the money path is IN the audit now, and it is driven with real
+// state, not a bare URL: `walk` says how far up the funnel the cart has to be
+// pushed before the route is measured (cart -> address -> delivery -> payment),
+// because `/us/checkout` with no cart just redirects to /cart and an empty cart
+// measures the empty state, not the page. That is exactly how checkout stayed
+// broken for this long: it was not in the route list, so nothing saw it.
+// `chrome: false` means the route has no site header (the checkout tree has its
+// own bar), so the burger/drawer contract does not apply to it.
 const ROUTES = [
   { path: "/us", name: "home" },
   { path: "/us/store", name: "store" },
   { path: "/us/products/chill-pill", name: "pdp" },
-  { path: "/us/cart", name: "cart" },
+  { path: "/us/cart", name: "cart", walk: "cart" },
+  { path: "/us/checkout?step=address", name: "checkout-address", walk: "address", chrome: false },
+  { path: "/us/checkout?step=delivery", name: "checkout-delivery", walk: "delivery", chrome: false },
+  { path: "/us/checkout?step=payment", name: "checkout-payment", walk: "payment", chrome: false },
   { path: "/us/zine", name: "zine" },
   { path: "/us/account", name: "account" },
 ]
+
+// How far each route's cart has to be pushed, in funnel order.
+const WALK_STEPS = ["cart", "address", "delivery", "payment"]
 
 mkdirSync(OUT, { recursive: true })
 
 const browser = await chromium.launch()
 const report = []
 
+// THE VIEWPORT BUG THIS GUARD HAD, found while measuring the money path
+// (2026-12-19): it compared `document.scrollWidth` against `window.innerWidth`,
+// but under Chromium mobile emulation `innerWidth` GROWS to the width of the
+// overflowing content, so a 390px page that is really 409px wide reported
+// `scrollWidth == innerWidth` and read as clean. That is how the checkout
+// overflow survived every earlier sweep even though the route was measured.
+// The layout viewport is `documentElement.clientWidth`, which does NOT grow —
+// verified at 320 and 390 against the visual viewport (clientWidth 320/390,
+// innerWidth 409, visualViewport 320/390) — so that is the denominator, and the
+// two other widths are recorded so the next reader sees all three numbers.
 const overflowInfo = async (page) => {
   return page.evaluate(() => {
     const doc = document.documentElement
     let offenders = []
     const scrollWidth = Math.max(doc.scrollWidth, document.body.scrollWidth)
+    const layoutWidth = doc.clientWidth || window.innerWidth
 
     // Only hunt for culprits when the DOCUMENT actually scrolls. Decorated
     // elements that stick past the viewport but live inside an overflow-x-clip
     // container (the tilted zine masthead, the stage compositions) are by
     // design and must not be reported as failures.
-    if (scrollWidth > window.innerWidth + 1) {
+    if (scrollWidth > layoutWidth + 1) {
       for (const el of document.querySelectorAll("body *")) {
         const r = el.getBoundingClientRect()
 
-        if (r.right > window.innerWidth + 1 || r.left < -1) {
+        if (r.right > layoutWidth + 1 || r.left < -1) {
           offenders.push({
             tag: el.tagName.toLowerCase(),
             cls: (el.className || "").toString().slice(0, 90),
@@ -144,7 +180,9 @@ const overflowInfo = async (page) => {
 
     return {
       scrollWidth,
-      innerWidth: window.innerWidth,
+      innerWidth: layoutWidth,
+      inflatedInnerWidth: window.innerWidth,
+      visualWidth: window.visualViewport ? window.visualViewport.width : null,
       offenders: offenders.slice(0, 6),
     }
   })
@@ -224,9 +262,23 @@ const floorsInfo = async (page) => {
         continue
       }
 
+      // P7 Step 5 — the dossier card heading is a LABEL, not a display heading.
+      // `Cart.dc.html` and `Checkout.dc.html` both draw their section heads as
+      // `.h`: 13px IBM Plex Mono, 700, 0.2em tracking, an ink rule running out
+      // of the right side. The app ports that unit as `.ds-head` (globals.css).
+      // The 24px H2 floor below exists so the starter's grey headings cannot
+      // pass as real ones; a page carrying the design's own stencil title
+      // ("YOUR BAG", "CUSTODY TRANSFER" — still floored at 28px as an H1) has no
+      // display H2 to measure, and a 13px mono label must not read as a failure.
+      // This is NOT a blanket exemption: `.ds-head` stays inside the leaf walk
+      // above, so a section head under the 13px label floor still fails the run,
+      // and `labelOnly` is recorded in the report so the number stays visible.
+      const labelOnly = el.classList.contains("ds-head")
+
       headings.push({
         tag: el.tagName.toLowerCase(),
         px: +px(el).toFixed(2),
+        labelOnly,
         text: (el.textContent || "").replace(/\s+/g, " ").trim().slice(0, 30),
       })
     }
@@ -237,8 +289,58 @@ const floorsInfo = async (page) => {
       body,
       headings,
       h1Min: Math.min(...headings.filter((x) => x.tag === "h1").map((x) => x.px)),
-      h2Min: Math.min(...headings.filter((x) => x.tag === "h2").map((x) => x.px)),
+      // null = the page has no display H2 (only dossier label heads). The
+      // enforcement below skips null; the label floor above does not.
+      h2Min: (() => {
+        const display = headings.filter((x) => x.tag === "h2" && !x.labelOnly)
+
+        return display.length ? Math.min(...display.map((x) => x.px)) : null
+      })(),
     }
+  })
+}
+
+    // P7 Step 5 — element-level spill, REPORTED and not yet enforced.
+// The document-level guard (`scrollWidth === clientWidth`) only sees a page that
+// scrolls sideways. It stayed silent while a checkout record row spilled its
+// value text out of the row's own box and painted across the EDIT button beside
+// it: the row is narrower than the text wants, the text does not fit, flex
+// refuses to shrink an item under its min-content width, and nothing about the
+// DOCUMENT changes. So each element is asked whether its own content is wider
+// than its own box. Elements that scroll or clip on purpose (`overflow-x:
+// auto/hidden/scroll`, the two swipe tracks) are skipped, because for those the
+// spill is the design. Enforcing this needs a pass over the pages that were
+// already signed off (the tilted PDP boxes and the tape deliberately overhang),
+// so for now the numbers are recorded per route and the run does not fail on
+// them — that is the same measured-first rule the floors use.
+const elementOverflow = async (page) => {
+  return page.evaluate(() => {
+    const out = []
+    let count = 0
+
+    for (const el of document.querySelectorAll("main *")) {
+      const cs = getComputedStyle(el)
+
+      if (cs.overflowX !== "visible" || cs.display === "none") {
+        continue
+      }
+
+      const over = el.scrollWidth - el.clientWidth
+
+      if (over <= 1) {
+        continue
+      }
+
+      count += 1
+      out.push({
+        over,
+        tag: el.tagName.toLowerCase(),
+        cls: (el.className?.toString?.() || "").slice(0, 44),
+        text: (el.textContent || "").replace(/\s+/g, " ").trim().slice(0, 30),
+      })
+    }
+
+    return { count, examples: out.slice(0, 6) }
   })
 }
 
@@ -429,6 +531,111 @@ const pdpState = async (page) => {
   })
 }
 
+/**
+ * P7 Step 5 — drive the funnel for real.
+ *
+ * `walkCheckout(page, step)` puts a product in the cart through the same
+ * controls a shopper uses (the phone action bar when there is one, the in-flow
+ * keycap otherwise) and then walks the checkout server actions as far as
+ * `step`. Everything is done through the UI on purpose: a store-API cart built
+ * by hand would skip the very forms this audit exists to measure (the address
+ * form is where the 11 controls and the sideways scroll live).
+ */
+const addToCartForAudit = async (page) => {
+  await page.goto(`${BASE}/us/products/chill-pill`, {
+    waitUntil: "load",
+    timeout: 45000,
+  })
+  await page.waitForTimeout(700)
+
+  const bar = page.getByTestId("pdp-add-to-cart-bar")
+  const inFlow = page.getByTestId("pdp-add-to-cart")
+  const button = (await bar.isVisible().catch(() => false)) ? bar : inFlow
+
+  await button.click()
+  // The keycap's 2s custody window plus the Server Action round trip.
+  await page.waitForTimeout(2600)
+}
+
+const fillAddressForm = async (page) => {
+  await page.goto(`${BASE}/us/checkout?step=address`, {
+    waitUntil: "load",
+    timeout: 45000,
+  })
+  await page.waitForTimeout(600)
+
+  const fill = async (testid, value) => {
+    const input = page.getByTestId(testid)
+
+    if (await input.isVisible().catch(() => false)) {
+      await input.fill(value)
+    }
+  }
+
+  await fill("shipping-first-name-input", "Audit")
+  await fill("shipping-last-name-input", "Human")
+  await fill("shipping-address-input", "100 Biscayne Blvd")
+  await fill("shipping-postal-code-input", "33132")
+  await fill("shipping-city-input", "Miami")
+  await fill("shipping-email-input", "audit@example.com")
+  await fill("shipping-phone-input", "3055550100")
+
+  const country = page.getByTestId("shipping-country-select")
+
+  if (await country.isVisible().catch(() => false)) {
+    await country.selectOption({ index: 1 }).catch(() => {})
+  }
+
+  // The state field must submit a CODE (oh, not Ohio) or Medusa matches no
+  // shipping zone and the delivery step comes back empty — TASKLOG Phase H.
+  const province = page.getByTestId("shipping-province-select")
+
+  if (await province.isVisible().catch(() => false)) {
+    await province.selectOption({ index: 1 }).catch(() => {})
+  }
+
+  await page.getByTestId("submit-address-button").click()
+  await page.waitForTimeout(2000)
+}
+
+const chooseDeliveryForAudit = async (page) => {
+  await page.goto(`${BASE}/us/checkout?step=delivery`, {
+    waitUntil: "load",
+    timeout: 45000,
+  })
+  await page.waitForTimeout(700)
+
+  const radio = page.getByTestId("delivery-option-radio").first()
+
+  if (await radio.isVisible().catch(() => false)) {
+    await radio.check().catch(() => {})
+    await page.getByTestId("submit-delivery-option-button").click()
+    await page.waitForTimeout(2000)
+  }
+}
+
+const walkCheckout = async (page, step) => {
+  const target = WALK_STEPS.indexOf(step)
+
+  await addToCartForAudit(page)
+
+  if (target >= 1) {
+    await fillAddressForm(page)
+  }
+
+  if (target >= 2) {
+    await chooseDeliveryForAudit(page)
+  }
+
+  if (target >= 3) {
+    await page.goto(`${BASE}/us/checkout?step=payment`, {
+      waitUntil: "load",
+      timeout: 45000,
+    })
+    await page.waitForTimeout(700)
+  }
+}
+
 const ROUTES_CHECKED = ONLY ? ROUTES.filter((r) => ONLY.includes(r.name)) : ROUTES
 
 for (const width of WIDTHS) {
@@ -447,13 +654,32 @@ for (const width of WIDTHS) {
         problems.push(`console: ${msg.text().slice(0, 160)}`)
       }
     })
-    context.on("requestfailed", (req) =>
+    // P7 Step 5 — third-party noise is allowlisted by origin, deliberately and
+    // in one place. Stripe's own helper frames (js.stripe.com, m.stripe.com,
+    // m.stripe.network) cannot load from this machine: the network sandbox in
+    // which the audit runs blocks them, on every checkout step, whether or not
+    // the checkout is healthy. They are not our pages and not our bug. A
+    // first-party failure — a missing chunk, a dead route, a 404 on a link —
+    // still fails the run, and this list is the only thing that will not.
+    const THIRD_PARTY_NOISE = [
+      "https://js.stripe.com/",
+      "https://m.stripe.com/",
+      "https://m.stripe.network/",
+    ]
+    const isNoise = (url = "") =>
+      THIRD_PARTY_NOISE.some((origin) => url.startsWith(origin))
+
+    context.on("requestfailed", (req) => {
+      if (isNoise(req.url())) {
+        return
+      }
+
       problems.push(`requestfailed: ${req.url().slice(0, 120)}`)
-    )
+    })
     // A 404 shows up in the console as a bare "Failed to load resource", so capture
     // the URL here — that is how the /customer-service dead link got identified.
     context.on("response", (res) => {
-      if (res.status() >= 400 && !res.url().includes("favicon")) {
+      if (res.status() >= 400 && !res.url().includes("favicon") && !isNoise(res.url())) {
         problems.push(`http ${res.status()}: ${res.url().slice(0, 130)}`)
       }
     })
@@ -462,6 +688,13 @@ for (const width of WIDTHS) {
     const entry = { width, route: route.name, path: route.path }
 
     try {
+      // P7 Step 5 — push the cart up the funnel first, then take the measured
+      // route. Every route runs in a fresh context (that is what keeps the
+      // numbers independent), so the walk is per route, not per run.
+      if (route.walk) {
+        await walkCheckout(page, route.walk)
+      }
+
       const res = await page.goto(BASE + route.path, {
         waitUntil: "load",
         timeout: 45000,
@@ -478,10 +711,15 @@ for (const width of WIDTHS) {
       const o = await overflowInfo(page)
 
       entry.scrollWidth = o.scrollWidth
+      entry.innerWidth = o.innerWidth
       entry.overflow = o.scrollWidth > o.innerWidth + 1
+      entry.inflatedInnerWidth =
+        o.inflatedInnerWidth !== o.innerWidth ? o.inflatedInnerWidth : undefined
+      entry.visualWidth = o.visualWidth
       entry.offenders = o.offenders
 
       const f = await floorsInfo(page)
+      const spill = await elementOverflow(page)
       const trees = await treeInfo(page)
       const taps = await tapInfo(page)
       const tracks = await trackInfo(page)
@@ -490,6 +728,7 @@ for (const width of WIDTHS) {
       const enforced = ENFORCED.has(route.name)
 
       entry.minFontSize = f.min
+      entry.spill = spill
       entry.smallText = f.small.slice(0, 6)
       entry.bodyText = f.body.slice(0, 6)
       entry.headings = f.headings
@@ -556,7 +795,7 @@ for (const width of WIDTHS) {
         if (f.h1Min < 27.5) {
           problems.push(`type floor: H1 renders at ${f.h1Min}px (want >= 28)`)
         }
-        if (f.h2Min < 23.5) {
+        if (f.h2Min !== null && f.h2Min < 23.5) {
           problems.push(`type floor: H2 renders at ${f.h2Min}px (want >= 24)`)
         }
         if (taps.short.length) {
@@ -711,63 +950,75 @@ for (const width of WIDTHS) {
         }
       }
 
-      const burger = page.getByTestId("nav-mobile-trigger")
-      const mobileCart = page.getByTestId("mobile-cart-link")
-      const desktopNav = page.locator('nav[aria-label="Main"]')
+      // The burger / cart-pill / drawer contract belongs to the site header. The
+      // checkout tree renders its own bar (`chrome: false` in ROUTES), so these
+      // checks would report a missing burger that is not a defect.
+      // Put the page back at the top before the chrome contract runs: the
+      // probes above scroll, and the phone chrome is positioned from the
+      // measured header band, so a click taken mid-reposition is the one race
+      // this step hit intermittently.
+      await page.evaluate(() => window.scrollTo(0, 0))
+      await page.waitForTimeout(250)
 
-      entry.burgerVisible = await burger.isVisible().catch(() => false)
-      entry.mobileCartVisible = await mobileCart.isVisible().catch(() => false)
-      entry.desktopNavVisible = await desktopNav.isVisible().catch(() => false)
+      if (route.chrome !== false) {
+        const burger = page.getByTestId("nav-mobile-trigger")
+        const mobileCart = page.getByTestId("mobile-cart-link")
+        const desktopNav = page.locator('nav[aria-label="Main"]')
 
-      if (width < 1024) {
-        if (!entry.burgerVisible) {
-          problems.push("burger not visible at phone width")
-        }
-        if (entry.desktopNavVisible) {
-          problems.push("desktop nav row is visible at phone width")
-        }
+        entry.burgerVisible = await burger.isVisible().catch(() => false)
+        entry.mobileCartVisible = await mobileCart.isVisible().catch(() => false)
+        entry.desktopNavVisible = await desktopNav.isVisible().catch(() => false)
 
-        if (entry.burgerVisible) {
-          await burger.click()
+        if (width < 1024) {
+          if (!entry.burgerVisible) {
+            problems.push("burger not visible at phone width")
+          }
+          if (entry.desktopNavVisible) {
+            problems.push("desktop nav row is visible at phone width")
+          }
 
-          const panel = page.getByTestId("mobile-nav-panel")
+          if (entry.burgerVisible) {
+            await burger.click()
 
-          entry.drawerVisible = await panel.isVisible().catch(() => false)
-          entry.focusInsideDrawer = await page.evaluate(() => {
-            const panel = document.querySelector(
-              "[data-testid='mobile-nav-panel']"
+            const panel = page.getByTestId("mobile-nav-panel")
+
+            entry.drawerVisible = await panel.isVisible().catch(() => false)
+            entry.focusInsideDrawer = await page.evaluate(() => {
+              const panel = document.querySelector(
+                "[data-testid='mobile-nav-panel']"
+              )
+
+              return !!panel && panel.contains(document.activeElement)
+            })
+            entry.scrollLocked = await page.evaluate(
+              () => document.body.style.overflow === "hidden"
             )
-
-            return !!panel && panel.contains(document.activeElement)
-          })
-          entry.scrollLocked = await page.evaluate(
-            () => document.body.style.overflow === "hidden"
-          )
-          await page.screenshot({
-            path: `${OUT}/${width}-${route.name}-drawer.png`,
-          })
-          await page.keyboard.press("Escape")
-          await page.waitForTimeout(350)
-          entry.closedOnEsc = await panel
-            .isVisible()
-            .then((v) => !v)
-            .catch(() => true)
-          entry.focusRestored = await page.evaluate(
-            () =>
-              !!document.querySelector(
-                "[data-testid='nav-mobile-trigger']"
-              ) === document.activeElement ||
-              document.activeElement?.getAttribute("data-testid") ===
-                "nav-mobile-trigger"
-          )
+            await page.screenshot({
+              path: `${OUT}/${width}-${route.name}-drawer.png`,
+            })
+            await page.keyboard.press("Escape")
+            await page.waitForTimeout(350)
+            entry.closedOnEsc = await panel
+              .isVisible()
+              .then((v) => !v)
+              .catch(() => true)
+            entry.focusRestored = await page.evaluate(
+              () =>
+                !!document.querySelector(
+                  "[data-testid='nav-mobile-trigger']"
+                ) === document.activeElement ||
+                document.activeElement?.getAttribute("data-testid") ===
+                  "nav-mobile-trigger"
+            )
+          }
+        } else if (entry.burgerVisible) {
+          problems.push("burger visible at desktop width")
         }
-      } else if (entry.burgerVisible) {
-        problems.push("burger visible at desktop width")
       }
 
       entry.problems = problems
     } catch (err) {
-      entry.error = String(err).slice(0, 200)
+      entry.error = String(err).slice(0, 1500)
       entry.problems = problems
     }
 
@@ -793,6 +1044,20 @@ for (const width of [1440, 1280]) {
 
   const desktopProblems = []
   const imagesSettled = {}
+
+  // The money-path routes need a cart that exists. One context serves every
+  // route at this width, so a single walk to the DEEPEST step requested by this
+  // run covers them all — the checkout steps are cart state, not session state,
+  // so `?step=address` still opens the form after the walk went past it.
+  const deepest = ROUTES_CHECKED.reduce(
+    (acc, r) =>
+      r.walk && WALK_STEPS.indexOf(r.walk) > acc ? WALK_STEPS.indexOf(r.walk) : acc,
+    -1
+  )
+
+  if (deepest >= 0) {
+    await walkCheckout(page, WALK_STEPS[deepest])
+  }
 
   for (const route of ROUTES_CHECKED) {
     await page.goto(BASE + route.path, { waitUntil: "load", timeout: 45000 })
