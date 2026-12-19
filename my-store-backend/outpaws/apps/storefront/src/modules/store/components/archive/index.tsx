@@ -51,7 +51,7 @@ export type ArchiveCollection = {
 const PAGE_SIZE = 12
 
 const SORTS = [
-  { key: "case_no", label: "CASE NO. (0001 FIRST)" },
+  { key: "case_no", label: "CASE NO. (001 FIRST)" },
   { key: "newest", label: "NEWEST" },
   { key: "price_asc", label: "PRICE: LOW → HIGH" },
   { key: "price_desc", label: "PRICE: HIGH → LOW" },

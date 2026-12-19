@@ -1,0 +1,1189 @@
+<!doctype html>
+<!--
+  OutPaws — P7 Step 4 review sheet: THE ARCHIVE (/us/store) at the phone tiers.
+  Review artifact, not shipped code. Nothing here is imported by the app.
+
+  What this sheet is for: sign-off on the phone layout of the shop page — the
+  filter chip row, the sort control, the folder card (tab / photo / stamp /
+  name / price / case footer), the grid rhythm and the sticky filter bar —
+  BEFORE any component under modules/store is touched. The header/drawer chrome
+  (P7 Step 1), the phone footer + type ramp (Step 2), the PDP (Step 3) and the
+  cart/checkout form vocabulary (Step 5) are already shipped; they appear here
+  as context and as the rules this page has to obey.
+
+  Fidelity: real dossier tokens only (TOKENS.md §1), the four real font tokens,
+  real production photography hot-linked from outpaws.us S3, real copy and
+  prices read from the live /us/store HTML, plus a one-off geometry probe (the
+  same Playwright setup) for the boxes the audit does not print — page height,
+  card pitch, the chip block, the photo frame, the intro's line count — and the
+  real card anatomy from
+  `modules/store/components/archive/archive-card.tsx` (the .fl / .fd / .tab /
+  .fb / .ph / .st / .nm / .rw / .sk units of Archive.dc.html). Type sizes and
+  gutters in the frames are TRUE 390 px scale — what you see is what ships.
+
+  WHAT IS A MEASUREMENT AND WHAT IS NOT. Every number tagged "measured" was
+  taken from https://outpaws.us with tools/mobile-check.mjs on 2026-12-19
+  (ROUTES=store, WIDTHS=320,390,414). Numbers tagged "drawn" or "estimate" are
+  my arithmetic from the component's own classes — the harness publishes the
+  real after-number, and where my estimate and the measured run disagree the
+  measured run wins and gets written into TASKLOG.
+
+  §0 is the decision list. Ten ticks and this is buildable.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>OutPaws — P7 Step 4 · THE ARCHIVE at the phone tiers</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,wght@0,400;0,700;1,500&family=IBM+Plex+Mono:wght@400;500;700&family=Space+Mono:wght@400;700&family=Black+Ops+One&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --dossier-paper: #f8f4e7;
+        --dossier-card: #fffdf7;
+        --dossier-band: #efe8d3;
+        --dossier-manila: #e2d4a6;
+        --dossier-ink: #3b2616;
+        --dossier-ink-soft: #6b5440;
+        --dossier-navy: #3f5f98;
+        --dossier-stamp: #b5382b;
+        --zine-paper: #efe6d2;
+        --zine-ink: #3b2616;
+        --zine-white: #fffdf6;
+        --serif: "Bodoni Moda", Didot, serif;
+        --plex: "IBM Plex Mono", ui-monospace, monospace;
+        --space: "Space Mono", ui-monospace, monospace;
+        --stencil: "Black Ops One", Impact, sans-serif;
+        /* measured in P7 Step 3, re-quoted here: .page-frame's clamp resolves to
+           32.49px at 390, so the content column is 390 - 2*32.49 = 325px.
+           NOT changed by this step — see decision 1 and the §2 correction. */
+        --gut: 32.5px;
+        --colw: 325px;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        background: #ded3bd;
+        color: var(--dossier-ink);
+        font-family: var(--plex);
+        font-size: 14px;
+        line-height: 1.6;
+      }
+      .sheet { max-width: 1140px; margin: 0 auto; padding: 32px 20px 110px; }
+      h1 { font-family: var(--serif); font-size: 34px; margin: 0 0 4px; }
+      h2 {
+        font-family: var(--serif);
+        font-size: 22px;
+        margin: 52px 0 6px;
+        border-bottom: 2px solid var(--dossier-ink);
+        padding-bottom: 6px;
+      }
+      h3 {
+        font-family: var(--plex);
+        font-size: 12px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        margin: 26px 0 8px;
+      }
+      p.lede { margin: 0 0 10px; color: var(--dossier-ink-soft); }
+      .row { display: flex; gap: 22px; flex-wrap: wrap; align-items: flex-start; }
+      .frame {
+        border: 1px solid rgba(59, 38, 22, 0.35);
+        background: var(--dossier-paper);
+        box-shadow: 4px 6px 0 rgba(59, 38, 22, 0.15);
+        width: 390px;
+        overflow: hidden;
+        position: relative;
+      }
+      .frame.scroll { max-height: 700px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+      .caption {
+        font-size: 12px;
+        color: var(--dossier-ink-soft);
+        padding: 9px 11px;
+        background: var(--dossier-band);
+        border-top: 1px solid rgba(59, 38, 22, 0.2);
+        font-family: var(--plex);
+        line-height: 1.5;
+      }
+      code {
+        font-family: var(--space);
+        font-size: 12px;
+        overflow-wrap: anywhere;
+        background: rgba(59, 38, 22, 0.08);
+        padding: 1px 4px;
+      }
+      table { border-collapse: collapse; width: 100%; margin-top: 10px; font-size: 13px; }
+      th, td { border: 1px solid rgba(59, 38, 22, 0.25); padding: 7px 9px; text-align: left; vertical-align: top; }
+      th { background: var(--dossier-band); font-family: var(--plex); font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; }
+      .note { border-left: 4px solid var(--dossier-stamp); padding: 9px 12px; background: var(--dossier-card); margin: 14px 0; }
+      .pick { border-left: 4px solid var(--dossier-navy); padding: 9px 12px; background: var(--dossier-card); margin: 14px 0; }
+      .flag { color: var(--dossier-stamp); font-weight: 700; }
+      .yes { color: var(--dossier-navy); font-weight: 700; }
+      .m { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--dossier-ink-soft); }
+      .tick { font-size: 15px; line-height: 1; margin-right: 6px; }
+      .opt { display: block; margin: 5px 0; }
+      .rec { color: var(--dossier-navy); font-weight: 700; }
+      p.ba { margin: 0 0 6px; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--dossier-ink-soft); }
+      p.ba b { color: var(--dossier-ink); }
+      .pf { padding: 0; }
+
+      /* ---------- phone chrome (shipped P7 Step 1 — context only) ---------- */
+      .mh {
+        display: flex; align-items: center; gap: 8px;
+        padding: 8px 16px; background: var(--dossier-paper);
+        border-bottom: 1px solid rgba(59, 38, 22, 0.35);
+        font-family: var(--space); font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase;
+      }
+      .mh .wm { font-family: var(--serif); font-size: 22px; letter-spacing: 0; text-transform: none; flex: 1; }
+      .mh .pill { border: 1.5px solid var(--dossier-ink); padding: 6px 8px; min-height: 44px; display: flex; align-items: center; }
+      .mh .burger { width: 44px; height: 44px; border: 1.5px solid var(--dossier-ink); display: grid; gap: 5px; align-content: center; padding: 0 9px; }
+      .mh .burger span { height: 2px; background: var(--dossier-ink); }
+
+      /* ---------- page top band ---------- */
+      .band { padding: 40px var(--gut) 0; }
+      .kicker { font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--dossier-ink-soft); }
+      .kicker.a { font-size: 13px; }
+      .arch { font-family: var(--stencil); font-size: 56px; line-height: 1; letter-spacing: 0.01em; margin: 4px 0 0; }
+      .intro { font-size: 14px; line-height: 1.65; margin: 14px 0 0; max-width: 40ch; }
+      .intro.a { font-size: 16px; }
+
+      /* ---------- filter chips (.fl / .fl.on) ---------- */
+      .fl {
+        display: inline-block; border: 1.5px solid var(--dossier-ink);
+        padding: 8px 16px; font-family: var(--plex); font-size: 13px; font-weight: 700;
+        letter-spacing: 0.1em; text-transform: uppercase; background: var(--dossier-card);
+        white-space: nowrap;
+      }
+      .fl.on { background: var(--dossier-ink); color: var(--dossier-paper); }
+      .flwrap { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+      .flrow { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+      .sortnow { font-family: var(--plex); font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; }
+      /* after: one sticky row — a snap track of chips + the select */
+      .sticky {
+        position: sticky; top: 0; z-index: 6;
+        background: var(--dossier-paper); border-bottom: 1.5px solid var(--dossier-ink);
+        padding: 8px 0; box-shadow: 0 3px 0 rgba(59, 38, 22, 0.10);
+      }
+      .sticky .inner { padding: 0 var(--gut); }
+      .track {
+        display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory;
+        -webkit-overflow-scrolling: touch; padding-bottom: 2px;
+      }
+      .track > * { scroll-snap-align: start; flex: 0 0 auto; }
+      .fl.a { min-height: 44px; display: inline-flex; align-items: center; font-size: 13px; }
+      .hint { font-size: 13px; color: var(--dossier-ink-soft); white-space: nowrap; }
+      select.fld {
+        appearance: none; -webkit-appearance: none;
+        font-family: var(--plex); font-size: 13px; letter-spacing: 0.1em; text-transform: uppercase;
+        color: var(--dossier-ink); background: transparent;
+        border: 0; border-bottom: 2px solid var(--dossier-ink);
+        min-height: 44px; padding: 6px 26px 6px 0; width: 100%;
+        background-image: linear-gradient(45deg, transparent 50%, var(--dossier-ink) 50%), linear-gradient(135deg, var(--dossier-ink) 50%, transparent 50%);
+        background-position: calc(100% - 10px) 22px, calc(100% - 5px) 22px;
+        background-size: 5px 5px, 5px 5px; background-repeat: no-repeat;
+      }
+      .matchline { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--dossier-ink-soft); }
+      .clear { border: 0; background: none; padding: 0; font: inherit; text-decoration: underline; color: var(--dossier-navy); }
+
+      /* ---------- the folder card (.fd / .tab / .fb / .ph / .st / .nm / .rw / .sk) ---------- */
+      .fd { position: relative; display: block; margin-top: 31px; }
+      .tab {
+        position: absolute; top: -31px; left: 0;
+        display: inline-block; border: 1.5px solid var(--dossier-ink); border-bottom: 0;
+        border-radius: 6px 6px 0 0; background: var(--dossier-manila);
+        padding: 6px 16px 4px; font-family: var(--plex); font-size: 12px; font-weight: 700; letter-spacing: 0.14em;
+      }
+      .tab.a { position: static; display: inline-block; top: auto; font-size: 13px; margin-bottom: 0; }
+      .fb {
+        border: 1.5px solid var(--dossier-ink); background: var(--dossier-manila);
+        background-image: repeating-linear-gradient(0deg, rgba(120,90,40,0.05) 0 1px, transparent 1px 4px);
+        padding: 22px 22px 18px; box-shadow: 4px 6px 0 rgba(59, 38, 22, 0.25);
+      }
+      .pw { position: relative; margin-bottom: 20px; }
+      .ph { display: block; position: relative; aspect-ratio: 11 / 10; background: #cfc4a8; overflow: hidden; border: 3px solid #fffdf7; box-shadow: 3px 5px 0 rgba(59,38,22,0.22); }
+      .ph img { display: block; width: 100%; height: 100%; object-fit: cover; }
+      .st {
+        position: absolute; right: -10px; bottom: -16px; z-index: 2;
+        border: 3px solid var(--dossier-navy); background: rgba(255, 253, 247, 0.9);
+        color: var(--dossier-navy); padding: 2px 10px;
+        font-family: var(--stencil); font-size: 20px; line-height: 1; letter-spacing: 0.04em;
+        transform: rotate(-4deg);
+      }
+      .st.inv { border-color: var(--dossier-ink); color: var(--dossier-ink); }
+      .st.a { right: 6px; bottom: 6px; font-size: 18px; transform: rotate(-1.5deg); }
+      .nm { font-family: var(--plex); font-size: 17px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; margin: 0; }
+      .rw { display: flex; justify-content: space-between; font-family: var(--plex); font-size: 13px; margin-top: 8px; }
+      .sk {
+        margin-top: 10px; border-top: 1px dashed rgba(59, 38, 22, 0.5); padding-top: 8px;
+        font-family: var(--plex); font-size: 11px; font-weight: 500; letter-spacing: 0.12em;
+        text-transform: uppercase; color: var(--dossier-ink-soft);
+      }
+      .sk.a { font-size: 13px; }
+      .gridnow { display: grid; grid-template-columns: 1fr; gap: 0; }
+      .gridnow .fd { margin-top: 46px; }
+      .gridnow .fd:first-child { margin-top: 62px; }
+      .gridafter { display: grid; grid-template-columns: 1fr; gap: 24px; }
+      .gridafter .fd { margin-top: 0; }
+
+      /* ---------- track geometry proof box ---------- */
+      .geo { font-family: var(--space); font-size: 12px; }
+      .geo b { color: var(--dossier-navy); }
+    </style>
+  </head>
+  <body>
+    <div class="sheet">
+      <h1>P7 Step 4 — THE ARCHIVE (<code>/us/store</code>) at the phone tiers</h1>
+      <p class="lede">
+        Review sheet for the shop page below <code>small:</code> (1024 px). Real
+        photos from the live bucket, real prices and real folder-card anatomy,
+        measured on <code>https://outpaws.us</code> on 2026-12-19 with
+        <code>tools/mobile-check.mjs</code> (<code>ROUTES=store</code>,
+        <code>WIDTHS=320,390,414</code>). This page is not an artboard and not a
+        canvas: it is a normal Tailwind grid that already collapses to one
+        column, so there is <strong>no dual tree here</strong> — the change is
+        the phone-first prefix contract from Step 2, plus two rows of shared CSS
+        (the sticky filter bar and the chip track). Desktop
+        (<code>small:</code> and up) does not move, same contract and the same
+        byte-diff proof as Steps 2 and 3.
+      </p>
+      <p class="lede">
+        One sentence to set expectations: <strong>this step does not shorten the
+        archive much.</strong> The page is legible-ish and does not scroll
+        sideways; what it fails is type, tap targets, filter ergonomics and its
+        own data. The honest measured win is one filter row instead of two, four
+        tap targets brought onto the floor, and every leaf at the 13 px floor.
+        The copy that has to get <em>bigger</em> (the intro paragraph, decision
+        4) costs height back — the same trade you already signed on the PDP's
+        witness statements.
+      </p>
+
+      <h2>0 · What I need from you (ten ticks)</h2>
+      <table>
+        <tr>
+          <th>#</th>
+          <th>decision — measured today → what changes → what it costs</th>
+          <th>my recommendation</th>
+        </tr>
+        <tr>
+          <td>1</td>
+          <td>
+            <strong>Sticky filter bar.</strong> Measured: the chips and the sort
+            control scroll away with the page; at 390 the three chips are
+            <strong>345 px of chip in a 325 px column</strong> (118 + 71 + 136 +
+            two 10 px gaps) and the column is <strong>325 px</strong>. The wrap
+            is measured, not inferred: <code>ALL FILES</code> sits at x=32
+            y=357, <code>Toys</code> at x=160 y=357, <code>CONFISCATED</code> at
+            x=32 <strong>y=404</strong> — two rows — and the sort control lands
+            below them at y=464. Changing: one bar
+            <code>position: sticky</code> under the shipped header band (56 px,
+            the Step-3 measured value, re-checked at build time), so folder +
+            sort stay reachable anywhere in a 3496 px page. Cost: the
+            bar eats 60 px of viewport permanently, and it must sit under the
+            drawer's <code>z-50</code> without breaking the Step-1 drawer checks.
+            <span class="opt"><span class="tick">☐</span>Yes, sticky from the top of the page</span>
+            <span class="opt"><span class="tick">☐</span>Sticky only after the page header scrolls past</span>
+            <span class="opt"><span class="tick">☐</span>Not sticky — just fix the sizes</span>
+          </td>
+          <td>
+            <span class="rec">Sticky, unconditionally.</span> On a 6-card page you
+            will not need it; on the 100-card ceiling it is the difference
+            between "I filtered" and "I gave up". Drawn in §4 (decision 1).
+          </td>
+        </tr>
+        <tr>
+          <td>2</td>
+          <td>
+            <strong>Chip row: snap track or wrapped rows?</strong> Measured: chips
+            are <strong>38 px tall</strong> — <code>ALL FILES</code> 118×38,
+            <code>Toys</code> 71×38, <code>CONFISCATED</code> 136×38 — three of
+            the four taps under the 44 px floor, and they wrap (§0 row 1).
+            Changing: chips go to <strong>44 px rows at 13 px type</strong>, laid
+            out either as a <strong>horizontal snap track with peek</strong>
+            (reusing the <code>.hp-track, .pdp-tape</code> scrolling contract from
+            Steps 2/3, which the harness's TRACK guard already checks) or as
+            wrapped rows on two or three lines. Cost: the track hides how many
+            folders there are behind a swipe, and it needs the guard to prove it
+            never grows <code>document.scrollWidth</code>; wrapped rows cost a
+            second sticky row (≈52 px of sticky bar instead of 60 total).
+            <span class="opt"><span class="tick">☐</span>Snap track with peek (§5)</span>
+            <span class="opt"><span class="tick">☐</span>Wrapped rows, 44 px each</span>
+            <span class="opt"><span class="tick">☐</span>Track on phone, wrapped rows at <code>sm:</code> 640</span>
+          </td>
+          <td>
+            <span class="rec">Track with peek, and a <code>· swipe →</code> hint</span>
+            — your "swipe track sounds cool, let's try it" instinct plus the
+            measurement: 345 px today, and on the dev seed <strong>seven</strong>
+            chips (estimate ≈700 px) in 325 px, which is two-and-a-half rows of
+            tap targets unless it scrolls. The homepage and the PDP already
+            taught your users that a row of ink-bordered things swipes.
+          </td>
+        </tr>
+        <tr>
+          <td>3</td>
+          <td>
+            <strong>The sort control.</strong> Measured: a text button
+            <code>SORT: CASE NO. (0001 FIRST) ▾</code> at <strong>251×16 px</strong>
+            — the worst target on the page — opening a custom absolutely-positioned
+            menu at 12 px type. Changing: below <code>small:</code> it becomes a
+            real <code>&lt;select class="fld"&gt;</code> on a 44 px row at 13 px
+            type, using the Step-5 dossier field rules that already exist in
+            <code>globals.css</code>; desktop keeps today's custom menu. Cost: a
+            native select is un-themeable past the underline (no manila fill, no
+            ▾ rotation) and the OS sheet, not our sheet, draws the option list.
+            <span class="opt"><span class="tick">☐</span>Native <code>&lt;select&gt;</code> on phone (§6)</span>
+            <span class="opt"><span class="tick">☐</span>Our own bottom sheet with 44 px option rows</span>
+            <span class="opt"><span class="tick">☐</span>Keep today's menu, rows bumped to 44 px / 13 px</span>
+          </td>
+          <td>
+            <span class="rec">The native select.</span> Keyboard, screen-reader,
+            "type a letter to jump", and iOS's own scrollable picker come free —
+            the current menu needs a focus trap, an outside-click backdrop and an
+            <code>Esc</code> handler that I would otherwise be writing and the
+            harness would otherwise have to prove. It also puts sort on the same
+            field vocabulary as checkout, which was rebuilt in Step 5.
+          </td>
+        </tr>
+        <tr>
+          <td>4</td>
+          <td>
+            <strong>Card and header type.</strong> Measured: page kicker
+            <code>EVIDENCE LOCKER / ALL FILES</code> <strong>11 px</strong>, card
+            footer <code>CASE 0004 / Toys</code> <strong>11 px</strong>, folder
+            tab <code>CASE NO. BIG</code> <strong>12 px</strong>, sort 12 px, and
+            the intro paragraph <code>[6] files on record…</code> at
+            <strong>14 px</strong> (under the 16 px reading floor). Changing:
+            kicker, footer, tab and sort → <strong>13 px</strong>; intro →
+            <strong>16 px</strong>. Cost: <strong>this ADDS page height</strong> —
+            14→16 takes the intro from about two lines to three at 390, and six
+            footers at 13 px add up — which is the same signed trade the PDP made
+            when its testimony went to 16 px and the section grew 53 px.
+            <span class="opt"><span class="tick">☐</span>Ship the ramp as drawn (§7)</span>
+            <span class="opt"><span class="tick">☐</span>Ramp but keep the intro at 14 px (breaks the floor — the run would have to exempt it)</span>
+            <span class="opt"><span class="tick">☐</span>Ramp now, decide the intro when you see the screenshot</span>
+          </td>
+          <td>
+            <span class="rec">Ship the ramp.</span> The 13 px mono floor is what
+            the whole site already enforces; the intro at 16 px is the sentence
+            that explains the joke, and shrinking it is how the page looks cheap.
+            §14's budget shows the ± px.
+          </td>
+        </tr>
+        <tr>
+          <td>5</td>
+          <td>
+            <strong>The stamp's spill.</strong> Measured: internal spill
+            <strong>6 × 10 px</strong>, all six of them the
+            <code>AT LARGE</code> / <code>CONFISCATED</code> stamp sitting outside
+            its <code>.relative.mb-5</code> photo wrapper. It does not make the
+            document scroll sideways — see the §1 correction — but it paints over
+            the card's own frame. Changing: on phone the stamp moves
+            <strong>inside</strong> the photo box (offset from the right/bottom
+            edges, 18 px type, −1.5°) so the spill count goes to 0 and the photo,
+            not the manila, is what the stamp sits on. Cost: the stamp stops
+            overhanging the corner, which is the part of the design you may
+            actually like.
+            <span class="opt"><span class="tick">☐</span>Stamp inside the photo on phone (§8)</span>
+            <span class="opt"><span class="tick">☐</span>Keep the overhang, accept the spill count as reported-not-enforced</span>
+            <span class="opt"><span class="tick">☐</span>Overhang, but pull it back to ≤4 px</span>
+          </td>
+          <td>
+            <span class="rec">Inside, at −1.5°.</span> The Step-2 phone policy
+            already cut the canvas tilts to ±1–1.5° because a 4° rotation at 390
+            reads as a rendering mistake; a stamp hanging off a 259 px photo does
+            the same thing in the other direction. Desktop keeps the −4° overhang
+            exactly as drawn.
+          </td>
+        </tr>
+        <tr>
+          <td>6</td>
+          <td>
+            <strong>Photo payload / the <code>sizes</code> hint.</strong> Two
+            facts, and the second is a correction to what I first wrote on this
+            sheet. (1) <code>archive-card.tsx</code> passes
+            <code>sizes="26vw"</code>, which is wrong on a grid that is
+            <strong>one column at phone width</strong> — 26vw of 390 is 101 px
+            for a box measured at <strong>259×234</strong>. (2) That hint is
+            currently <strong>dead code</strong>: the rendered card
+            <code>&lt;img&gt;</code> on outpaws.us carries <strong>no
+            <code>srcset</code> and no <code>sizes</code> at all</strong>,
+            because <code>next.config.js</code> sets
+            <code>images.unoptimized: true</code>. So a phone does not ask for a
+            too-small rendition — it takes the <strong>original</strong>: 401 KB
+            (steak), 312 (paw-joint), 312 (big-smoke), 309 (chill-pill), 304
+            (smoke-break), 282 (brews) — <strong>1.83 MB for the six cards</strong>
+            at any viewport, into 259×234 boxes. Changing: the
+            <code>sizes</code> value is corrected to the phone column either way,
+            and the payload decision is taken rather than assumed. Cost: fixing
+            the attribute alone changes nothing you can see, because there are no
+            renditions to choose from yet.
+            <span class="opt"><span class="tick">☐</span>Correct <code>sizes</code> now; decide the optimizer as its own step (§8, §16 g)</span>
+            <span class="opt"><span class="tick">☐</span>Enable the Next image optimizer in this step (server cost on the EC2 box, images on every page — needs its own diff proof)</span>
+            <span class="opt"><span class="tick">☐</span>Upload sized renditions from the media/import step and keep the optimizer off</span>
+          </td>
+          <td>
+            <span class="rec">Fix it.</span> It is one attribute and it is the
+            reason the cards look soft on a phone while looking fine on a laptop.
+            The harness now fails a shot taken mid-paint, so the after-screenshot
+            will actually show the difference.
+          </td>
+        </tr>
+        <tr>
+          <td>7</td>
+          <td>
+            <strong>Grid rhythm.</strong> Measured: page height
+            <strong>3496 px at 390</strong> (3227 at 320, 3605 at 414 — §1 probe;
+            the Step-5 log's 3591 is superseded, see note (c)), with a
+            <code>gap-12</code> (48 px) single-column grid, a
+            <code>mt-[3.875rem]</code> (62 px) top margin on the first row and
+            <code>mt-[2.875rem]</code> (46 px) between rows. The walnut shelf bar
+            is already <code>large:block</code>, so none of those gaps are holding
+            up a shelf on a phone. Changing: phone gap <strong>48 → 24 px</strong>,
+            first row 62 → 40, rows 46 → 24. Cost: none that I can measure — the
+            cards already have their own 4/6 px hard shadow, and the 24 px gap is
+            what keeps one card's tab from touching the card above it (see
+            decision 10's overlap note).
+            <span class="opt"><span class="tick">☐</span>24 px gap / 40 px first row (§9)</span>
+            <span class="opt"><span class="tick">☐</span>Keep 48 px — you like the air</span>
+            <span class="opt"><span class="tick">☐</span>16 px gap (tighter still)</span>
+          </td>
+          <td>
+            <span class="rec">24 px.</span> Estimate: −120 px of gap and −110 px
+            of row margins at 6 cards, which pays for the type that has to get
+            bigger and still leaves a net saving. The harness will publish the
+            real number (see §1 and §14).
+          </td>
+        </tr>
+        <tr>
+          <td>8</td>
+          <td>
+            <strong>Filter/sort state in the URL.</strong> Measured (by reading
+            the component): <code>modules/store/components/archive/index.tsx</code>
+            holds <code>active</code>, <code>sort</code> and
+            <code>visible</code> in <code>useState</code> only — so you tap
+            <code>CONFISCATED</code>, open a product, hit back, and the folder is
+            gone; and a link to "the confiscated shelf" cannot be shared.
+            Changing: <code>?folder=&amp;sort=</code> in the address bar via
+            <code>history.replaceState</code> (no server round-trip — the page
+            already fetches up to 100 products in one go and filters client-side).
+            Cost: the URL becomes part of the contract, so the harness gains a
+            check and a stale <code>?folder=&lt;deleted collection id&gt;</code>
+            has to degrade to "all files" instead of an empty page.
+            <span class="opt"><span class="tick">☐</span>Yes, URL state (§10)</span>
+            <span class="opt"><span class="tick">☐</span>Keep it in memory only</span>
+            <span class="opt"><span class="tick">☐</span>URL state for folder only, not sort</span>
+          </td>
+          <td>
+            <span class="rec">Yes, both.</span> It is the cheapest fix on this
+            sheet: no new data layer, and it makes back/forward behave, which on
+            a phone is how everybody leaves a product page.
+          </td>
+        </tr>
+        <tr>
+          <td>9</td>
+          <td>
+            <strong>Match count + CLEAR.</strong> Measured: production shows
+            <code>[6] files on record</code> in the intro, and after a filter
+            nothing says what you are looking at; there is no way back to
+            <code>ALL FILES</code> except finding that chip again, and
+            <code>PULL MORE FILES ↓</code> says nothing about how many are left.
+            Changing: a 13 px line under the sticky bar — <code>[N] of [M] files
+            · showing 1–12</code> — plus a <code>CLEAR</code> control that only
+            renders when a filter is on, and the pull button on a 44 px row with
+            the remaining count. Cost: one line of height (~24 px) and one string
+            to keep in copy sync.
+            <span class="opt"><span class="tick">☐</span>Count line + CLEAR (§10)</span>
+            <span class="opt"><span class="tick">☐</span>Count line only</span>
+            <span class="opt"><span class="tick">☐</span>Neither — keep the grid pure</span>
+          </td>
+          <td>
+            <span class="rec">Both.</span> With a swipe track (decision 2) you can
+            no longer see whether <code>CONFISCATED</code> is even there, so the
+            count line is what makes the hidden chips honest.
+          </td>
+        </tr>
+        <tr>
+          <td>10</td>
+          <td>
+            <strong>The trap: the card name is an <code>&lt;h2&gt;</code> at
+            17 px.</strong> Measured: six <code>h2</code>s at 17 px
+            (<code>Big Smoke</code>, <code>Brews</code>, …). The harness floors a
+            <em>display</em> H2 at <strong>24 px</strong> below
+            <code>small:</code>, so the moment <code>store</code> joins the
+            <code>ENFORCED</code> set the run fails with
+            <code>type floor: H2 renders at 17px</code>. Options: label-class it
+            the way the cart/checkout section heads are
+            (<code>.ds-head</code> — a label, still walked by the 13 px floor, not
+            a display heading), stop making the product name a heading, or ship
+            it at 24 px. Cost: 24 px × six cards adds roughly 40–60 px of height
+            and the name starts competing with <code>THE ARCHIVE</code> (56 px);
+            demoting it from <code>h2</code> costs the a11y outline of the page.
+            <span class="opt"><span class="tick">☐</span>Label it like <code>.ds-head</code> (my rec)</span>
+            <span class="opt"><span class="tick">☐</span>Ship the name at 24 px</span>
+            <span class="opt"><span class="tick">☐</span>Make it a <code>&lt;p&gt;</code>/<code>&lt;span&gt;</code> and keep 17 px</span>
+          </td>
+          <td>
+            <span class="rec">Label it.</span> A 6-card catalogue grid is a list of
+            labels, not six chapters; the design draws the name in the folder
+            body, not as a display heading. <code>.ds-head</code> is not a free
+            pass — Step 5 kept it inside the leaf walk, so a section head under
+            13 px still fails the run — and the report still prints the number so
+            you can see it.
+          </td>
+        </tr>
+      </table>
+
+      <div class="note">
+        <span class="flag">Three corrections, in the order I found them, before
+        you read the frames:</span>
+        <p style="margin: 8px 0 0">
+          <strong>(a) The premise that this page needs overflow work is false.</strong>
+          Measured 2026-12-19: <code>scrollWidth === innerWidth</code> at 320, 390
+          and 414 — <code>320/320 · 390/390 · 414/414</code>, zero offending
+          elements. That was already the case before Step 5's corrected overflow
+          guard, and it is still the case now. Nothing here buys back a
+          horizontal scroll, because there is not one. The page's real defects are
+          type, tap size, height and data.
+        </p>
+        <p style="margin: 8px 0 0">
+          <strong>(b) The spill is 6 × 10 px, not the 6–14 px range the Step-5 log
+          carries.</strong> Same route, today's run: six offenders, each 10 px,
+          each the stamp (<code>tag div</code>, classes
+          <code>relative mb-5</code>, text <code>AT LARGE</code>). The older range
+          was a different build. This sheet uses today's number.
+        </p>
+        <p style="margin: 8px 0 0">
+          <strong>(c) The page height in the Step-5 log (3591 px at 390) is
+          superseded.</strong> Measured today: <strong>3496 px at 390</strong>,
+          3227 at 320, 3605 at 414. The harness header still promises
+          <code>PAGE HEIGHT</code> per route and width and the report still does
+          not carry it, so these came from a throwaway geometry probe — the same
+          Playwright setup, boxes read out of the live DOM — which is exactly why
+          §15 item 6 puts PAGE HEIGHT into the harness. Every "after" height on
+          this sheet is still an <em>estimate from measured component
+          arithmetic</em>, and the measured after number goes into TASKLOG, not
+          into this sheet.
+        </p>
+        <p style="margin: 8px 0 0">
+          <strong>(d) My first draft of decision 6 was wrong about the
+          photos.</strong> It claimed the phone asks S3 for a ~101 px rendition
+          because of <code>sizes="26vw"</code>. It does not: with
+          <code>images.unoptimized: true</code> in
+          <code>apps/storefront/next.config.js</code>, the rendered card
+          <code>&lt;img&gt;</code> carries no <code>srcset</code> and no
+          <code>sizes</code> at all, so the browser gets the full original. The
+          <code>26vw</code> value is still wrong for a one-column grid, but the
+          defect is payload (1.83 MB for six cards), not softness. Decision 6 and
+          §8 now say that, and §16 (g) asks the optimization question instead of
+          me answering it in CSS.
+        </p>
+      </div>
+
+      <h2>1 · What a phone gets today (measured 2026-12-19, live production)</h2>
+      <p class="lede">
+        <code>ROUTES=store WIDTHS=320,390,414 BASE=https://outpaws.us</code>. No
+        horizontal overflow at any of the three. Min visible type
+        <strong>11 px</strong>. Internal spill <strong>6 × 10 px</strong> (all the
+        stamp). <strong>15</strong> tap targets, <strong>4</strong> under the 44 px
+        floor: <code>ALL FILES</code> 118×38, <code>Toys</code> 71×38,
+        <code>CONFISCATED</code> 136×38, and the sort control
+        <code>SORT: CASE NO. (0001 FIRST) ▾</code> at <strong>251×16</strong>.
+        <code>H1</code> <code>THE ARCHIVE</code> <strong>56 px</strong>; card names
+        are <code>h2</code> at <strong>17 px</strong>; the intro
+        <code>p</code> is at <strong>14 px</strong> with 23.1 px leading. Page
+        height <strong>3496 px at 390</strong> (3227 at 320, 3605 at 414) — §0
+        note (c) says how that was probed.
+      </p>
+      <table>
+        <tr>
+          <th>measured box at 320 / 390 / 414</th>
+          <th>320</th>
+          <th>390</th>
+          <th>414</th>
+          <th>why it is on this sheet</th>
+        </tr>
+        <tr>
+          <td>page height</td><td>3227</td><td><strong>3496</strong></td><td>3605</td>
+          <td>the number the harness still does not print (§15 item 6)</td>
+        </tr>
+        <tr>
+          <td><code>.page-frame</code> padding → content column</td>
+          <td>26.66 → 267</td><td>32.49 → <strong>325</strong></td><td>34.49 → 345</td>
+          <td>every width claim here is against that column; the gutter is not changed this step (see the §3 note)</td>
+        </tr>
+        <tr>
+          <td>card body height / card pitch</td><td>351 / 399</td><td>404 / 452</td><td>422 / 470</td>
+          <td>pitch − height = <strong>48 px of separation at every width</strong> — decision 7's number</td>
+        </tr>
+        <tr>
+          <td>folder tab vs the card body and the card above it</td>
+          <td colspan="3">tab is 31 px above its body; measured clearance from the previous card's bottom edge = <strong>17 px</strong> at all three widths</td>
+          <td>why the tab has to go in-flow when the separation shrinks: 48 → 24 px puts it <strong>7 px into the card above</strong> (decision 4)</td>
+        </tr>
+        <tr>
+          <td>photo frame inside the folder</td><td>201×181</td><td>259×234</td><td>279×252</td>
+          <td>the 11/10 aspect as actually painted, and the box the decision-6 payload is fetched into</td>
+        </tr>
+        <tr>
+          <td>intro paragraph</td><td>92 px / 4 lines</td><td>69 px / 3 lines</td><td>69 px / 3 lines</td>
+          <td>14 px type, 23.1 px leading — decision 4's height cost is counted against these lines</td>
+        </tr>
+        <tr>
+          <td>chips + sort block</td>
+          <td colspan="3">chip container <strong>85 px</strong> tall (two rows: y=357 and y=404 at 390), sort control at y=464 and 16 px tall → <strong>≈123 px</strong> of filter block before the grid starts (first card body at y=544)</td>
+          <td>decision 1's sticky bar is measured against this, and decision 2's track collapses the two rows into one</td>
+        </tr>
+      </table>
+      <table>
+        <tr>
+          <th>what is on the page</th>
+          <th>production (<code>outpaws.us</code>)</th>
+          <th>the dev seed</th>
+        </tr>
+        <tr>
+          <td>products</td>
+          <td>6 — steak, chill-pill, brews, paw-joint, big-smoke, smoke-break</td>
+          <td>the same 6 handles</td>
+        </tr>
+        <tr>
+          <td>collections → chips</td>
+          <td><strong>one</strong> (<code>toys</code>) → chips are
+            <code>ALL FILES</code> / <code>Toys</code> / <code>CONFISCATED</code> — three chips,
+            already wrapping at 390</td>
+          <td><strong>five</strong> (<code>summer-essentials</code>,
+            <code>winter-layers</code>, <code>everyday-basics</code>,
+            <code>limited-run</code>, <code>toys</code>) → <strong>seven</strong>
+            chips with ALL FILES + CONFISCATED</td>
+        </tr>
+        <tr>
+          <td>pagination</td>
+          <td><code>PAGE_SIZE</code> is 12 and there are 6 products, so
+            <code>PULL MORE FILES ↓</code> <strong>never renders live today</strong></td>
+          <td>same — 6 products, 12/page</td>
+        </tr>
+      </table>
+      <div class="pick">
+        <span class="yes">Both chip sets get tested, and here is how the pull
+        button gets exercised even though it cannot appear.</span> The phone
+        build is run against <em>both</em>: production (3 chips — the real data
+        you have today) and the dev stack (7 chips, which is the width case that
+        makes the track decision matter). For the button,
+        <code>archive/index.tsx</code> already documents the knob: the
+        <code>PAGE_SIZE</code> comment says "to test pagination, set this to 3
+        and hard-refresh". I flip it to 3 in a throwaway local build, prove the
+        44 px box, the count line and the <code>showing 1–3 of 6</code> copy, and
+        revert it before the commit — it never ships as 3. Say the word if you
+        would rather the shipped page size change instead.
+      </div>
+
+      <h2>2 · The two data defects (decided by you, recorded here so the sheet and the build agree)</h2>
+      <p class="lede">
+        Half of what makes this page look broken is data, not CSS. The card tabs
+        on the live site read, verbatim: <code>CASE NO. BIG</code>,
+        <code>CASE NO. BREWS</code>, <code>CASE NO. CHILL</code>,
+        <code>CASE NO. PAW</code>, <code>CASE NO. SMOKE</code>,
+        <code>CASE NO. STEAK</code>. The footers read
+        <code>CASE 0004 / Toys</code> — numbers that come from the
+        <strong>fetch position</strong>, not from the product. The PDP band next
+        door reads <code>CASE NO. / ALIAS&nbsp;&nbsp;STEAK - STEAK</code>.
+      </p>
+      <p class="lede">
+        Cause, in one sentence each: <code>import-outpaws-catalog.ts</code> sets
+        <code>sku: upper</code> where <code>upper</code> is the handle
+        uppercased, so the SKUs are words; <code>caseNumber()</code> then strips
+        the last <code>-segment</code> of the SKU, which silently eats the second
+        word of every two-word handle (<code>BIG-SMOKE</code> →
+        <code>BIG</code>); and the store template derives
+        <code>CASE 000X</code> from an array index while the PDP derives it from
+        a different fallback. Three pages, three answers, all wrong.
+      </p>
+      <table>
+        <tr>
+          <th>handle</th>
+          <th>SKU today (measured, dev DB mirrors the import script)</th>
+          <th>new SKU (scheme A — <b>you chose this</b>)</th>
+          <th>card tab becomes</th>
+          <th>card footer becomes</th>
+          <th>price (live)</th>
+        </tr>
+        <tr><td>steak</td><td><code>STEAK</code></td><td><code>OP-001-001</code></td><td><code>CASE NO. OP-001</code></td><td><code>CASE 001 / Toys</code></td><td>$14.99</td></tr>
+        <tr><td>chill-pill</td><td><code>CHILL-PILL</code> → tab <code>CHILL</code></td><td><code>OP-002-001</code></td><td><code>CASE NO. OP-002</code></td><td><code>CASE 002 / Toys</code></td><td>$12.99</td></tr>
+        <tr><td>brews</td><td><code>BREWS</code></td><td><code>OP-003-001</code></td><td><code>CASE NO. OP-003</code></td><td><code>CASE 003 / Toys</code></td><td>$14.10</td></tr>
+        <tr><td>paw-joint</td><td><code>PAW-JOINT</code> → tab <code>PAW</code></td><td><code>OP-004-001</code></td><td><code>CASE NO. OP-004</code></td><td><code>CASE 004 / Toys</code></td><td>$17.20</td></tr>
+        <tr><td>big-smoke</td><td><code>BIG-SMOKE</code> → tab <code>BIG</code></td><td><code>OP-005-001</code></td><td><code>CASE NO. OP-005</code></td><td><code>CASE 005 / Toys</code></td><td>$24.10</td></tr>
+        <tr><td>smoke-break</td><td><code>SMOKE-BREAK</code> → tab <code>SMOKE</code></td><td><code>OP-006-001</code></td><td><code>CASE NO. OP-006</code></td><td><code>CASE 006 / Toys</code></td><td>$16.50</td></tr>
+      </table>
+      <p class="lede" style="margin-top: 10px">
+        Case numbers run <strong>1…6 in catalogue order</strong>
+        (<code>steak, chill-pill, brews, paw-joint, big-smoke, smoke-break</code>)
+        and the middle group is the variant number. One consequence worth naming:
+        the PDP's <code>CASE NO. / ALIAS</code> cell becomes
+        <code>OP-001 - STEAK</code> and the phone action bar reads
+        <code>Case OP-001</code>, which is what the store card will say — so the
+        three surfaces stop contradicting each other without any page-specific
+        patch. <code>product.metadata</code> stays empty (no
+        <code>case_no</code> / <code>alias</code> keys): the number is derived
+        from the SKU in one shared helper, so it cannot drift from the data.
+      </p>
+      <div class="note">
+        <span class="flag">The defensive half, which matters even after the data
+        is fixed:</span> <code>caseNumber()</code> must only strip a suffix from a
+        SKU that has the numbered shape, and must never fall back to a handle
+        that then gets eaten by its own regex. Today's rule applied to a word SKU
+        is what produced <code>BIG</code>, and it will silently do it again the
+        day somebody adds a product by hand in admin. <code>store/templates</code>
+        drops its private copy of the regex and imports
+        <code>@lib/util/case-number</code> (that swap was already promised in the
+        Step-3 entry), and the <code>CASE 000X</code> digits come from the SKU
+        instead of the index. Then the harness asserts, on every card, that the
+        tab matches <code>OP-\d{3}</code>.
+      </div>
+      <table>
+        <tr>
+          <th>stock (your call, recorded)</th>
+          <th>today (measured, dev DB)</th>
+          <th>after</th>
+        </tr>
+        <tr>
+          <td>inventory tracking</td>
+          <td><code>manage_inventory: false</code> and
+            <code>allow_backorder: true</code> on all 6 variants, and
+            <strong>zero rows in <code>inventory_level</code></strong> — so
+            <strong>nothing can ever be sold out</strong>, the
+            <code>CONFISCATED</code> stamp and chip are decoration, and
+            <code>AT LARGE</code> is a constant, not a status</td>
+          <td><code>manage_inventory: true</code>,
+            <code>allow_backorder: false</code>, <strong>20 units each</strong> at
+            the sales channel's stock location</td>
+        </tr>
+        <tr>
+          <td>Big Smoke</td>
+          <td>in stock like everything else (the stamp says <code>AT LARGE</code>)</td>
+          <td><strong>deliberately 0</strong> → renders
+            <code>CONFISCATED</code> + <code>SOLD OUT</code>, and the
+            <code>CONFISCATED</code> chip has something to find. This is the proof
+            that the sold-out path works on production, not only against a seed.</td>
+        </tr>
+        <tr>
+          <td>the two stamps mean</td>
+          <td>effectively always <code>AT LARGE</code></td>
+          <td><code>AT LARGE</code> = available for sale ·
+            <code>CONFISCATED</code> = 0 left (the storefront rule already
+            implements exactly this: a product is confiscated only when every
+            variant is managed and at 0 — it is the data that never let it fire)</td>
+        </tr>
+      </table>
+      <div class="note">
+        <span class="flag">The risk in that table, stated out loud:</span>
+        flipping <code>manage_inventory</code> without writing quantities would
+        make all six products <code>CONFISCATED</code> at once — nothing
+        addable, checkout dead. So the SKU change and the quantity change ship as
+        <strong>one data script</strong> with a dry-run table printed first, run
+        on the dev stack, and only then against production after
+        <code>deploy/backup.sh</code>. Existing orders are test orders and you
+        are deleting them, so nothing has to be reconciled against old SKUs.
+      </div>
+
+      <h2>3 · How the change is structured (no dual tree, no desktop risk)</h2>
+      <table>
+        <tr><th>tier</th><th>what renders</th></tr>
+        <tr><td>320–639 (no prefix)</td><td>the phone layout — this sheet</td></tr>
+        <tr><td><code>sm:</code> 640 / <code>md:</code> 900</td><td>same layout, roomier: 2-column grid (already there), track unwinds to wrapped rows if you tick option 2c, bigger name</td></tr>
+        <tr><td><code>small:</code> 1024 and up</td><td>today's layout, unchanged — existing classes move to <code>small:</code> prefixes, phone values take the unprefixed slot. Proven by byte-diff at 1440 and 1280, same as Steps 2 and 3.</td></tr>
+      </table>
+      <div class="note">
+        <span class="flag">Two things this sheet does NOT propose, and why.</span>
+        (1) <strong>No gutter change.</strong> The Step-3 review asked for a
+        shared <code>.page-frame</code> clamp edit (8.33vw → 8vw) to align the
+        page with the chrome; that premise turned out to be false when measured,
+        nothing was changed, and the gutter stays <strong>32.5 px at
+        390</strong>. This sheet keeps that number, which is why every frame here
+        draws a 325 px column. (2) <strong>No dual tree.</strong> Step 2 needed a
+        second phone tree because the homepage is a 1440 artboard; the archive is
+        already a Tailwind grid, so this is prefixes plus two new shared rules
+        (sticky bar, chip track). Adding shared CSS is exactly why the desktop
+        byte-diff covers all six routes and not just this one.
+      </div>
+
+      <h2>4 · Decision 1 — the sticky filter bar</h2>
+      <div class="row">
+        <div class="frame scroll">
+          <p class="ba" style="padding: 8px 12px 0"><b>today</b> · chips and sort scroll away, chips wrap to two rows</p>
+          <div class="mh"><span class="wm">OutPaws®</span><span class="pill">Cart (2)</span><span class="burger"><span></span><span></span><span></span></span></div>
+          <div class="band">
+            <div class="kicker">Evidence locker / all files</div>
+            <div class="arch">THE ARCHIVE</div>
+            <p class="intro">[6] files on record. Some are still at large. The rest have been confiscated by someone's dog.</p>
+            <div style="margin-top: 34px" class="flrow">
+              <div class="flwrap">
+                <span class="fl on">ALL FILES</span><span class="fl">Toys</span><span class="fl">CONFISCATED</span>
+              </div>
+              <span class="sortnow">SORT: CASE NO. (0001 FIRST) ▾</span>
+            </div>
+          </div>
+          <div class="caption">
+            Measured: the three chips need 345 px and the column is 325, so they
+            wrap and the 16-px-tall sort control lands on a row of its own. Scroll
+            to card 4 and there is no filter, no sort, and no way back to ALL
+            FILES without scrolling up.
+          </div>
+        </div>
+        <div class="frame scroll">
+          <p class="ba" style="padding: 8px 12px 0"><b>after (drawn)</b> · one sticky row, 44 px controls</p>
+          <div class="mh"><span class="wm">OutPaws®</span><span class="pill">Cart (2)</span><span class="burger"><span></span><span></span><span></span></span></div>
+          <div class="sticky">
+            <div class="inner">
+              <div class="track">
+                <span class="fl a on">ALL FILES</span><span class="fl a">Toys</span><span class="fl a">CONFISCATED</span><span class="hint">swipe →</span>
+              </div>
+              <div style="margin-top: 8px; display: flex; gap: 10px; align-items: center">
+                <select class="fld"><option>SORT: CASE NO. (001 FIRST)</option><option>SORT: NEWEST</option><option>SORT: PRICE LOW → HIGH</option></select>
+              </div>
+              <div class="matchline" style="margin-top: 8px"><span>[6] of [6] files · showing 1–6</span><span class="clear">CLEAR</span></div>
+            </div>
+          </div>
+          <div class="caption">
+            Chips at 44 px rows on a snap track, sort as a 44 px field, count line
+            13 px. Cost drawn honestly: about <strong>60–110 px</strong> of
+            viewport is reserved the whole time you scroll. If you tick 1b
+            (sticky only after the header) the page header scrolls away first and
+            the cost starts later.
+          </div>
+        </div>
+      </div>
+
+      <h2>5 · Decision 2 — chips: snap track vs wrapped rows</h2>
+      <div class="row">
+        <div class="frame">
+          <p class="ba" style="padding: 8px 12px 0"><b>option A (recommended)</b> · track with peek, prod's 3 chips</p>
+          <div style="padding: 12px var(--gut)">
+            <div class="track">
+              <span class="fl a on">ALL FILES</span><span class="fl a">Toys</span><span class="fl a">CONFISCATED</span><span class="hint">swipe →</span>
+            </div>
+            <div class="geo" style="margin-top: 10px">
+              measured chip widths <b>118 + 71 + 136</b> = 325 + two 10 px gaps =
+              <b>345 px</b> in a <b>325 px</b> column → the next chip's edge always
+              peeks, and the TRACK guard (the same one the homepage tracks and the
+              PDP tape already pass) asserts <code>grewDocument: false</code>.
+            </div>
+          </div>
+          <div class="caption">
+            On the dev seed the same row carries seven chips — an estimate of
+            ≈700 px — which is the case that decides this: wrapped rows would put
+            <code>CONFISCATED</code> below the fold of the sticky bar.
+          </div>
+        </div>
+        <div class="frame">
+          <p class="ba" style="padding: 8px 12px 0"><b>option B</b> · wrapped rows, dev seed's 7 chips</p>
+          <div style="padding: 12px var(--gut)">
+            <div class="flwrap">
+              <span class="fl a on">ALL FILES</span><span class="fl a">Everyday Basics</span><span class="fl a">Limited Run</span><span class="fl a">Summer Essentials</span><span class="fl a">Toys</span><span class="fl a">Winter Layers</span><span class="fl a">CONFISCATED</span>
+            </div>
+          </div>
+          <div class="caption">
+            Nothing is hidden and the a11y story is simpler, but at seven chips
+            this is three rows inside a sticky bar — about 150 px of reserved
+            viewport, which is a third of a 390-px-wide phone's height, and the
+            count line (decision 9) has to live under all of it.
+          </div>
+        </div>
+      </div>
+      <div class="pick">
+        If you tick A, the phone track reuses the existing scrolling contract —
+        the five declarations that define it are already one grouped rule in
+        <code>globals.css</code> (<code>.hp-track, .pdp-tape</code>), so the chip
+        row joins that group rather than inventing a fourth geometry, and the
+        harness checks it with the one selector it already uses. The
+        <code>· swipe →</code> hint is <code>aria-hidden</code> decoration, same
+        as the homepage's.
+      </div>
+
+      <h2>6 · Decision 3 — sort</h2>
+      <div class="row">
+        <div class="frame">
+          <p class="ba" style="padding: 8px 12px 0"><b>today</b> · 251×16 px text button</p>
+          <div style="padding: 16px var(--gut); display: flex; justify-content: flex-end">
+            <span class="sortnow">SORT: CASE NO. (0001 FIRST) ▾</span>
+          </div>
+          <div class="caption">
+            Measured 251×16. The menu it opens is an absolutely-positioned box of
+            12 px rows with a fixed invisible backdrop for outside-clicks — every
+            bit of which I would otherwise have to write focus handling for and
+            the harness would have to prove.
+          </div>
+        </div>
+        <div class="frame">
+          <p class="ba" style="padding: 8px 12px 0"><b>after (recommended)</b> · 44 px field, Step-5 rules</p>
+          <div style="padding: 16px var(--gut)">
+            <label style="display:block; font-size: 13px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--dossier-ink-soft)">Sort</label>
+            <select class="fld"><option>CASE NO. (001 FIRST)</option><option>NEWEST</option><option>PRICE: LOW → HIGH</option><option>PRICE: HIGH → LOW</option><option>TITLE: A → Z</option></select>
+          </div>
+          <div class="caption">
+            Keyboard, screen-reader, letter-jump and iOS's own picker come free;
+            the label sits at the 13 px floor and the field at 44 px, matching the
+            checkout fields that shipped in Step 5. Desktop keeps today's custom
+            menu untouched.
+          </div>
+        </div>
+      </div>
+      <div class="note">
+        <span class="flag">Copy change I cannot make unilaterally:</span> the
+        label <code>CASE NO. (0001 FIRST)</code> is wrong the moment the case
+        numbers are three digits — it should read
+        <code>CASE NO. (001 FIRST)</code>. It is one string in
+        <code>SORTS</code>, and the harness asserts the first card's case number,
+        not the label, so nothing depends on it. §16 asks you to confirm.
+      </div>
+
+      <h2>7 · Decision 4 — the card, before and after (drawn at true 390 scale)</h2>
+      <div class="row">
+        <div class="frame">
+          <p class="ba" style="padding: 8px 12px 0"><b>today</b> · 12/11 px, stamp outside, tab floating over the card above</p>
+          <div style="padding: 0 var(--gut) 18px">
+            <div class="fd">
+              <span class="tab">CASE NO. BIG</span>
+              <div class="fb">
+                <div class="pw">
+                  <span class="ph"><img src="https://outpaws-media.s3.us-east-2.amazonaws.com/static/big-smoke-01.jpg" alt="Big Smoke" /></span>
+                  <span class="st">AT LARGE</span>
+                </div>
+                <h3 class="nm" style="font-size: 17px; text-transform: uppercase; letter-spacing: .06em">Big Smoke</h3>
+                <div class="rw"><span>$24.10</span><span>OPEN FILE →</span></div>
+                <div class="sk">CASE 0004 / Toys</div>
+              </div>
+            </div>
+          </div>
+          <div class="caption">
+            Everything 11 and 12 px: the tab (12), the footer (11). The footer
+            number is the array position, not the product. The tab is absolutely
+            positioned 31 px above the card, so in a one-column grid it lands in
+            whatever gap the previous row left. The stamp paints 10 px outside its
+            wrapper (that is the 6 × 10 px spill).
+          </div>
+        </div>
+        <div class="frame">
+          <p class="ba" style="padding: 8px 12px 0"><b>after</b> · 13 px, stamp inside, tab on its own row, real case number</p>
+          <div style="padding: 0 var(--gut) 18px">
+            <div class="fd" style="margin-top: 0">
+              <span class="tab a">CASE NO. OP-005</span>
+              <div class="fb" style="border-top-left-radius: 0">
+                <div class="pw">
+                  <span class="ph"><img src="https://outpaws-media.s3.us-east-2.amazonaws.com/static/big-smoke-01.jpg" alt="Big Smoke" /></span>
+                  <span class="st a">CONFISCATED</span>
+                </div>
+                <h3 class="nm" style="font-size: 17px; text-transform: uppercase; letter-spacing: .06em">Big Smoke</h3>
+                <div class="rw"><span>SOLD OUT</span><span>OPEN FILE →</span></div>
+                <div class="sk a">CASE 005 / Toys</div>
+              </div>
+            </div>
+          </div>
+          <div class="caption">
+            Tab 13 px and in flow, so it welds to the top edge of its own card
+            instead of floating; footer 13 px; stamp inside the photo at 18 px and
+            −1.5°. The name stays 17 px (decision 10 decides what element it is,
+            not how big). This is the card at 20 units… except Big Smoke, which is
+            the one deliberately at 0.
+          </div>
+        </div>
+      </div>
+      <div class="note">
+        <span class="flag">The overlap the current markup can cause, measured from
+        the classes:</span> the tab is <code>absolute -top-[1.9375rem]</code> —
+        31 px up — while the measured separation between rows is 48 px, so today
+        it clears by a measured <strong>17 px</strong> with nothing holding it. Decision 7 pulls that gap to 24 px, which
+        would put the tab <strong>7 px into the card above it</strong> unless the
+        tab becomes in-flow on phone (decision 4). That is why "13 px" and "its own
+        row" ship as one tick and not two.
+      </div>
+
+      <h2>8 · Decisions 5 and 6 — the stamp and the photo rendition</h2>
+      <table>
+        <tr><th>thing</th><th>measured today</th><th>after</th><th>source of the number</th></tr>
+        <tr>
+          <td>stamp position</td>
+          <td><code>-right-2.5 -bottom-4</code> → paints 10 px outside
+            <code>.relative.mb-5</code> on all 6 cards; 6 offenders, 10 px each</td>
+          <td>inside the photo box, 6 px in from right and bottom, 18 px stencil,
+            −1.5° → spill <strong>6 × 10 px → 0</strong></td>
+          <td>harness spill list (measured) / component values (drawn)</td>
+        </tr>
+        <tr>
+          <td>photo payload and the <code>sizes</code> hint</td>
+          <td><code>sizes="26vw"</code> is passed, but the rendered
+            <code>&lt;img&gt;</code> has <strong>no <code>srcset</code> and no
+            <code>sizes</code></strong> (<code>images.unoptimized: true</code>) →
+            the browser takes the originals: <strong>1.83 MB across six cards</strong>
+            (401 / 312 / 312 / 309 / 304 / 282 KB) for 259×234 boxes</td>
+          <td><code>sizes</code> corrected to the phone column
+            (<code>≈92vw</code> below <code>small:</code>, today's value up) so the
+            hint is right the moment renditions exist; the fetch itself is decided
+            in §16 (g), not silently in this step</td>
+          <td>the live <code>&lt;img&gt;</code> markup, <code>next.config.js</code>,
+            and a HEAD request per original (measured <code>Content-Length</code>)</td>
+        </tr>
+        <tr>
+          <td>photo aspect</td>
+          <td>11/10 → <strong>259×234</strong> at 390 (201×181 at 320, 279×252 at 414)</td>
+          <td><strong>unchanged</strong></td>
+          <td>the only big height knob left; see §14's note</td>
+        </tr>
+      </table>
+
+      <h2>9 · Decision 7 — grid rhythm</h2>
+      <div class="row">
+        <div class="frame">
+          <p class="ba" style="padding: 8px 12px 0"><b>today</b> · first row 62 px down, 48 px between rows, no shelf under them</p>
+          <div class="gridnow" style="padding: 0 var(--gut)">
+            <div class="fd"><span class="tab a">CASE NO. OP-005</span><div class="fb"><div class="rw"><span>$24.10</span><span>OPEN FILE →</span></div><div class="sk">CASE 005 / Toys</div></div></div>
+            <div class="fd"><span class="tab a">CASE NO. OP-006</span><div class="fb"><div class="rw"><span>$16.50</span><span>OPEN FILE →</span></div><div class="sk">CASE 006 / Toys</div></div></div>
+          </div>
+          <div class="caption">
+            The shelf bar (<code>.shelf</code>) is already
+            <code>large:block</code>, so on a phone these gaps support nothing —
+            they are just air above each folder tab.
+          </div>
+        </div>
+        <div class="frame">
+          <p class="ba" style="padding: 8px 12px 0"><b>after</b> · 40 px first row, 24 px between</p>
+          <div class="gridafter" style="padding: 0 var(--gut)">
+            <div class="fd"><span class="tab a">CASE NO. OP-005</span><div class="fb"><div class="rw"><span>$24.10</span><span>OPEN FILE →</span></div><div class="sk a">CASE 005 / Toys</div></div></div>
+            <div class="fd"><span class="tab a">CASE NO. OP-006</span><div class="fb"><div class="rw"><span>$16.50</span><span>OPEN FILE →</span></div><div class="sk a">CASE 006 / Toys</div></div></div>
+          </div>
+          <div class="caption">
+            24 px is what clears the in-flow tab plus the card's own 4/6 px hard
+            shadow. Estimate at 6 cards: −120 px of grid gap, −110 px of row
+            margins, −22 px of first-row margin.
+          </div>
+        </div>
+      </div>
+
+      <h2>10 · Decisions 8 and 9 — state in the URL, count line, CLEAR, the pull button</h2>
+      <table>
+        <tr><th>interaction</th><th>today</th><th>after</th></tr>
+        <tr><td>tap <code>CONFISCATED</code>, open a product, hit back</td><td>state is <code>useState</code> only → the filter is gone</td><td><code>/us/store?folder=confiscated&amp;sort=case_no</code> survives back, forward and share</td></tr>
+        <tr><td>a dead <code>?folder=</code> id (collection deleted after the link was shared)</td><td>n/a</td><td>degrades to <code>all files</code> + the count line, never an empty grid</td></tr>
+        <tr><td>what am I looking at</td><td>the intro's <code>[6] files on record</code> and nothing else</td><td><code>[N] of [M] files · showing 1–12</code> at 13 px, under the sticky bar</td></tr>
+        <tr><td>how do I get out of a filter</td><td>find the <code>ALL FILES</code> chip, which on a track may be scrolled off</td><td>a <code>CLEAR</code> control that only exists when a filter is on</td></tr>
+        <tr><td><code>PULL MORE FILES ↓</code></td><td><code>px-7 py-3.5</code> at 13 px; never renders live (6 products, page size 12)</td><td>44 px row, same 13 px, plus the remaining count — proven on a throwaway build with <code>PAGE_SIZE = 3</code> (§1's box) and reverted before commit</td></tr>
+        <tr><td>empty state</td><td><code>No files in this folder — try another.</code> at 14 px</td><td>13 px floor respected, and now reachable for real once Big Smoke is the only <code>CONFISCATED</code> file</td></tr>
+      </table>
+
+      <h2>11 · Decision 10 — the H2 trap</h2>
+      <div class="pick">
+        This is the one item on the sheet that is not a design question: it is a
+        fact about the harness that will otherwise fail the build the day
+        <code>store</code> joins <code>ENFORCED</code>. Measured: six
+        <code>h2</code>s at 17 px. The floor for a <em>display</em> H2 below
+        <code>small:</code> is 24 px, and the escape hatch Step 5 added is the
+        <code>.ds-head</code> class — a dossier section head is a label, and the
+        exemption is not blanket: a <code>.ds-head</code> still walks inside the
+        13 px leaf floor, and the report still prints its size so the number is
+        visible to you. A 6-card catalogue is a list of labels, so I would label
+        it. If you would rather keep six display headings, 24 px is the honest
+        price, and it competes with the 56 px <code>THE ARCHIVE</code> two
+        screens up.
+      </div>
+
+      <h2>12 · Type ramp and the floors this page must not break</h2>
+      <table>
+        <tr><th>element</th><th>today (measured at 390)</th><th>phone 320–639</th><th>640 / 900</th><th>1024+ (= today, unchanged)</th></tr>
+        <tr><td>page title <code>THE ARCHIVE</code></td><td>56 px stencil (H1 floor is 28 — fine today)</td><td>56 px, unchanged</td><td>unchanged</td><td>7.25rem / 116 px</td></tr>
+        <tr><td>page kicker</td><td><strong>11 px</strong></td><td><strong>13 px</strong></td><td>as phone</td><td>0.6875rem / 11 px</td></tr>
+        <tr><td>intro copy</td><td><strong>14 px</strong> (under the 16 px reading floor)</td><td><strong>16 px</strong></td><td>as phone</td><td>0.875rem / 14 px</td></tr>
+        <tr><td>chips</td><td>13 px on a <strong>38 px</strong> row</td><td>13 px on a <strong>44 px</strong> row</td><td>same</td><td>unchanged</td></tr>
+        <tr><td>sort control</td><td><strong>12 px</strong> on a <strong>16 px</strong> row</td><td><strong>13 px</strong> on a <strong>44 px</strong> field</td><td>same</td><td>today's custom menu</td></tr>
+        <tr><td>folder tab</td><td><strong>12 px</strong>, absolutely positioned</td><td><strong>13 px</strong>, in flow</td><td>as phone</td><td>12 px, floating tab</td></tr>
+        <tr><td>card name</td><td>17 px <code>h2</code></td><td>17 px, element per decision 10</td><td>as phone</td><td>1.0625rem / 17 px</td></tr>
+        <tr><td>card price row</td><td>13 px</td><td>13 px</td><td>same</td><td>unchanged</td></tr>
+        <tr><td>card case footer</td><td><strong>11 px</strong></td><td><strong>13 px</strong></td><td>as phone</td><td>0.6875rem / 11 px</td></tr>
+        <tr><td>stamp</td><td>20 px stencil at −4°, outside the photo</td><td>18 px at −1.5°, inside</td><td>as phone</td><td>1.25rem at −4°, overhanging</td></tr>
+        <tr><td>count line / CLEAR (new)</td><td>n/a</td><td>13 px</td><td>same</td><td>same treatment at desktop or omitted</td></tr>
+        <tr><td>pull-more button</td><td>13 px, 13 px vertical padding</td><td>13 px on a 44 px row</td><td>same</td><td>unchanged</td></tr>
+      </table>
+      <div class="pick">
+        What the harness starts <strong>enforcing</strong> on this route (today it
+        only reports): every visible leaf ≥ 13 px, <code>p</code> copy ≥ 16 px,
+        H1 ≥ 28 px, H2 per decision 10, every tap target on a 44 px row,
+        <code>document.scrollWidth === innerWidth</code> at 320/390/414, the TRACK
+        guard on the chip track, plus three new store guards: every card tab
+        matches <code>OP-\d{3}</code>, the footer's number is that same case
+        number, and tapping a chip changes the card count <em>and</em> the URL.
+        The route's current baseline — min font 11 px, 4 short taps of 15, spill
+        6 × 10 px — is what gets replaced.
+      </div>
+
+      <h2>13 · Where the pixels go (budget at 390)</h2>
+      <table>
+        <tr><th>block</th><th>today</th><th>after (estimate unless tagged measured)</th></tr>
+        <tr><td>header band</td><td>56 (sticky, shipped in Step 1)</td><td>same</td></tr>
+        <tr><td>page top padding</td><td>40</td><td>32</td></tr>
+        <tr><td>top region — header band, page title, kicker, intro, filter block, sort, first-row margin</td><td>measured <strong>0 → 513</strong> (first card body at y=544; the sticky header band is 56 px of that, from Step 3)</td><td>page top padding 40 → 32; intro 3 lines → about 4 at 16 px (<strong>+26</strong>); filter block <strong>123</strong> (two 38 px chip rows + a 16 px sort row) → one 44 px chip row + one 44 px field ≈ <strong>96</strong>, sticky, so it leaves the flow and is re-charged as reserved viewport instead</td></tr>
+        <tr><td>count line (new)</td><td>0</td><td><strong>+24</strong></td></tr>
+        <tr><td>6 cards + separation</td><td>measured <strong>544 → 3208</strong>: six bodies of 404 at a 452 pitch, i.e. <strong>48 px × 5 of separation</strong></td><td>separation 48 → 24 → <strong>−120</strong>; bodies grow only with type (tab +1 px, footer +2 px) ≈ <strong>+8 to +12 per card</strong></td></tr>
+        <tr><td>below the last card (bottom padding + footer)</td><td>measured <strong>3208 → 3496</strong> = 288</td><td>288, unchanged — the footer shipped in Step 2</td></tr>
+        <tr><td>page height</td><td><strong>3496 px at 390</strong> (measured; 3227 at 320, 3605 at 414)</td><td><strong>≈3390–3450 (estimate)</strong> — the grid saving is nearly all spent on type that has to get bigger and a new count line. If you want this page materially shorter, the only big honest knob is the photo aspect (§14 note), and I am not proposing it.</td></tr>
+      </table>
+      <p class="lede" style="margin-top: 8px">
+        So: the point of this step is not a shorter archive. It is that every
+        label clears 13 px, every control is a thumb-sized row, the filter stays
+        reachable, the URL remembers where you were, and the case numbers are
+        numbers. Height is roughly a wash, and I would rather tell you that here
+        than discover it in the after-screenshot.
+      </p>
+
+      <h2>14 · Note on the one height knob I am NOT proposing</h2>
+      <p class="lede">
+        The photo is 11/10, measured at <strong>259×234</strong> at 390 (the
+        painted photo element inside the folder body — 201×181 at 320, 279×252 at
+        414). Going to 4/3 would save 40 px per card — <strong>200 px of page</strong> —
+        and 16/10 about 72 px per card — <strong>360 px</strong>. Those are real
+        numbers and they are the
+        whole argument for a shorter archive. I am not proposing them: the
+        photograph <em>is</em> the product in a folder card, the desktop grid uses
+        the same aspect, and a card that crops a dog toy to a letterbox looks like
+        a different shop. Ticking 7's 16 px option buys another 80 px back if you
+        need it.
+      </p>
+
+      <h2>15 · Build order, files, verification</h2>
+      <table>
+        <tr><th>#</th><th>change</th><th>files</th></tr>
+        <tr><td>1</td><td>line-ending pin (<code>*.{ts,tsx,css} text eol=lf</code>) plus one normalization commit — the four store files this step touches are CRLF today, and the Step-5 pass learned what that costs (8,725 changed lines for 2,877 real ones)</td><td><code>.gitattributes</code></td></tr>
+        <tr><td>2</td><td>case-number rule made safe and single-sourced: strip only numbered SKUs, no handle fallback that the regex then eats, <code>CASE 00X</code> from the SKU not the index, store template imports the shared helper</td><td><code>src/lib/util/case-number.ts</code>, <code>modules/store/templates/index.tsx</code></td></tr>
+        <tr><td>3</td><td>the data script: SKUs to scheme A, <code>manage_inventory: true</code>, <code>allow_backorder: false</code>, 20 units at the sales channel's location, Big Smoke at 0 — dry-run table first, idempotent, refuses on an already-numbered SKU; and the SKU line in the import script fixed so the next import cannot regress it</td><td>NEW <code>apps/backend/src/scripts/apply-outpaws-case-numbers.ts</code>, <code>apps/backend/src/scripts/import-outpaws-catalog.ts</code></td></tr>
+        <tr><td>4</td><td>the phone pass: sticky filter bar, chip track (joins the grouped track rule), native sort field, card ramp + in-flow tab + stamp inside, grid rhythm, <code>sizes</code> hint made correct for a one-column grid, count line + CLEAR,
+            URL state</td><td><code>modules/store/components/archive/index.tsx</code>, <code>archive-card.tsx</code>, <code>modules/store/templates/index.tsx</code>, <code>src/styles/globals.css</code></td></tr>
+        <tr><td>5</td><td>TOKENS.md §4 gets an "Archive contract (P7 Step 4)" subsection: sticky bar geometry vs the shipped header, the chip track joining the scrolling contract, the field-based sort, the in-flow tab rule, the stamp-inside rule, the case-number rule, and the two measured baselines</td><td><code>apps/storefront/TOKENS.md</code></td></tr>
+        <tr><td>6</td><td>harness, the three debts plus the store guards: <code>store</code> joins <code>ENFORCED</code>; PAGE HEIGHT printed per route/width; results printed per route as they finish; fail-fast when a first-party chunk or CSS file 400s; chip-track in the TRACK guard; the <code>OP-\d{3}</code> tab assertion; chip-tap → card count + URL assertion</td><td><code>tools/mobile-check.mjs</code></td></tr>
+        <tr><td>7</td><td><strong>verification</strong> — <code>ROUTES=store</code> at 320/390/414 with the floors enforced, on production data (3 chips) <em>and</em> the dev stack (7 chips); the <code>PAGE_SIZE = 3</code> throwaway run for the pull button; the tier probe 639/640/899/900/1023/1024; then the standing rule: byte-diff 1440 and 1280 for <strong>all</strong> routes, because this step adds shared CSS; and the home/pdp/cart/checkout routes re-run in the same pass as the regression proof. Data verification: the same case number on the card, the PDP band, the phone action bar, the cart row and the related rows, for all six products.</td><td>screenshots to <code>reviews/p7-step4/</code>, numbers to <code>TASKLOG.md</code></td></tr>
+        <tr><td>8</td><td><strong>deploy</strong> — <code>deploy/backup.sh</code>, box <code>git pull --ff-only</code>, tag the running image <code>rollback-pre-p7-step4</code> <em>before</em> pulling, <code>compose up -d storefront</code>, match the container digest to the commit rather than trusting <code>:latest</code>, re-run the harness against <code>https://outpaws.us</code>, then prune the older image. The data script runs dev → prod in that window, after the backup.</td><td>the deploy notes in <code>deploy/DEPLOY-AWS.md</code></td></tr>
+      </table>
+
+      <h2>16 · Open questions, and what this step does not solve</h2>
+      <table>
+        <tr><th>#</th><th>question</th><th>my default if you say nothing</th></tr>
+        <tr><td>a</td><td><strong>Sort label copy.</strong> <code>CASE NO. (0001 FIRST)</code> is wrong once the numbers are three digits — should it read <code>CASE NO. (001 FIRST)</code>, or spell it out as <code>CASE NO. (OP-001 FIRST)</code>?</td><td><code>CASE NO. (001 FIRST)</code></td></tr>
+        <tr><td>b</td><td><strong>Visible copy change on the card footer.</strong> <code>CASE 0004 / Toys</code> → <code>CASE 005 / Toys</code>: three digits instead of four, and the number stops meaning "position in the fetch" and starts meaning "this product's case". Accepted, or do you want the footer zero-padded to four (<code>CASE 0005</code>) while the tab stays <code>OP-005</code>?</td><td><code>CASE 005</code> — same three digits as the SKU, one rule everywhere</td></tr>
+        <tr><td>c</td><td><strong>Does the <code>CONFISCATED</code> chip stay?</strong> Once Big Smoke is the only zero-stock product, that chip finds exactly one card. Keep it as a shelf, or is it a status only (stamp + <code>SOLD OUT</code>) and not a filter?</td><td>keep it — it is the shelf people look for when a product they know is gone still appears</td></tr>
+        <tr><td>d</td><td><strong><code>UNFILED</code> fallback.</strong> A product in no collection renders <code>CASE 00X / UNFILED</code>. With one collection in production it never fires today. Keep the word, or hide the segment?</td><td>keep the word, untested in production by construction</td></tr>
+        <tr><td>e</td><td><strong>Sort options.</strong> Five today (<code>case_no</code>, <code>newest</code>, price both ways, title). With six products, is <code>NEWEST</code> still worth a row in a native select, and do you want a <code>COLLECTION</code> sort?</td><td>keep all five, add nothing</td></tr>
+        <tr><td>f</td><td><strong>Sticky bar and the scroll direction.</strong> Always pinned, or hide-on-scroll-down / show-on-scroll-up like the mobile pattern? The second costs a scroll listener and a harness check that the bar never lands on top of a card's tab.</td><td>always pinned, simplest thing that clears the floor</td></tr>
+        <tr><td>g</td><td><strong>The image payload.</strong> Six cards cost <strong>1.83 MB</strong> of originals on every device because <code>images.unoptimized: true</code>. Options: turn the Next image optimizer on for the S3 host (it then re-encodes on the t3.small EC2 box, so it is a capacity decision, and it changes the images on <em>every</em> page — which means a byte-diff pass over all six routes), upload sized renditions at import/media time and keep the optimizer off, or accept 1.83 MB. Which one, and in this step or its own?</td><td>correct the <code>sizes</code> hint in this step; the optimizer goes to <strong>its own step</strong> with its own diff proof, because it is server capacity, not mobile layout</td></tr>
+      </table>
+      <div class="note">
+        <span class="flag">Not solved by this step</span> (already logged
+        elsewhere): the <code>/customer-service</code> dead link, which is still
+        the only failing check in the whole sweep and belongs to the account step;
+        payments still <code>pp_system_default</code>; the homepage masthead
+        (28 px) and the three-line footer, still your call on a real phone; the
+        <code>100vh → dvh</code> sweep; and the admin spec data
+        (<code>spec_*</code>) that makes the PDP's technical report thin. Also
+        unchanged by this step: <code>product.metadata</code> stays empty, so the
+        PDP's ALIAS line stays derived — the SKU fix is what makes it read right.
+      </div>
+    </div>
+  </body>
+</html>
