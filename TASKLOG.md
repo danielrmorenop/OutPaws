@@ -1667,3 +1667,41 @@ Home and PDP held their Step 2/3 numbers in the same run (min font 13, 0 short t
 3. **Account + post-purchase + 404s + `dvh`**: account login (14 px) and the three `not-found` pages (12 px) now inherit the 16 px field floor for free, so their pass is mostly type and tap targets; then `/order/[id]/confirmed`, transfer accept/decline, `/verify-account`, and the `100vh` → `dvh` sweep (drawer, modal, order-completed, three not-founds, checkout layout).
 4. **Harness owed** (found today, deliberately not fixed mid-step): print each route's result as it finishes instead of one blob at the end — a crash today threw away 15 checks of real numbers; fail fast when a **first-party** chunk or CSS file 400s, which is the actual signature of a stale `.next`; and the header claims PAGE HEIGHT per route/width but the report does not carry it.
 5. Still open from earlier phases: the GHCR token hygiene debt (classic PAT with `repo` + `write/delete:packages` sitting at `~ubuntu/.config/outpaws/ghcr-token`, string seen in chat; replace with `read:packages`-only, delete `outpaws-dev`), and `BACKUP_S3_BUCKET` so the 03:00 cron leaves the EBS volume.
+
+## P7 Step 5 deployed — the phone cart and checkout are live on outpaws.us — 2026-12-19 (early afternoon ET)
+
+**Unblocked by the owner.** SSH to the box was timing out at the banner because the EC2 security group still pinned port 22 to the previous egress IP; the owner repointed it at `159.26.97.24` and the connection worked first try.
+
+**Pre-flight, read-only.** Box at `96b886b`, `dirty=0`, `0/0` against origin; disk 9.3 G free (67%); `outpaws-storefront-1` healthy on `storefront:latest` = image `5ef245bb152c` (the Step-3 build, up 3 days), with `rollback-pre-p7-step3` / `sha-4cbd5765b…` (`fa1ff9714377`) also on disk; `deploy/.env` still `IMAGE_TAG=latest`, `GITHUB_ORG=danielrmorenop`, `DOMAIN=outpaws.us`.
+
+**Sequence.** `deploy/backup.sh` → `backups/db/outpaws-20261219-184321.sql.gz` (64 K) + `backups/uploads/outpaws-uploads-20261219-184321.tar.gz` (180 K) → box `git pull --ff-only` `96b886b → 2b7da80` (33 files, +2,162 / −878, clean, `deploy/.env` untouched) → **`docker tag` the running image to `storefront:rollback-pre-p7-step5` before pulling anything** → `docker pull storefront:latest` → **digest `sha256:9aa5f17ff390…`** → `docker compose up -d storefront` (storefront only; Step 5 touches no backend code) → **Ready in 875 ms**, container healthy.
+
+**Which commit is actually running, proven not assumed.** The registry's manifest digest for `storefront:sha-390dbcbec218ab18d40287bf7ec8a8ddac173bde` is `sha256:9aa5f17ff390…` — the same digest the box pulled and is now running (`docker inspect` on the container reports it). So the live storefront is provably the CI build of the commit that carries Step 5, rather than whatever `:latest` happened to point at. Recorded because the docs-only push `2b7da80` also triggers CI, and `:latest` will move out from under this box later.
+
+**Verified against the live site.** Routes `/us`, `/us/store`, `/us/products/steak`, `/us/cart`, `/us/zine`, `/us/account` all **200**; `/us/checkout` is **404**, which is the unchanged empty-cart state, not a regression. The live cart HTML now carries `ds-label` ×4 and the new `YOUR BAG` heading; the live homepage keeps `hp-track` ×8 and `stage-flow` ×10, and the live PDP keeps `pdp-action-bar` ×3 and `pdp-tape` ×2 — so Steps 1-3 are still intact on the same build.
+
+**Live audit** — `BASE=https://outpaws.us WIDTHS=320,390,414` with the enforced defaults, 29 checks including the 1440/1280 desktop screenshots. **Every rebuilt route passes at all three phone widths**:
+
+| route | document width vs viewport (320 / 390 / 414) | min font | taps / short | internal spill |
+|---|---|---|---|---|
+| cart | 320/320 · 390/390 · 414/414 | 13 | 14 / **0** | 0 |
+| checkout address | 320/320 · 390/390 · 414/414 | 13 | 11 / **0** | 0 |
+| checkout delivery | 320/390/414 · same | 13 | 11 / **0** | 0 |
+| checkout payment | same | 13 | 12 / **0** | 0 |
+
+**The run exits FAIL — 29 checks, 3 with problems — and all three are the same pre-existing defect on a page P7 has not rebuilt.** The account page's footer link `/us/customer-service` 404s (plus the console error it produces) at 320, 390 and 414. That link has been the single failing check in the sweep since the Step 2 baseline and it is still the only one; it is not caused by this deploy. Cheapest way to make the sweep green: give `/customer-service` a real page or drop the link, and it belongs in the account step.
+
+**Second thing the corrected overflow guard now gives us: honest production baselines for the pages we have not rebuilt.** Not one page on the site scrolls sideways at any tested width now — including `store`, `zine` and `account`, which the old broken comparison had been reporting clean for months. Their real remaining defects are type and tap size: **store min 11 px with 4 short taps**, **zine min 11 px**, **account min 12 px with 2 short taps** (`Join us` 49×20, `Customer Service` 137×22), plus internal spill counts (store 6, zine 11-12). Those are the Step 4 and Step 6 starting numbers, taken from production rather than from a dev seed.
+
+**Housekeeping, same rule as earlier deploys.** Deleted `storefront:rollback-pre-p7-step3` and its `sha-4cbd5765b…` twin so exactly one previous build remains (`rollback-pre-p7-step5` = `5ef245bb152c`), then `docker image prune -f`, which turned out to be worth **5.346 GB**. Disk went 9.3 G free (67% used) → **14 GB free (51%)**. Undo is `docker tag …:rollback-pre-p7-step5 …:latest` (or `IMAGE_TAG=rollback-pre-p7-step5` in `deploy/.env`) plus `compose up -d storefront`.
+
+**Production data written by the audit, stated plainly.** The funnel walks created **15 abandoned carts today** (43 carts in the table total), stamped `audit@example.com` with `Audit Human, 100 Biscayne Blvd, Miami`. **Zero orders were created today** — the table holds 2 orders and both predate this session — because the walk stops at the payment step and never presses the place-order keycap. No payment was attempted. A small delete script can clear the `audit@example.com` carts on request; nothing else in the database was touched.
+
+**Status: Step 5 is done and live.** The owner reviews on `outpaws.us` (`/us/cart`, `/us/checkout`) and ticks the sheet; the local sheet set is `reviews/p7-step5/` (320/390/414 cart + all three checkout steps, plus a 1440 reference).
+
+**NEXT — resume here** (unchanged order, better numbers)
+1. **Step 4 — `/store`**: production baseline is now **11 px minimum type, 4 short taps, 6-14 px internal spill**; the SKU strip's local `caseNumber` copy swaps to `@lib/util/case-number` in that step, which also fixes the live `CASE NO. / ALIAS STEAK - STEAK` vs `CASE 0005` inconsistency.
+2. **Account + post-purchase + 404s + `dvh`**: account is **12 px min, 2 short taps**, and its login fields already inherit the 16 px floor from this step; then `/order/[id]/confirmed`, transfer accept/decline, `/verify-account`, and the `100vh` → `dvh` sweep.
+3. **Kill the only failing check**: `/customer-service` gets a real page or the footer link goes away.
+4. **Harness owed**: per-route incremental printing (a crash today discarded 15 checks of real numbers), fail-fast on a first-party chunk 400 (the stale-`.next` signature), and PAGE HEIGHT per route/width, which the header promises and the report does not carry.
+5. Still open from earlier phases: the GHCR token hygiene debt, and `BACKUP_S3_BUCKET` so the 03:00 cron leaves the EBS volume.
