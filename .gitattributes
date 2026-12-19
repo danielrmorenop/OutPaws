@@ -14,5 +14,33 @@ Caddyfile      text eol=lf
 .env.example   text eol=lf
 *.md           text eol=lf
 
+# P7 Step 4 — the app sources. Until now .tsx / .css / .ts carried whatever the
+# editor wrote, so one mobile pass rewrote 29 files from CRLF to LF and inflated
+# its own diff to 8,725 changed lines when only 2,877 were real (TASKLOG, Step 5
+# "line endings: found, reverted, decision still owed"). Pinned here so the next
+# pass diffs the change it actually made. The 275 tracked app files that were
+# CRLF are renormalized in the same commit — read that commit with `-w`; from
+# here on ordinary diffs stay honest.
+
+*.ts           text eol=lf
+*.tsx          text eol=lf
+*.mjs          text eol=lf
+*.cjs          text eol=lf
+*.js           text eol=lf
+*.css          text eol=lf
+*.json         text eol=lf
+
+# Binary — never a line-ending conversion, never a text diff.
+*.jpg          binary
+*.jpeg         binary
+*.png          binary
+*.webp         binary
+*.gif          binary
+*.ico          binary
+*.woff         binary
+*.woff2        binary
+*.mp3          binary
+*.mp4          binary
+
 # Pin this file's own EOL as well.
 .gitattributes text eol=lf
