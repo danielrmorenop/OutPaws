@@ -48,6 +48,7 @@ import {
   ProductStatus,
 } from '@medusajs/framework/utils'
 import type { ExecArgs } from '@medusajs/framework/types'
+import { CASE_NUMBERS, caseSku } from './outpaws-case-order'
 
 /**
  * Must match FILE_S3_FILE_URL + FILE_S3_PREFIX on the box (compose passes both
@@ -215,7 +216,21 @@ export default async function importOutpawsCatalog({ container }: ExecArgs) {
 
   // ---- products -----------------------------------------------------------
   const products = todo.map((p, i) => {
-    const upper = p.handle.toUpperCase()
+    // P7 Step 4 — the SKU is the case number, not the handle. The old line was
+    // `sku: p.handle.toUpperCase()`, which is where production's `STEAK` /
+    // `BIG-SMOKE` SKUs came from, and with them `CASE NO. BIG` on the Archive
+    // and `CASE NO. / ALIAS STEAK - STEAK` on the PDP: every case-number label
+    // on the site is derived from the SKU. A product missing from CASE_NUMBERS
+    // is an error here, not a quiet fallback to a word SKU.
+    const caseNumber = CASE_NUMBERS[p.handle]
+
+    if (caseNumber === undefined) {
+      throw new MedusaError(
+        MedusaError.Types.INVALID_DATA,
+        `no case number for "${p.handle}" — add it to CASE_NUMBERS in src/scripts/outpaws-case-order.ts before importing a product, or it gets a word SKU and the storefront prints a mangled case number for it`
+      )
+    }
+
     return {
       handle: p.handle,
       title: p.title,
@@ -232,7 +247,7 @@ export default async function importOutpawsCatalog({ container }: ExecArgs) {
       variants: [
         {
           title: DEFAULT_VARIANT_TITLE,
-          sku: upper,
+          sku: caseSku(caseNumber, 0),
           options: { [DEFAULT_OPTION_TITLE]: DEFAULT_OPTION_VALUE },
           prices: [{ currency_code: CURRENCY, amount: p.price }],
           // Stock is tracked by hand for now; flip manage_inventory to true in
