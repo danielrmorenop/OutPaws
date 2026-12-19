@@ -1,5 +1,5 @@
 import { listProducts } from "@lib/data/products"
-import { caseNumber } from "@lib/util/case-number"
+import { caseLabel } from "@lib/util/case-number"
 import { getProductPrice } from "@lib/util/get-product-price"
 import { HttpTypes } from "@medusajs/types"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
@@ -25,18 +25,10 @@ type RelatedVariant = HttpTypes.StoreProductVariant & {
   inventory_quantity?: number
 }
 
-// P4.1's case-number rule (archive): SKU base, trailing digits zero-padded;
-// "UNFILED" when the SKU has no digits. P7 Step 3: the SKU-strip half of the
-// rule is shared with the OFFICIAL RECORD band and the phone action bar
-// through `caseNumber`, so three pages cannot drift into three case numbers.
-const caseLabel = (variants: RelatedVariant[], index: number) => {
-  const skuBase = caseNumber(variants)
-  const trailing = skuBase.match(/(\d+)$/)?.[1]
-
-  return trailing
-    ? `CASE ${trailing.padStart(4, "0")}`
-    : `CASE ${String(index + 1).padStart(4, "0")}`
-}
+// P7 Step 4 — the whole "CASE 001" label now comes from `@lib/util/case-number`
+// like every other page's. This file used to derive the digits itself and fall
+// back to `index + 1`, so a related card printed a case number that was the
+// card's POSITION in the list, not the product's file number.
 
 export default async function RelatedCaseFiles({
   product,
@@ -88,7 +80,7 @@ export default async function RelatedCaseFiles({
       </div>
 
       <div className="grid grid-cols-1 gap-3 small:grid-cols-2 small:gap-6">
-        {related.map((p, i) => {
+        {related.map((p) => {
           const variants = (p.variants ?? []) as RelatedVariant[]
           const { cheapestPrice } = getProductPrice({ product: p })
           const image =
@@ -119,7 +111,7 @@ export default async function RelatedCaseFiles({
               </div>
               <div className="min-w-0">
                 <span className="block font-plex text-[0.8125rem] font-medium tracking-[0.16em] uppercase text-dossier-ink-soft small:text-[0.6875rem]">
-                  {caseLabel(variants, i)}
+                  {caseLabel(variants)}
                 </span>
                 <b className="mt-1 block font-plex text-base font-bold text-dossier-ink small:text-xl">
                   {p.title}

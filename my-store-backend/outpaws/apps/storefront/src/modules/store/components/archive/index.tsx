@@ -28,7 +28,8 @@ export type ArchiveItem = {
   handle: string
   title: string
   caseNo: string
-  caseIndex: string
+  /** `CASE 001` digits from the SKU; null when the case number has none. */
+  caseIndex: string | null
   price: string | null
   priceNumber: number | null
   soldOut: boolean
@@ -81,7 +82,7 @@ export default function Archive({ items, collections }: ArchiveProps) {
     const sorted = [...list]
     switch (sort) {
       case "case_no":
-        // case number ascending — OP-0001 first (numeric: "OP-9" < "OP-10").
+        // case number ascending — OP-001 first (numeric: "OP-9" < "OP-10").
         // id as tie-breaker so equal case numbers keep a stable order.
         sorted.sort(
           (a, b) =>

@@ -83,7 +83,8 @@ export default function ArchiveCard({ item }: { item: ArchiveItem }) {
 
         {/* .sk — case number / collection */}
         <div className="mt-2.5 border-t border-dashed border-dossier-ink/50 pt-2 font-plex text-[0.6875rem] font-medium tracking-[0.12em] uppercase text-dossier-ink-soft">
-          CASE {item.caseIndex} / {item.collectionName ?? "UNFILED"}
+          {item.caseIndex ? `CASE ${item.caseIndex}` : "UNFILED"} /{" "}
+          {item.collectionName ?? "UNFILED"}
         </div>
       </div>
     </LocalizedClientLink>

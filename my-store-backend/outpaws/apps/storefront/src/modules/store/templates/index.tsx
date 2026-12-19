@@ -1,5 +1,6 @@
 import { listCollections } from "@lib/data/collections"
 import { listProducts } from "@lib/data/products"
+import { caseFileNumber, caseNumber } from "@lib/util/case-number"
 import { getProductPrice } from "@lib/util/get-product-price"
 import { HttpTypes } from "@medusajs/types"
 import Archive, {
@@ -12,7 +13,7 @@ import Archive, {
  *
  * SERVER component: the only server-side work is the initial fetch
  * (MASTERPLAN P4.1) — up to 100 products with variant-level inventory +
- * price, plus collections (to build the filter chips and the "CASE 000X /
+ * price, plus collections (to build the filter chips and the "CASE 001 /
  * [COLLECTION]" footer line). Products are mapped to plain serializable
  * `ArchiveItem`s, and ALL interactivity (filter chips, sort,
  * "PULL MORE FILES" pagination) lives client-side in
@@ -33,27 +34,22 @@ type ArchiveVariant = HttpTypes.StoreProductVariant & {
 
 const toArchiveItem = (
   product: HttpTypes.StoreProduct,
-  index: number,
   owner: Map<string, { id: string; title: string }>
 ): ArchiveItem => {
   const variants = (product.variants ?? []) as ArchiveVariant[]
   const { cheapestPrice } = getProductPrice({ product })
 
-  // CASE NO. — first variant SKU with its size/size-suffix stripped
-  // (seed SKUs are like "OP-0001-001"); product handle as fallback.
-  // (P7 Step 3 put this rule in `@lib/util/case-number` for the PDP; this copy
-  // swaps over when the Archive gets its own phone pass in P7 Step 4, so this
-  // page's pixels are not touched by a mobile-step refactor.)
-  const skuBase = variants[0]?.sku
-    ? variants[0].sku.replace(/[-_/ ][A-Za-z0-9]+$/, "")
-    : product.handle
-  const caseNo = skuBase || "UNFILED"
-
-  // CASE 000X — trailing digits of the SKU, zero-padded; index as fallback.
-  const trailing = caseNo.match(/(\d+)$/)?.[1]
-  const caseIndex = trailing
-    ? trailing.padStart(4, "0")
-    : String(index + 1).padStart(4, "0")
+  // CASE NO. and CASE 00X — both halves come from `@lib/util/case-number`, the
+  // single rule the PDP band, the phone action bar, the cart rows and the
+  // related rows already read (P7 Step 4 closes the last private copy of the
+  // regex, which is why production quoted `CASE NO. / ALIAS STEAK - STEAK` on
+  // the PDP and `CASE 0005` on the card for the same product).
+  //
+  // The file number is derived from the SKU, never from this array's position:
+  // the old `index + 1` fallback printed a case number that moved whenever the
+  // backend returned the products in a different order.
+  const caseNo = caseNumber(variants, product.handle) || "UNFILED"
+  const caseIndex = caseFileNumber(caseNo)
 
   // CONFISCATED only when EVERY variant is out of stock (a product with one
   // OOS size and one in-stock size is still AT LARGE).
@@ -108,7 +104,7 @@ const StoreTemplate = async ({ countryCode }: { countryCode: string }) => {
     }
   }
 
-  const items = products.map((p, i) => toArchiveItem(p, i, owner))
+  const items = products.map((p) => toArchiveItem(p, owner))
   const chips: ArchiveCollection[] = collections
     .slice()
     .sort((a, b) => a.title.localeCompare(b.title))
