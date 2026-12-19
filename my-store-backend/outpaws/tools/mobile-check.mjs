@@ -61,6 +61,32 @@
  *   - PAGE HEIGHT is recorded per route/width: the whole point of Step 3 was
  *     4295px at 390px, and a number in the log is how a future regression on
  *     that gets caught.
+ *
+ * P7 harness debt, paid (2026-12-19) — three fixes to the AUDIT, not the site,
+ * each of them owed by the Step 5 log because the harness itself lost or lied
+ * about a number:
+ *   - PER-ROUTE PRINTING. The run built one `report` array and printed it once,
+ *     at the end. The Step 5 sweep crashed after 15 checks of real measurements
+ *     and the crash ate every one of them, so the log records "a crash today
+ *     threw away 15 checks of real numbers". Each entry now prints the moment
+ *     its route finishes (see `emit`), and the array is still printed at the end,
+ *     so anything that parses the tail of the output is unaffected.
+ *   - PAGE HEIGHT, actually carried. The header promised it since Step 3 and the
+ *     report never had it — likely because the name `PAGE_HEIGHT` in this file
+ *     belongs to the VIEWPORT height (the browser window the probe renders in),
+ *     so the promise had no free name left. The document height is now
+ *     `entry.pageHeight`, read from the DOM: the phone shots are `fullPage` at
+ *     `deviceScaleFactor: 2`, so a 3591px page writes a 7182px PNG and a number
+ *     taken off the image would be exactly 2x the number the log compares.
+ *   - FIRST-PARTY FAILURE FAILS THE ROUTE, BY NAME. A route whose own chunks 400
+ *     is not a mobile bug, it is a build/server mismatch — the incident the Step
+ *     5 log records is a `next start` on `:8000` serving a `.next` that a later
+ *     build had pulled out from under it, and the audit read that broken page's
+ *     floors as if the page were healthy. Same-origin failures now land on the
+ *     entry as `firstPartyFailures` and fail that route, with a message that
+ *     names which of the two causes it is. The Step 5 third-party allowlist is
+ *     untouched and stays separate: a blocked `js.stripe.com` is the sandbox this
+ *     audit runs in, not the storefront.
  */
 import { mkdirSync } from "node:fs"
 import { pathToFileURL } from "node:url"
@@ -85,6 +111,66 @@ try {
 
 const BASE = process.env.BASE || "http://localhost:8000"
 
+// P7 harness debt (2026-12-19) — FIRST-PARTY means "same origin as BASE", which
+// is how the audit tells a broken storefront from the noise around it: `/_next/`
+// chunks and CSS, `/us/...` documents, the favicon and the opengraph image are
+// ours, and when any of them 400s the page this run is measuring is not the page
+// the build produced. `new URL().origin` is the comparison rather than a string
+// prefix, because `http://localhost:8000.us-evil.example` starts with the BASE
+// string and is not the same site.
+// The third-party allowlist from Step 5 stays where it is (inside the route
+// loop, above this check in every handler): Stripe's helper frames cannot load
+// in this sandbox and must never be counted here.
+const BASE_ORIGIN = new URL(BASE).origin
+
+const isFirstParty = (url = "") => {
+  try {
+    return new URL(url).origin === BASE_ORIGIN
+  } catch {
+    // `about:blank`, `data:` and friends have no origin to compare against.
+    // Calling them not-first-party cannot hide a stale bundle: a chunk always
+    // arrives with a real URL.
+    return false
+  }
+}
+
+// Which first-party failure it was, because the two causes get fixed in
+// different places and the whole point of this guard is that the run SAYS which
+// one it found instead of reporting a mystery layout number:
+//   - `/_next/static/...` (the build's own chunk/stylesheet URLs) is the stale
+//     `.next` signature. Recorded verbatim from the Step 5 forensics: the
+//     `next start` on `:8000` had been running since 11:51 on a `.next` that a
+//     later build had deleted out from under it, and the audit measured that
+//     broken page as if it were the current one.
+//   - any other first-party URL is markup pointing at something the app does not
+//     have — the account footer's `/us/customer-service` dead link was found
+//     exactly this way, because Next prefetches a footer link once it is in the
+//     viewport, so the 404 shows up without anyone clicking it.
+const firstPartyCause = (url = "") => {
+  if (/\/_next\/(static|data)\//.test(url)) {
+    return (
+      "STALE-BUILD SIGNATURE: the document loaded but the build's own chunk or stylesheet did not. " +
+      "The server is serving a page whose bundle is gone (a `.next` pulled out from under a running " +
+      "`next start`). Delete `.next`, rebuild, restart the server — and do not read ONE number off " +
+      "this run until it is green, because a page with no CSS reports a completely different (and " +
+      "completely false) set of floors, font sizes and page heights."
+    )
+  }
+
+  if (/\.(js|mjs|css|woff2?|png|jpe?g|svg|ico|json)(\?|$)/i.test(url)) {
+    return (
+      "a first-party asset this page asked for and did not get — same stale-build family if it lives " +
+      "under the build output; check the server before believing the layout numbers."
+    )
+  }
+
+  return (
+    "a same-origin PAGE that answered 400+: the markup links to a route the app does not have " +
+    "(that is how the account footer's `/us/customer-service` got named). Not a stale build — a " +
+    "missing page or a dead link, and it still fails this route."
+  )
+}
+
 // OUT is used literally, so two runs — e.g. the same routes against the
 // pre-change build and against the current one, for a pixel diff — would
 // overwrite each other's shots. RUN=<name> nests a run in its own folder under
@@ -95,6 +181,10 @@ const OUT = process.env.RUN
 const WIDTHS = (process.env.WIDTHS || "320,390,414")
   .split(",")
   .map((w) => parseInt(w, 10))
+// VIEWPORT height (the window the probe renders in), NOT the page height — the
+// document height is `entry.pageHeight`. The name collision is worth stating:
+// this constant is why the header's PAGE HEIGHT promise sat unimplemented for
+// two steps.
 const PAGE_HEIGHT = Number(process.env.PAGE_HEIGHT || 900)
 // ROUTES=home,store narrows the run while iterating on one page.
 const ONLY = process.env.ROUTES ? process.env.ROUTES.split(",") : null
@@ -142,6 +232,76 @@ mkdirSync(OUT, { recursive: true })
 const browser = await chromium.launch()
 const report = []
 
+/**
+ * P7 harness debt (2026-12-19) — print the entry when its ROUTE finishes.
+ *
+ * WHY: the sweep used to print one `console.log(JSON.stringify(report))` at the
+ * very end, and the Step 5 run proved what that costs — it crashed mid-sweep with
+ * 15 routes already measured, and the crash took every one of those real numbers
+ * with it (the log: "a crash today threw away 15 checks of real numbers"). A tool
+ * whose verdict depends on the whole run surviving to the end is not an audit.
+ *
+ * The output shape is deliberate, so both readers work without a parser change:
+ *   - the human line starts with `[` and carries the numbers the TASKLOG quotes
+ *     (page height, document width, min font, tap targets, spill);
+ *   - the entry itself follows as ONE JSON object on ONE line, so
+ *     `grep '^{' | jq -s .` rebuilds the whole report from a partial run — which
+ *     is the entire point, since a partial run is now worth something;
+ *   - the full array is still printed at the end (see FULL REPORT below), so
+ *     `raw_decode` over the tail of stdout keeps working.
+ */
+const emit = (entry) => {
+  report.push(entry)
+
+  const problems = entry.problems || []
+  const failed =
+    !!entry.error ||
+    entry.status >= 400 ||
+    !!entry.overflow ||
+    !!entry.firstPartyFailures?.length ||
+    problems.length > 0
+  const at = (v) => (v === undefined || v === null ? "n/a" : v)
+  const bits = [
+    `PAGE HEIGHT ${at(entry.pageHeight)}px`,
+    `doc ${at(entry.innerWidth)}/${at(entry.scrollWidth)}`,
+    `min font ${at(entry.minFontSize)}px`,
+  ]
+
+  if (entry.tapTargets) {
+    bits.push(
+      `taps ${entry.tapTargets.count} (${entry.tapTargets.short.length} short)`
+    )
+  }
+
+  if (entry.spill) {
+    bits.push(`spill ${entry.spill.count}`)
+  }
+
+  if (entry.firstPartyFailures) {
+    bits.push(`first-party failures ${entry.firstPartyFailures.length}`)
+  }
+
+  bits.push(`${problems.length} problems`)
+
+  console.log(
+    `\n[${entry.width}px ${entry.route}] ${failed ? "FAIL" : "PASS"} — ${bits.join(" | ")}`
+  )
+
+  if (entry.error) {
+    console.log(`  error: ${entry.error}`)
+  }
+
+  for (const p of problems.slice(0, 10)) {
+    console.log(`  problem: ${p}`)
+  }
+
+  if (problems.length > 10) {
+    console.log(`  problem: … ${problems.length - 10} more, all in the JSON`)
+  }
+
+  console.log(JSON.stringify(entry))
+}
+
 // THE VIEWPORT BUG THIS GUARD HAD, found while measuring the money path
 // (2026-12-19): it compared `document.scrollWidth` against `window.innerWidth`,
 // but under Chromium mobile emulation `innerWidth` GROWS to the width of the
@@ -156,25 +316,45 @@ const overflowInfo = async (page) => {
   return page.evaluate(() => {
     const doc = document.documentElement
     let offenders = []
+    let widestRight = null
     const scrollWidth = Math.max(doc.scrollWidth, document.body.scrollWidth)
     const layoutWidth = doc.clientWidth || window.innerWidth
 
-    // Only hunt for culprits when the DOCUMENT actually scrolls. Decorated
-    // elements that stick past the viewport but live inside an overflow-x-clip
-    // container (the tilted zine masthead, the stage compositions) are by
-    // design and must not be reported as failures.
-    if (scrollWidth > layoutWidth + 1) {
-      for (const el of document.querySelectorAll("body *")) {
-        const r = el.getBoundingClientRect()
+    // This walk now runs at EVERY width, not only when the document scrolls,
+    // because it also produces the two numbers that tell an overhang from a real
+    // overflow. The Step 3 forensics: at 390 the tilted PDP threat box paints
+    // ~5px past its column (bbox 27->363 in a 32.5->357.5 column) while
+    // `scrollWidth === clientWidth` — `scrollWidth` alone says "clean", the
+    // widest painted right edge says "there is a box over there", and only the
+    // first one is a failure. Culprits are still ONLY hunted when the document
+    // actually scrolls: decorated elements past the viewport inside an
+    // overflow-x-clip container (the tilted zine masthead, the stage
+    // compositions) are the design, and listing them as offenders is how the old
+    // report generated noise.
+    // Coordinates are document-space (`+ window.scrollX`) so the number survives
+    // a probe that runs after something scrolled sideways; every current caller
+    // measures at scroll 0, where it is the same number.
+    for (const el of document.querySelectorAll("body *")) {
+      const r = el.getBoundingClientRect()
 
-        if (r.right > layoutWidth + 1 || r.left < -1) {
-          offenders.push({
-            tag: el.tagName.toLowerCase(),
-            cls: (el.className || "").toString().slice(0, 90),
-            left: Math.round(r.left),
-            right: Math.round(r.right),
-          })
-        }
+      if (r.width < 1 || r.height < 1) {
+        continue
+      }
+
+      const right = r.right + window.scrollX
+
+      widestRight = widestRight === null ? right : Math.max(widestRight, right)
+
+      if (
+        scrollWidth > layoutWidth + 1 &&
+        (r.right > layoutWidth + 1 || r.left < -1)
+      ) {
+        offenders.push({
+          tag: el.tagName.toLowerCase(),
+          cls: (el.className || "").toString().slice(0, 90),
+          left: Math.round(r.left),
+          right: Math.round(r.right),
+        })
       }
     }
 
@@ -183,6 +363,15 @@ const overflowInfo = async (page) => {
       innerWidth: layoutWidth,
       inflatedInnerWidth: window.innerWidth,
       visualWidth: window.visualViewport ? window.visualViewport.width : null,
+      // PAGE HEIGHT — the header promise, kept. From the DOM, never from the
+      // PNG: the phone shots are `fullPage` at `deviceScaleFactor: 2`, so store
+      // at 390 writes a 7182px-tall image for a 3591px page, and the log's
+      // regression numbers (PDP 5622 -> 4299 at 390) are CSS pixels. The `max`
+      // over html/body is deliberate: a body with a bottom margin can out-report
+      // the html box, and a page that under-fills the viewport reports the
+      // viewport back, so the larger of the two is the document.
+      pageHeight: Math.max(doc.scrollHeight, document.body.scrollHeight),
+      widestRight: widestRight === null ? null : Math.round(widestRight),
       offenders: offenders.slice(0, 6),
     }
   })
@@ -669,19 +858,64 @@ for (const width of WIDTHS) {
     const isNoise = (url = "") =>
       THIRD_PARTY_NOISE.some((origin) => url.startsWith(origin))
 
+    // P7 harness debt (2026-12-19) — FIRST-PARTY failures are collected on the
+    // entry, not just pushed into prose, because the reader has to see WHICH url
+    // died and the run has to say what that means before the floors are believed.
+    // This is the stale-`.next` signature the Step 5 log owes: that run measured a
+    // `next start` on `:8000` whose build directory had been deleted under it, and
+    // nothing in the report said so — the page's numbers just looked bad.
+    // Two rules keep this honest:
+    //   - third-party stays OUT. `isNoise` above is checked first in every
+    //     handler, and a non-allowlisted third-party 4xx still reports exactly as
+    //     it always did, in `problems`, never here.
+    //   - the old `favicon` exemption is gone, and that is a measured decision,
+    //     not a tidy-up: `GET /favicon.ico`, `/opengraph-image.jpg` and
+    //     `/apple-touch-icon.png` are 200 on production AND on the local build
+    //     (curl, 2026-12-19), so a 404 on one of them means the bundle being
+    //     served is genuinely wrong — the thing this guard exists to catch.
+    // The array is per route, and it also catches a failure during that route's
+    // funnel walk, which is the right attribution: the walk is part of measuring
+    // this route, in this context.
+    const firstPartyFailures = []
+
     context.on("requestfailed", (req) => {
-      if (isNoise(req.url())) {
+      const url = req.url()
+
+      if (isNoise(url)) {
         return
       }
 
-      problems.push(`requestfailed: ${req.url().slice(0, 120)}`)
+      if (isFirstParty(url)) {
+        const status = `failed: ${req.failure()?.errorText || "unknown"}`
+
+        firstPartyFailures.push({ url: url.slice(0, 130), status })
+        problems.push(
+          `first-party requestfailed: ${url.slice(0, 130)} — ${firstPartyCause(url)}`
+        )
+
+        return
+      }
+
+      problems.push(`requestfailed: ${url.slice(0, 120)}`)
     })
     // A 404 shows up in the console as a bare "Failed to load resource", so capture
     // the URL here — that is how the /customer-service dead link got identified.
     context.on("response", (res) => {
-      if (res.status() >= 400 && !res.url().includes("favicon") && !isNoise(res.url())) {
-        problems.push(`http ${res.status()}: ${res.url().slice(0, 130)}`)
+      const status = res.status()
+      const url = res.url()
+
+      if (status < 400 || isNoise(url)) {
+        return
       }
+
+      if (isFirstParty(url)) {
+        firstPartyFailures.push({ url: url.slice(0, 130), status })
+        problems.push(`first-party http ${status}: ${url.slice(0, 130)} — ${firstPartyCause(url)}`)
+
+        return
+      }
+
+      problems.push(`http ${status}: ${url.slice(0, 130)}`)
     })
 
     const page = await context.newPage()
@@ -717,6 +951,14 @@ for (const width of WIDTHS) {
         o.inflatedInnerWidth !== o.innerWidth ? o.inflatedInnerWidth : undefined
       entry.visualWidth = o.visualWidth
       entry.offenders = o.offenders
+      // PAGE HEIGHT per route/width, the number the header has promised since
+      // Step 3 and the report never carried. Reported at every width and every
+      // route, enforced nowhere: the point is that a phone pass makes this
+      // smaller and a regression makes it bigger, and that claim needs a number
+      // in the log to be checkable (Step 3 shipped 5622 -> 4299 at 390 for the
+      // PDP on nothing but this kind of measurement).
+      entry.pageHeight = o.pageHeight
+      entry.widestRight = o.widestRight
 
       const f = await floorsInfo(page)
       const spill = await elementOverflow(page)
