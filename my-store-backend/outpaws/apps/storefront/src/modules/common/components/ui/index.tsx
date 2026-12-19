@@ -82,14 +82,20 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         ref={ref}
         disabled={disabled || isLoading}
         className={clsx(
-          "inline-flex gap-2 items-center justify-center rounded-md font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50",
-          variant === "primary" && "bg-black text-white hover:bg-gray-800",
+          // P7 Step 5 — dossier buttons. The starter shipped a black pill with
+          // an 8px/10px/12px height stack; the audit measured 40px and 22px
+          // tall buttons on cart and checkout, under the 44px interaction floor
+          // (TOKENS §4). Every size is a 44px row now and the mono label keeps
+          // its tracking instead of shrinking.
+          "inline-flex min-h-11 items-center justify-center gap-2 border-[1.5px] border-dossier-ink font-plex font-bold uppercase tracking-[0.12em] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dossier-navy disabled:pointer-events-none disabled:opacity-50",
+          variant === "primary" && "bg-dossier-ink text-dossier-paper hover:bg-dossier-navy",
           variant === "secondary" &&
-            "bg-white text-black border border-gray-200 hover:bg-gray-50",
-          variant === "transparent" && "bg-transparent hover:bg-gray-100",
-          size === "small" && "h-8 px-3 text-sm",
-          size === "medium" && "h-10 px-4",
-          size === "large" && "h-12 px-6 text-lg",
+            "bg-dossier-card text-dossier-ink hover:bg-dossier-band",
+          variant === "transparent" &&
+            "border-transparent bg-transparent text-dossier-ink underline-offset-4 hover:bg-dossier-band hover:underline",
+          size === "small" && "px-3 text-[0.8125rem]",
+          size === "medium" && "px-4 text-[0.8125rem]",
+          size === "large" && "px-6 text-[0.9375rem]",
           className
         )}
         {...props}
@@ -414,7 +420,9 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(
           type="checkbox"
           id={id}
           className={clsx(
-            "h-4 w-4 rounded border-gray-300 text-gray-900 focus:ring-gray-900",
+            // P7 Step 5 — dossier checkbox: ink border, navy fill, 18px box
+            // (the audit flagged the checkbox row it sits in as a 16px tap).
+            "h-[1.125rem] w-[1.125rem] accent-dossier-navy",
             className
           )}
           {...props}

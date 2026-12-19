@@ -657,4 +657,322 @@
       margin-inline: calc(-1 * clamp(1.5rem, 8.33vw, 7.5rem));
     }
   }
+
+  /* -----------------------------------------------------------------------
+     P7 Step 5 — the dossier primitives the money path never had.
+
+     Cart and checkout were still the white Medusa starter (`bg-white`,
+     `bg-ui-*`, the floating-label box input) while every other page had moved
+     to the zine/dossier design. These are ports of
+     `my-store-frontend/Cart-html/Cart.dc.html` and
+     `my-store-frontend/Checkout-html/Checkout.dc.html`, which ALREADY draw both
+     pages in the dossier skin — the app simply never had the CSS to match its
+     own artboards.
+
+     Naming: the artboard classes `.card`, `.h`, `.rw`, `.l` are too generic to
+     be global class names in a Tailwind app (they would collide), so they get a
+     `ds-` prefix and the artboard name is kept in the comment. `.fld` is
+     distinctive enough to ship verbatim. Colors are component treatments, so
+     they use the custom properties at the top of this file, not literals.
+     ----------------------------------------------------------------------- */
+
+  /* `.card` in both artboards: 1.5px ink border, card fill, hard offset
+     shadow. The artboard's 22px padding is drawn against a 440px column; a
+     phone column is ~342px, so the padding steps down and the shadow stays. */
+  .ds-card {
+    background: var(--dossier-card);
+    border: 1.5px solid var(--dossier-ink);
+    box-shadow: 0.1875rem 0.3125rem 0 rgba(59, 38, 22, 0.18);
+    padding: 1rem;
+  }
+
+  /* `.h` — section heading with the ink rule running out of its right side.
+     The artboard's 13px is already exactly the mono label floor (TOKENS §4),
+     so this rule needs no phone step at all. */
+  .ds-head {
+    display: flex;
+    align-items: center;
+    gap: 0.875rem;
+    font-family: var(--font-plex-mono);
+    font-size: 0.8125rem;
+    font-weight: 700;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--dossier-ink);
+  }
+
+  .ds-head::after {
+    content: "";
+    flex: 1;
+    min-width: 1.5rem;
+    border-bottom: 1.5px solid var(--dossier-ink);
+  }
+
+  /* `.rw` — a summary row: label left, value right, dashed rule underneath.
+     15px on the phone rather than the artboard's 14px: these rows carry the
+     money, so they read at the comfortable end of the mono ramp. */
+  .ds-rw {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    /* A closed checkout step puts real data in the value slot — a shipping
+       method name, an email, "Needs a step above". At 320 px that value cannot
+       sit beside its label, and flex items refuse to shrink under their
+       min-content width, so the value spilled OUT of the row and painted on top
+       of the EDIT button next to it (measured in the 390 px screenshot: the
+       button's box sat over the second line of the status text). Wrapping inside
+       the row keeps the dashed rule and the rhythm and puts the value on its own
+       line, which is what the artboard does when a record row runs long. */
+    flex-wrap: wrap;
+    gap: 0 1rem;
+    font-family: var(--font-plex-mono);
+    font-size: 0.9375rem;
+    line-height: 2.25rem;
+    border-bottom: 1px dashed rgba(59, 38, 22, 0.45);
+    color: var(--dossier-ink);
+  }
+
+  .ds-rw > * {
+    min-width: 0;
+  }
+
+  .ds-rw--total {
+    font-size: 1.125rem;
+    font-weight: 700;
+    border-bottom: 0;
+  }
+
+  /* `.l` — the eyebrow over a field or a section. The artboard draws it at
+     11px; below `small:` it is 13px, the floor, tracking unchanged. */
+  .ds-label {
+    display: block;
+    font-family: var(--font-plex-mono);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--dossier-ink-soft);
+    margin-bottom: 0.25rem;
+  }
+
+  /* `.fld` — the underline field, ported: no box, a 2px ink underline,
+     translucent white fill, navy focus ring.
+     THE ONE DELIBERATE DEVIATION: the artboard says 15px, the phone gets 16px,
+     because iOS Safari zooms the whole page when a focused input renders under
+     16px. The audit measured all 11 checkout controls at 14px and account login
+     at 14px too, so this one rule is the fix for every form on the site
+     (TOKENS §4: "one rule, not four"). */
+  .fld {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+    border: 0;
+    border-bottom: 2px solid var(--dossier-ink);
+    background: rgba(255, 255, 255, 0.6);
+    font-family: var(--font-plex-mono);
+    font-size: 1rem;
+    font-weight: 500;
+    color: var(--dossier-ink);
+    padding: 0.5625rem 0.375rem;
+  }
+
+  .fld::placeholder {
+    color: rgba(107, 84, 64, 0.7);
+    letter-spacing: 0.06em;
+  }
+
+  .fld:focus {
+    outline: 3px solid var(--dossier-navy);
+    outline-offset: 2px;
+  }
+
+  /* A <select> needs BOTH halves of this line. `appearance: none` kills the
+     native arrow and `min-width: 0` lets the flex child shrink; without the
+     second half the longest <option> label sets a min-content floor the child
+     cannot go under. That single missing declaration is the only reason
+     /us/checkout was 409px wide on a 320px and a 390px phone while every other
+     page held — and the reason the audit never caught it is the viewport bug
+     documented in tools/mobile-check.mjs. */
+  select.fld {
+    appearance: none;
+    min-width: 0;
+  }
+
+  textarea.fld {
+    min-height: 5rem;
+    resize: vertical;
+  }
+
+  /* `.sb` plus the delivery-method rows in Checkout.dc.html — a selectable
+     block: 1.5px ink border, the design's selected fill (#EFE8D3 =
+     dossier.band), 44px minimum height for a thumb. */
+  .ds-opt {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    min-height: 2.75rem;
+    border: 1.5px solid var(--dossier-ink);
+    background: rgba(255, 255, 255, 0.72);
+    font-family: var(--font-plex-mono);
+    font-size: 0.9375rem;
+    color: var(--dossier-ink);
+    padding: 0.75rem 1rem;
+  }
+
+  .ds-opt:has(input:checked),
+  .ds-opt[data-selected="true"] {
+    background: var(--dossier-band);
+    font-weight: 700;
+  }
+
+  .ds-opt input[type="radio"],
+  .ds-opt input[type="checkbox"] {
+    width: 1.125rem;
+    height: 1.125rem;
+    accent-color: var(--dossier-navy);
+    flex: none;
+  }
+
+  /* `.tg` in Checkout.dc.html — the small navy tag. It exists here for one
+     thing: the checkout has to say out loud that the payment provider is a stub
+     and nothing is charged. The starter drew that notice as a green/orange
+     Medusa `Badge` at `text-[10px]`, and hid it below `small:` — so the one
+     sentence a customer most needs to read was the smallest text in the funnel
+     and invisible on a phone (the audit's 12px floor violation on the payment
+     step). It is 13px mono at every width now, and it renders whenever the
+     provider is a manual one, not only in development. */
+  .ds-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    border: 2px solid var(--dossier-navy);
+    color: var(--dossier-navy);
+    background: rgba(255, 255, 255, 0.7);
+    font-family: var(--font-plex-mono);
+    font-size: 0.8125rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    padding: 0.25rem 0.5rem;
+  }
+
+  /* The "billing same as shipping" checkbox row measured 16px tall in the
+     audit — no thumb hits that reliably. */
+  .ds-check {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    min-height: 2.75rem;
+    font-family: var(--font-plex-mono);
+    font-size: 0.9375rem;
+    color: var(--dossier-ink);
+  }
+
+  .ds-check input {
+    width: 1.25rem;
+    height: 1.25rem;
+    accent-color: var(--dossier-navy);
+    flex: none;
+  }
+
+  /* -----------------------------------------------------------------------
+     The bag keycap. Both artboards put the primary action on the same press
+     machine as the PDP, cut smaller: cap 104px / label 34px, and the artboard
+     even draws its OWN small variant (`.sm`: cap 50px, label 20px). `.kw--form`
+     ports both. It is additive for the same reason `.kw--bar` is (P7 Step 3):
+     the PDP's `.kw` base values stay exactly where that artboard drew them, and
+     the phone step arrives in a max-width block.
+     Order matters: the hover/active rules below repeat the desktop ones at
+     matching specificity, otherwise `.kw:hover:not(:disabled) .kc` wins and the
+     PDP's 7px inner ring shows up on a 50px cap.
+     ----------------------------------------------------------------------- */
+  .kw--form {
+    width: 100%;
+    padding: 1rem;
+    border-radius: 1rem;
+  }
+
+  .kw--form .kc {
+    height: 6.5rem;
+    box-shadow:
+      0 10px 0 #0d0b09,
+      0 15px 14px rgba(0, 0, 0, 0.5),
+      inset 0 2px 0 rgba(255, 255, 255, 0.3),
+      inset 0 -4px 0 rgba(0, 0, 0, 0.35);
+  }
+
+  .kw--form .kt {
+    font-size: 2.125rem;
+    letter-spacing: 0.14em;
+  }
+
+  .kw--form .ks {
+    margin-top: 0.1875rem;
+    font-size: 0.8125rem;
+    letter-spacing: 0.18em;
+  }
+
+  .kw--form:hover:not(:disabled) .kc {
+    top: 3px;
+    box-shadow:
+      0 8px 0 #0d0b09,
+      0 12px 12px rgba(0, 0, 0, 0.5),
+      inset 0 2px 0 rgba(255, 255, 255, 0.3),
+      inset 0 -4px 0 rgba(0, 0, 0, 0.35);
+  }
+
+  .kw--form:active:not(:disabled) .kc {
+    top: 9px;
+    box-shadow:
+      0 1px 0 #0d0b09,
+      0 2px 4px rgba(0, 0, 0, 0.5),
+      inset 0 2px 0 rgba(255, 255, 255, 0.2),
+      inset 0 -2px 0 rgba(0, 0, 0, 0.35);
+  }
+
+  @media (max-width: 1023.98px) {
+    .kw--form {
+      padding: 0.75rem;
+      border-radius: 0.875rem;
+    }
+
+    .kw--form .kc {
+      height: 3.125rem;
+      box-shadow:
+        0 6px 0 #0d0b09,
+        0 9px 8px rgba(0, 0, 0, 0.5),
+        inset 0 2px 0 rgba(255, 255, 255, 0.3),
+        inset 0 -4px 0 rgba(0, 0, 0, 0.35);
+    }
+
+    .kw--form .kt {
+      font-size: 1.25rem;
+      letter-spacing: 0.14em;
+    }
+
+    .kw--form .ks {
+      margin-top: 0.125rem;
+      font-size: 0.8125rem;
+      letter-spacing: 0.14em;
+    }
+
+    .kw--form:hover:not(:disabled) .kc {
+      top: 2px;
+      box-shadow:
+        0 4px 0 #0d0b09,
+        0 6px 8px rgba(0, 0, 0, 0.5),
+        inset 0 2px 0 rgba(255, 255, 255, 0.3),
+        inset 0 -4px 0 rgba(0, 0, 0, 0.35);
+    }
+
+    .kw--form:active:not(:disabled) .kc {
+      top: 5px;
+      box-shadow:
+        0 1px 0 #0d0b09,
+        0 2px 4px rgba(0, 0, 0, 0.5),
+        inset 0 2px 0 rgba(255, 255, 255, 0.2),
+        inset 0 -2px 0 rgba(0, 0, 0, 0.35);
+    }
+  }
 }

@@ -1,4 +1,4 @@
-import { Label } from "@modules/common/components/ui"
+import { Label, clx } from "@modules/common/components/ui"
 import React, { useEffect, useImperativeHandle, useState } from "react"
 
 import Eye from "@modules/common/icons/eye"
@@ -15,8 +15,38 @@ type InputProps = Omit<
   topLabel?: string
 }
 
+/**
+ * P7 Step 5 — the dossier field: `.ds-label` + `.fld` (globals.css), ported from
+ * `Cart.dc.html` / `Checkout.dc.html`.
+ *
+ * Before this the component was still the Medusa starter — a bordered box, a
+ * floating label, `bg-ui-bg-field`, and 14px type. Two consequences: every form
+ * on the site looked like a different shop from the rest of it, and 14px is the
+ * size iOS Safari auto-zooms the page at on focus (the audit measured all 11
+ * checkout controls and account login at exactly that).
+ *
+ * The API is deliberately unchanged: every consumer (checkout shipping and
+ * billing address, the account profile fields, the address modals,
+ * login/register, the transfer request, the promo row) inherits the theme and
+ * the 16px phone floor from this one file — the "one rule, not four" the P7
+ * audit asked for. The label is now a real `<label for>` above the field, which
+ * also retires the starter's 10px `*` (it measured as the smallest visible text
+ * on the checkout page).
+ */
 const Input = React.forwardRef<HTMLInputElement, InputProps>(
-  ({ type, name, label, touched: _touched, required, topLabel, ...props }, ref) => {
+  (
+    {
+      type,
+      name,
+      label,
+      touched: _touched,
+      required,
+      topLabel,
+      className,
+      ...props
+    },
+    ref
+  ) => {
     const inputRef = React.useRef<HTMLInputElement>(null)
     const [showPassword, setShowPassword] = useState(false)
     const [inputType, setInputType] = useState(type)
@@ -34,33 +64,35 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
     useImperativeHandle(ref, () => inputRef.current!)
 
     return (
-      <div className="flex flex-col w-full">
+      <div className="flex w-full min-w-0 flex-col">
         {topLabel && (
-          <Label className="mb-2 txt-compact-medium-plus">{topLabel}</Label>
+          <Label className="ds-label mb-2 !text-[0.8125rem]">{topLabel}</Label>
         )}
-        <div className="flex relative z-0 w-full txt-compact-medium">
+        <label htmlFor={name} className="ds-label">
+          {label}
+          {required && (
+            <span aria-hidden="true" className="text-dossier-stamp">
+              {" "}
+              *
+            </span>
+          )}
+        </label>
+        <div className="relative flex w-full min-w-0 items-center">
           <input
+            id={name}
             type={inputType}
             name={name}
-            placeholder=" "
             required={required}
-            className="pt-4 pb-1 block w-full h-11 px-4 mt-0 bg-ui-bg-field border rounded-md appearance-none focus:outline-none focus:ring-0 focus:shadow-borders-interactive-with-active border-ui-border-base hover:bg-ui-bg-field-hover"
             {...props}
             ref={inputRef}
+            className={clx("fld", type === "password" && "pr-12", className)}
           />
-          <label
-            htmlFor={name}
-            onClick={() => inputRef.current?.focus()}
-            className="flex items-center justify-center mx-3 px-1 transition-all absolute duration-300 top-3 -z-1 origin-0 text-ui-fg-subtle"
-          >
-            {label}
-            {required && <span className="text-rose-500">*</span>}
-          </label>
           {type === "password" && (
             <button
               type="button"
               onClick={() => setShowPassword(!showPassword)}
-              className="text-ui-fg-subtle px-4 focus:outline-none transition-all duration-150 outline-none focus:text-ui-fg-base absolute right-0 top-3"
+              aria-label={showPassword ? "Hide password" : "Show password"}
+              className="absolute right-0 flex h-11 w-11 items-center justify-center text-dossier-ink-soft hover:text-dossier-navy focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dossier-navy"
             >
               {showPassword ? <Eye /> : <EyeOff />}
             </button>
