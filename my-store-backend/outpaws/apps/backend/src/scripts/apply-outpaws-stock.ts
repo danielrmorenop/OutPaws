@@ -195,6 +195,53 @@ export default async function applyOutpawsStock({ container }: ExecArgs) {
     })
   }
 
+  // ---- what the database already has, read BEFORE the table is printed ------
+  // A dry run has to report what is really there, or the next operator re-runs
+  // it against production and believes the line that says "level MISSING ->
+  // create" when the level exists (measured on production: after a successful
+  // apply, the dry run still claimed it would create all six items and levels).
+  //
+  // Items are resolved by SKU through the inventory module, NOT through
+  // `variants.inventory_items`: through that link `.id` is the JOIN ROW id
+  // (`pvitem_…`), not the inventory item (`iitem_…`), and keying level lookups
+  // off it silently finds nothing (measured — it made a re-run try to create
+  // the six levels again and die inside create-inventory-levels).
+  //
+  // Levels come from listInventoryLevels for the same reason: the query layer
+  // returns nothing for inventory_level even when the rows are in the table.
+  const items = (await inventory.listInventoryItems({
+    sku: plan.map((p) => p.sku).filter(Boolean) as string[],
+  })) as unknown as { id: string; sku: string | null }[]
+  const itemBySku = new Map(items.map((i) => [i.sku ?? '', i.id]))
+
+  for (const p of plan) {
+    const existing = p.sku ? itemBySku.get(p.sku) : undefined
+
+    if (existing) {
+      p.itemId = existing
+    }
+  }
+
+  const levelRows = (await inventory.listInventoryLevels({
+    inventory_item_id: plan.map((p) => p.itemId!).filter(Boolean),
+    location_id: locationId,
+  })) as unknown as {
+    id: string
+    inventory_item_id: string
+    location_id: string
+  }[]
+  const existingLevelId = new Map(
+    levelRows.map((row) => [`${row.inventory_item_id}|${row.location_id}`, row.id])
+  )
+
+  for (const p of plan) {
+    const id = p.itemId ? existingLevelId.get(`${p.itemId}|${locationId}`) : undefined
+
+    if (id) {
+      p.levelId = id
+    }
+  }
+
   // ---- the table, always printed --------------------------------------------
   const width = Math.max(6, ...plan.map((p) => p.handle.length))
 
@@ -205,8 +252,8 @@ export default async function applyOutpawsStock({ container }: ExecArgs) {
       [
         `  ${p.handle.padEnd(width)}  sku ${String(p.sku).padEnd(14)}`,
         `qty ${String(p.quantity).padStart(3)}`,
-        p.itemId ? `item ${p.itemId}` : 'item MISSING -> create',
-        p.levelId ? `level ${p.levelId} -> set` : 'level MISSING -> create',
+        p.itemId ? `item ${p.itemId}` : 'item none -> create',
+        p.levelId ? `level ${p.levelId} -> set to ${p.quantity}` : `level none -> create at ${p.quantity}`,
         p.quantity === 0 ? '=> will read CONFISCATED / sold out (on purpose)' : '',
       ].join('  ')
     )
@@ -217,31 +264,6 @@ export default async function applyOutpawsStock({ container }: ExecArgs) {
       `DRY RUN — nothing was written. Re-run with OUTPAWS_APPLY=1 (or the positional arg \"apply\") to set manage_inventory, allow_backorder and ${plan.length} level(s).`
     )
     return
-  }
-
-  // ---- inventory items for variants that never got one -----------------------
-  // Products imported with manage_inventory: false have no inventory item at
-  // all (the dev database had 0 rows in inventory_item), so there is nothing
-  // for a level to hang off until the item exists and is linked to the variant.
-  // ---- find or create the inventory item for each variant --------------------
-  // Resolution is by SKU through the inventory module, NOT through
-  // `variants.inventory_items`: through that link, `.id` is the JOIN ROW id
-  // (`pvitem_…`), not the inventory item (`iitem_…`), and keying levels off it
-  // silently finds nothing (measured — it made a re-run try to create the six
-  // levels again and die inside create-inventory-levels).
-  const skus = plan.map((p) => p.sku).filter(Boolean) as string[]
-  const items = (await inventory.listInventoryItems({ sku: skus })) as unknown as {
-    id: string
-    sku: string | null
-  }[]
-  const itemBySku = new Map(items.map((i) => [i.sku ?? '', i.id]))
-
-  for (const p of plan) {
-    const existing = p.sku ? itemBySku.get(p.sku) : undefined
-
-    if (existing) {
-      p.itemId = existing
-    }
   }
 
   const toCreate = plan.filter((p) => !p.itemId)
@@ -287,21 +309,6 @@ export default async function applyOutpawsStock({ container }: ExecArgs) {
   logger.info(`linked ${plan.length} inventory item(s) to their variants`)
 
   // ---- levels: create the ones the location is missing, set the rest ---------
-  // Read the existing levels from the inventory_level entity, not through the
-  // variant: `variants.inventory_items.location_levels` comes back empty even
-  // when the rows exist (measured on the dev database — rows in inventory_level,
-  // links in product_variant_inventory_item, nested query still empty), and a
-  // second run that thinks the level is missing dies inside
-  // create-inventory-levels with a not_found instead of being a no-op.
-  const levelRows = (await inventory.listInventoryLevels({
-    inventory_item_id: plan.map((p) => p.itemId!).filter(Boolean),
-    location_id: locationId,
-  })) as unknown as { id: string; inventory_item_id: string; location_id: string }[]
-
-  const existingLevelId = new Map(
-    levelRows.map((row) => [`${row.inventory_item_id}|${row.location_id}`, row.id])
-  )
-
   const create: {
     inventory_item_id: string
     location_id: string
