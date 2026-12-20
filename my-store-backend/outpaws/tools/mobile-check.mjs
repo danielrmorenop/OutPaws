@@ -669,6 +669,12 @@ const storeState = async (page) => {
         name: (el.querySelector("h2[data-label=archive-card-name]")?.textContent || "").trim(),
         price: (el.querySelector("[data-testid=archive-price]")?.textContent || "").trim(),
         stamp: (el.querySelector("[data-testid^=archive-stamp]")?.textContent || "").trim(),
+        // P7 Step 4 — the case number is copy this audit had never read, and it
+        // is the one that broke quietly once: production printed "CASE NO. BIG"
+        // for Big Smoke when the SKU splitter ate the last word of a hyphenated
+        // handle. The tab and the footer are separate nodes, so both are read
+        // off the card's own rendered text.
+        text: (el.innerText || "").replace(/\s+/g, " ").trim().slice(0, 120),
       })),
       pressed: Object.fromEntries(
         [...document.querySelectorAll("[data-testid=archive-chip-all], [data-testid=archive-chip-confiscated]")].map(
@@ -1516,6 +1522,27 @@ for (const width of WIDTHS) {
 
       if (isStore) {
         const s = await storeState(page)
+
+        // P7 Step 4 — the case number has to be a case number, on every card,
+        // at every width: `CASE NO. OP-00X` on the tab and `CASE 00X /
+        // <collection>` (or UNFILED) in the footer. Both are asserted from the
+        // served text rather than from the SKU, because the bug class is in the
+        // display rule. Three or four digits: the dev seed carries OP-001-style
+        // numbers and the seed scripts elsewhere have used four, so the pattern
+        // is deliberately as wide as the data and no wider.
+        for (const c of s.cards) {
+          if (!/CASE NO\. OP-\d{3,4}/.test(c.text)) {
+            problems.push(
+              `store: the card "${c.name}" has no "CASE NO. OP-nnn" tab — reads "${c.text.slice(0, 70)}"`
+            )
+          }
+
+          if (!/CASE \d{3,4} \/ [A-Za-z-]+|UNFILED/.test(c.text)) {
+            problems.push(
+              `store: the card "${c.name}" footer is not a case line — reads "${c.text.slice(-60)}"`
+            )
+          }
+        }
 
         entry.store = s
 
