@@ -1037,6 +1037,13 @@ const trackInfo = async (page) => {
   return page.evaluate(() => {
     const out = []
 
+    const trackKind = (el) =>
+      el.classList.contains("store-chips")
+        ? "chips"
+        : el.classList.contains("pdp-tape")
+          ? "tape"
+          : "cards"
+
     // Every track on the site shares the P7 scrolling contract, so one
     // selector covers them all (`.pdp-tape` = the PDP OFFICIAL RECORD strip,
     // `#pdp-exhibits-track` not needed — it carries .hp-track).
@@ -1058,6 +1065,7 @@ const trackInfo = async (page) => {
       if (phoneOnlyRail || track.clientWidth < 2) {
         out.push({
           id: track.getAttribute("data-testid") || "(untitled track)",
+          kind: trackKind(track),
           visible: false,
           canScroll: false,
           scrolledPx: 0,
@@ -1074,6 +1082,7 @@ const trackInfo = async (page) => {
 
       out.push({
         id: track.getAttribute("data-testid") || "(untitled track)",
+        kind: trackKind(track),
         visible: true,
         canScroll,
         scrolledPx: Math.round(track.scrollLeft),
@@ -1482,7 +1491,15 @@ for (const width of WIDTHS) {
           if (t.grewDocument) {
             problems.push(`track ${t.id} grew the document when it scrolled`)
           }
-          if (!t.canScroll) {
+          // P7 Step 4 — a card track with nothing to swipe IS a defect (a one-card
+          // carousel, or a track that stopped overflowing, is what this guard was
+          // written for). The chip rail is not a carousel: it is a rail so chips stay
+          // on one line, and when the catalogue has few enough folders for them to fit
+          // — production measured 345 px of chip in a 345 px rail at 414, three chips —
+          // fitting is the correct outcome. The rail is still measured for the thing
+          // that would actually hurt (a scroll that grows the document), and the store
+          // branch separately checks every chip's height and label size.
+          if (!t.canScroll && t.kind !== "chips") {
             problems.push(`track ${t.id} has nothing to swipe`)
           }
         }
