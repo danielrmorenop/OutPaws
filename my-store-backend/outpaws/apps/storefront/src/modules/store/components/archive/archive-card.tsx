@@ -35,7 +35,7 @@ export default function ArchiveCard({ item }: { item: ArchiveItem }) {
       className="group relative block"
     >
       {/* .tab — CASE NO. [SKU] */}
-      <span className="absolute -top-[1.9375rem] left-0 z-10 inline-block rounded-t-md border-[1.5px] border-b-0 border-dossier-ink bg-dossier-manila px-4 pt-1.5 pb-1 font-plex text-xs font-bold tracking-[0.14em]">
+      <span className="z-10 block w-fit rounded-t-md border-[1.5px] border-b-0 border-dossier-ink bg-dossier-manila px-4 pt-1.5 pb-1 font-plex font-bold tracking-[0.14em] text-[0.8125rem] small:absolute small:-top-[1.9375rem] small:left-0 small:inline-block small:w-auto small:text-xs">
         CASE NO. {item.caseNo}
       </span>
 
@@ -52,13 +52,13 @@ export default function ArchiveCard({ item }: { item: ArchiveItem }) {
             aspect="11/10"
             src={item.image}
             alt={item.title}
-            sizes="26vw"
+            sizes="(max-width: 639px) 74vw, (max-width: 1023px) 42vw, 26vw"
           />
           {/* .st — inventory stamp (~-4° per P4.1 spec; design artboard shows -6°) */}
           <span
             data-testid={confiscated ? "archive-stamp-confiscated" : "archive-stamp-at-large"}
             className={
-              "absolute -right-2.5 -bottom-4 z-10 -rotate-4 border-[0.1875rem] bg-dossier-paper/90 px-2.5 py-0.5 font-stencil text-xl leading-none tracking-[0.04em] " +
+              "absolute right-2 bottom-2 z-10 -rotate-4 border-[0.1875rem] bg-dossier-paper/90 px-2.5 py-0.5 font-stencil text-xl leading-none tracking-[0.04em] small:-right-2.5 small:-bottom-4 " +
               (confiscated
                 ? "border-dossier-ink text-dossier-ink"
                 : "border-dossier-navy text-dossier-navy")
@@ -69,7 +69,10 @@ export default function ArchiveCard({ item }: { item: ArchiveItem }) {
         </div>
 
         {/* .nm — name */}
-        <h2 className="font-plex text-[1.0625rem] font-bold tracking-[0.06em] uppercase">
+        <h2
+          data-label="archive-card-name"
+          className="font-plex text-[1.1875rem] font-bold tracking-[0.06em] uppercase small:text-[1.0625rem]"
+        >
           {item.title}
         </h2>
 
@@ -82,7 +85,7 @@ export default function ArchiveCard({ item }: { item: ArchiveItem }) {
         </div>
 
         {/* .sk — case number / collection */}
-        <div className="mt-2.5 border-t border-dashed border-dossier-ink/50 pt-2 font-plex text-[0.6875rem] font-medium tracking-[0.12em] uppercase text-dossier-ink-soft">
+        <div className="mt-2.5 border-t border-dashed border-dossier-ink/50 pt-2 font-plex font-medium tracking-[0.12em] uppercase text-dossier-ink-soft text-[0.8125rem] small:text-[0.6875rem]">
           {item.caseIndex ? `CASE ${item.caseIndex}` : "UNFILED"} /{" "}
           {item.collectionName ?? "UNFILED"}
         </div>

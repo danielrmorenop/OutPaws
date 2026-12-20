@@ -105,7 +105,8 @@
      card padding). One contract, so the harness can check every track on the
      site with one selector instead of one per page. */
   .hp-track,
-  .pdp-tape {
+  .pdp-tape,
+  .store-chips {
     display: flex;
     overflow-x: auto;
     overscroll-behavior-x: contain;
@@ -113,11 +114,13 @@
     scrollbar-width: none;
   }
   .hp-track::-webkit-scrollbar,
-  .pdp-tape::-webkit-scrollbar {
+  .pdp-tape::-webkit-scrollbar,
+  .store-chips::-webkit-scrollbar {
     display: none;
   }
   .hp-track > *,
-  .pdp-tape > * {
+  .pdp-tape > *,
+  .store-chips > * {
     flex: 0 0 auto;
     scroll-snap-align: start;
     scroll-snap-stop: always;
@@ -140,6 +143,60 @@
      `stretch` pull it to the tallest card and leave an empty ink slab. */
   .hp-track-end {
     align-self: flex-end;
+  }
+
+  /* P7 Step 4 — the Archive filter chips below the design's desktop handoff
+     ride the same swipe contract as `.hp-track`/`.pdp-tape`. Measured on
+     production before this step: three chips of 118x38, 71x38 and 136x38 in a
+     wrapping row — on the dev archive (five folders + CONFISCATED) that row
+     wrapped to three lines, so a sticky version of it would have eaten a third
+     of a 320px viewport. As a rail it is one swipeable line.
+     From `small:` up the SAME element goes back to being today's wrapping row
+     (overflow visible, no snap, items free to wrap). The breakpoint is 1024px
+     because that is what `small:` means in this repo (tailwind.config.js
+     screens map: sm 640 / md 900 / small 1024 / medium 1280 / large 1440) —
+     the phone tree, and every `small:` restoration inside it, ends there. The
+     harness enforces its floors under the same 1024 line. */
+  .store-chips {
+    gap: 0.625rem;
+    padding-block: 0.375rem 0.5rem;
+  }
+  @media (min-width: 1024px) {
+    .store-chips {
+      overflow-x: visible;
+      scroll-snap-type: none;
+      flex-wrap: wrap;
+      padding-block: 0;
+    }
+    .store-chips > * {
+      flex: 0 1 auto;
+    }
+  }
+
+  /* P7 Step 4 — the Archive filter row becomes a sticky bar below the design's
+     desktop handoff (the owner asked for the folders to stay reachable while
+     the grid scrolls). Measured, the site header pins top:0 and is 57px tall at
+     320/390/414 at z-index 50, so the bar parks at 57px: one pixel higher and
+     it slides under an opaque header, one pixel lower and the grid shows
+     through a paper gap.
+     The band stops at the page gutter instead of running edge to edge. Bleeding
+     it was tried and measured twice: `margin-inline: calc(-1 * clamp(...))`
+     (what `.hp-track` does) grew the Archive root's box by 26px at 320, and a
+     100vw `::before` grew the bar's own box by the same 26px — and the box is
+     exactly what the harness's element-spill probe reads. A swipe rail gets
+     away with a bleed because it scrolls its own content; a sticky bar has
+     nothing to scroll, so it would have joined the spill report as a fake
+     defect. Nothing in the gutter slides under the bar anyway: the grid starts
+     on the same gutter line. */
+  @media (max-width: 1023.98px) {
+    .store-bar {
+      position: sticky;
+      top: 3.5625rem;
+      z-index: 30;
+      padding-block: 0.5rem;
+      background: var(--dossier-paper);
+      border-bottom: 1.5px solid var(--dossier-ink);
+    }
   }
 
   /* P4.3a — homepage "Raid the stash" button (design `.btn`): striped ink

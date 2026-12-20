@@ -1,7 +1,16 @@
 "use client"
 
-import { Fragment, useMemo, useState } from "react"
+import { Fragment, useEffect, useMemo, useState } from "react"
 
+import {
+  ALL_FILES,
+  ArchiveQuery,
+  CONFISCATED,
+  DEFAULT_SORT,
+  SORTS,
+  SortKey,
+  archiveParams,
+} from "./query"
 import ArchiveCard from "./archive-card"
 
 /**
@@ -50,32 +59,89 @@ export type ArchiveCollection = {
  */
 const PAGE_SIZE = 12
 
-const SORTS = [
-  { key: "case_no", label: "CASE NO. (001 FIRST)" },
-  { key: "newest", label: "NEWEST" },
-  { key: "price_asc", label: "PRICE: LOW → HIGH" },
-  { key: "price_desc", label: "PRICE: HIGH → LOW" },
-  { key: "title_asc", label: "TITLE: A → Z" },
-] as const
-
-type SortKey = (typeof SORTS)[number]["key"]
+// P7 Step 4 — the five orders live in `./query`, next to the URL params that
+// carry them, so the desktop menu, the phone `<select>` and the address bar
+// read one table.
+export type { ArchiveQuery } from "./query"
 
 type ArchiveProps = {
   items: ArchiveItem[]
   collections: ArchiveCollection[]
+  /**
+   * P7 Step 4 — the folder and the order the ADDRESS BAR asked for, already
+   * validated on the server (`readArchiveQuery` in `./query`). Seeding state
+   * from these props is what makes a shared `/us/store?folder=…` link paint
+   * the right folder in the server HTML instead of filtering a beat after
+   * hydration.
+   */
+  initialFolder?: string
+  initialSort?: SortKey
 }
 
-export default function Archive({ items, collections }: ArchiveProps) {
-  const [active, setActive] = useState<string>("all")
-  const [sort, setSort] = useState<SortKey>("case_no")
+export default function Archive({
+  items,
+  collections,
+  initialFolder = ALL_FILES,
+  initialSort = DEFAULT_SORT,
+}: ArchiveProps) {
+  const [active, setActive] = useState<string>(initialFolder)
+  const [sort, setSort] = useState<SortKey>(initialSort)
   const [visible, setVisible] = useState(PAGE_SIZE)
   const [menuOpen, setMenuOpen] = useState(false)
 
+  // P7 Step 4 — the address bar mirrors the open folder and the order
+  // (`?folder=`, `?sort=`), and that mirror runs both ways:
+  //   IN  — the server reads the params and seeds this component through
+  //         `initialFolder` / `initialSort`, so a sent link shows the folder it
+  //         names in its very first paint. `/us/store` is server-rendered
+  //         (`ƒ` in the build output), so this page CAN read its own query
+  //         string; an effect-based read was the earlier shape and it cost a
+  //         visible repaint of the grid on every deep link.
+  //   OUT — a tap rewrites the params with `history.replaceState`, which is
+  //         what makes the phone filter row testable from the outside: the
+  //         audit taps CONFISCATED and then checks three independent things —
+  //         the address bar, the "N FILES" counter and the cards actually in
+  //         the grid — rather than trusting the highlighted chip.
+  //
+  // The write is skipped when the address bar already says what the state says
+  // (the normal case on a deep link), and a param the server IGNORED — a folder
+  // that does not exist — is cleaned off the URL here, so the address bar stops
+  // claiming a folder the page is not showing.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search)
+    const wanted = archiveParams({ folder: active, sort })
+    const keys = ["folder", "sort"] as const
+
+    const dirty = keys.some((key) => params.get(key) !== wanted[key])
+
+    if (!dirty) {
+      return
+    }
+
+    for (const key of keys) {
+      const value = wanted[key]
+
+      if (value === null) {
+        params.delete(key)
+      } else {
+        params.set(key, value)
+      }
+    }
+
+    const qs = params.toString()
+
+    window.history.replaceState(
+      null,
+      "",
+      qs ? `${window.location.pathname}?${qs}` : window.location.pathname
+    )
+  }, [active, sort])
+
   const filtered = useMemo(() => {
     const list =
-      active === "all"
+      active === ALL_FILES
         ? items
-        : active === "confiscated"
+        : active === CONFISCATED
           ? items.filter((item) => item.soldOut)
           : items.filter((item) => item.collectionId === active)
 
@@ -130,23 +196,38 @@ export default function Archive({ items, collections }: ArchiveProps) {
   }
   const sortLabel = SORTS.find((s) => s.key === sort)?.label ?? SORTS[0].label
 
+  // P7 Step 4 — measured production chips were 118x38 / 71x38 / 136x38: the
+  // label (13px) already cleared the type floor, the height was 6px short of
+  // the 44px tap floor, which is the only reason this row failed the audit.
+  // `min-h` + `inline-flex` are the phone fix; `small:` puts the 38px desktop
+  // chip back exactly as it renders today.
   const chipClass = (on: boolean) =>
-    "border-[1.5px] border-dossier-ink px-4 py-2 font-plex text-[0.8125rem] font-bold tracking-[0.1em] uppercase " +
+    "inline-flex min-h-[2.75rem] items-center border-[1.5px] border-dossier-ink px-4 py-2 font-plex text-[0.8125rem] font-bold tracking-[0.1em] uppercase small:inline-block small:min-h-0 " +
     (on ? "bg-dossier-ink text-dossier-paper" : "bg-dossier-card hover:bg-dossier-band")
 
   return (
     <div>
-      {/* Filters (.fl / .fl.on) + sort — design: one row, space-between */}
-      <div className="mt-[2.125rem] flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
+      {/* Filters (.fl / .fl.on) + sort — design: one row, space-between.
+          Phone (<640): the row is a sticky bar (`.store-bar`, globals.css) under
+          the pinned header, the chips ride the shared swipe rail (`.store-chips`)
+          and SORT becomes a native <select> so a thumb can reach all five
+          options through the OS picker. `small:` and up: the same markup with
+          its desktop utilities re-applied — one wrapping row, the custom SORT
+          button and menu — and nothing sticky. */}
+      <div
+        data-testid="archive-bar"
+        className="store-bar mt-[2.125rem] small:flex small:flex-wrap small:items-center small:justify-between small:gap-x-6 small:gap-y-4"
+      >
         <div
           data-testid="archive-filters"
-          className="flex flex-wrap items-center gap-[0.625rem]"
+          className="store-chips flex items-center gap-[0.625rem]"
         >
           <button
             type="button"
-            aria-pressed={active === "all"}
-            onClick={() => select("all")}
-            className={chipClass(active === "all")}
+            data-testid="archive-chip-all"
+            aria-pressed={active === ALL_FILES}
+            onClick={() => select(ALL_FILES)}
+            className={chipClass(active === ALL_FILES)}
           >
             ALL FILES
           </button>
@@ -163,16 +244,77 @@ export default function Archive({ items, collections }: ArchiveProps) {
           ))}
           <button
             type="button"
-            aria-pressed={active === "confiscated"}
-            onClick={() => select("confiscated")}
-            className={chipClass(active === "confiscated")}
+            data-testid="archive-chip-confiscated"
+            aria-pressed={active === CONFISCATED}
+            onClick={() => select(CONFISCATED)}
+            className={chipClass(active === CONFISCATED)}
           >
             CONFISCATED
           </button>
         </div>
 
-        {/* SORT: NEWEST ▾ */}
-        <div className="relative" data-testid="archive-sort">
+        {/* Phone-only row: native sort select, then how many files the open
+            folder holds and a way back to ALL FILES. All of this is
+            `small:hidden` — desktop keeps the custom menu below, untouched.
+            The select is deliberately native: the custom menu's 12px items in a
+            16px-tall button (measured 251x16) cannot be operated reliably with
+            a thumb, and a <select> hands the list to the OS. */}
+        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 small:hidden">
+          <div
+            data-testid="archive-sort-phone"
+            className="flex min-w-0 flex-1 items-center gap-2"
+          >
+            <label
+              htmlFor="archive-sort-select"
+              className="font-plex text-[0.8125rem] font-bold tracking-[0.14em] uppercase"
+            >
+              SORT
+            </label>
+            <div className="relative min-w-0 flex-1">
+              <select
+                id="archive-sort-select"
+                value={sort}
+                data-testid="archive-sort-select"
+                onChange={(event) => pickSort(event.target.value as SortKey)}
+                className="min-h-[2.75rem] w-full min-w-0 appearance-none border-[1.5px] border-dossier-ink bg-dossier-card py-2 pl-3 pr-8 font-plex text-[0.8125rem] font-bold tracking-[0.1em] uppercase"
+              >
+                {SORTS.map((option) => (
+                  <option key={option.key} value={option.key}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[0.8125rem]"
+              >
+                ▾
+              </span>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <span
+              data-testid="archive-count"
+              className="font-plex text-[0.8125rem] tracking-[0.12em] uppercase text-dossier-ink-soft"
+            >
+              {filtered.length} FILE{filtered.length === 1 ? "" : "S"}
+            </span>
+            {active !== ALL_FILES && (
+              <button
+                type="button"
+                data-testid="archive-clear"
+                onClick={() => select(ALL_FILES)}
+                className="inline-flex min-h-[2.75rem] items-center border-[1.5px] border-dashed border-dossier-ink bg-dossier-card px-3 font-plex text-[0.8125rem] font-bold tracking-[0.1em] uppercase hover:bg-dossier-band"
+              >
+                CLEAR
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* SORT: NEWEST ▾ — `small:` and up only, exactly as it renders today */}
+        <div className="relative hidden small:block" data-testid="archive-sort">
           <button
             type="button"
             aria-expanded={menuOpen}
@@ -213,7 +355,7 @@ export default function Archive({ items, collections }: ArchiveProps) {
 
       {/* The grid (.rowg) with shelf bars (.shelf) between full rows */}
       {shown.length === 0 ? (
-        <p className="mt-16 py-12 text-center font-plex text-sm tracking-[0.14em] uppercase text-dossier-ink-soft">
+        <p className="mt-16 py-12 text-center font-plex tracking-[0.14em] uppercase text-dossier-ink-soft text-[1rem] small:text-[0.875rem]">
           No files in this folder — try another.
         </p>
       ) : (
@@ -228,8 +370,23 @@ export default function Archive({ items, collections }: ArchiveProps) {
               )}
               <div
                 className={
-                  (i === 0 ? "mt-[3.875rem]" : "mt-[2.875rem]") +
-                  " grid grid-cols-1 gap-12 small:grid-cols-2 large:grid-cols-3"
+                  // P7 Step 4 — one column on a phone does not need the 48px
+                  // column gap or the 62/46px row slabs the desktop grid uses,
+                  // so they go to 24px and 20/24px below `small:`, which restores
+                  // today's exact values from 1024 up.
+                  //
+                  // Measured, and the honest version: this cut did NOT shorten
+                  // the page. The page came out 8px TALLER at 390 (3591 -> 3599;
+                  // 3417 -> 3325 at 320), because what the tighter grid gave
+                  // back was taken by two other changes in the same pass: the
+                  // CASE NO. tab moved into the flow above each card (on desktop
+                  // it is absolutely positioned into the space above the card),
+                  // and the sticky filter row gained a line. The wins here are
+                  // the 44px tap targets, the type floors and the end of the
+                  // stamp spill, not length; the owner was shown both numbers
+                  // and does not need the phone page shorter.
+                  (i === 0 ? "mt-5 small:mt-[3.875rem]" : "mt-6 small:mt-[2.875rem]") +
+                  " grid grid-cols-1 gap-6 small:grid-cols-2 small:gap-12 large:grid-cols-3"
                 }
               >
                 {row.map((item) => (

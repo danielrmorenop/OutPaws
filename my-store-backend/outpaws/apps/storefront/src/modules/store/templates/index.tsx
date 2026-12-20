@@ -7,6 +7,7 @@ import Archive, {
   ArchiveCollection,
   ArchiveItem,
 } from "@modules/store/components/archive"
+import { readArchiveQuery } from "@modules/store/components/archive/query"
 
 /**
  * P4.1 — THE ARCHIVE (shop all) template.
@@ -81,7 +82,21 @@ const toArchiveItem = (
   }
 }
 
-const StoreTemplate = async ({ countryCode }: { countryCode: string }) => {
+type StoreTemplateProps = {
+  countryCode: string
+  /**
+   * P7 Step 4 — the raw address-bar query of `/us/store`, passed through by the
+   * route. It is read HERE (server side) against the SAME collection list the
+   * chips are built from, so a link to a folder paints that folder in the
+   * server HTML; an unknown `folder`/`sort` is ignored, never an error.
+   */
+  searchParams?: Record<string, string | string[] | undefined>
+}
+
+const StoreTemplate = async ({
+  countryCode,
+  searchParams,
+}: StoreTemplateProps) => {
   const [productsRes, collectionsRes] = await Promise.all([
     listProducts({
       pageParam: 1,
@@ -110,6 +125,13 @@ const StoreTemplate = async ({ countryCode }: { countryCode: string }) => {
     .sort((a, b) => a.title.localeCompare(b.title))
     .map((c) => ({ id: c.id, title: c.title }))
 
+  // P7 Step 4 — the folder/order the URL asks for, validated against `chips`
+  // (the exact list the chips render, so a folder the page CAN show is never
+  // rejected as unknown) and handed to the client component as its initial
+  // state. This is the difference between a shared `/us/store?folder=…` link
+  // painting one folder and painting all six files then collapsing to one.
+  const initialQuery = readArchiveQuery(searchParams, chips)
+
   return (
     // P4.1 polish / P4.2b — shared .page-frame: the SAME horizontal padding
     // as the dossier header, so the Archive's left/right edges align with
@@ -119,7 +141,7 @@ const StoreTemplate = async ({ countryCode }: { countryCode: string }) => {
       {/* Page header — kicker + stencil title + intro copy (design top band) */}
       <header className="flex flex-col gap-6 large:flex-row large:items-end large:justify-between">
         <div>
-          <span className="mb-1 block font-plex text-[0.6875rem] font-medium tracking-[0.16em] uppercase text-dossier-ink-soft">
+          <span className="mb-1 block font-plex font-medium tracking-[0.16em] uppercase text-dossier-ink-soft text-[0.8125rem] small:text-[0.6875rem]">
             Evidence locker / all files
           </span>
           <h1
@@ -129,13 +151,24 @@ const StoreTemplate = async ({ countryCode }: { countryCode: string }) => {
             THE ARCHIVE
           </h1>
         </div>
-        <p className="font-plex text-sm leading-[1.65] text-dossier-ink large:mb-3 large:w-[20.625rem]">
+        {/* P7 Step 4 — 14px on desktop, 16px on phone. Both sizes are written
+            as arbitrary values on purpose: Tailwind's named `text-*` steps carry
+            a line-height with them, and `small:text-sm` inside a media query beat
+            the bare `leading-[1.65]` — measured, the desktop copy lost 3px of
+            leading per line and every row under the intro moved up. Same trap for
+            the phone size. */}
+        <p className="font-plex leading-[1.65] text-dossier-ink text-[1rem] small:text-[0.875rem] large:mb-3 large:w-[20.625rem]">
           [{count}] files on record. Some are still at large. The rest have
           been confiscated by someone’s dog.
         </p>
       </header>
 
-      <Archive items={items} collections={chips} />
+      <Archive
+        items={items}
+        collections={chips}
+        initialFolder={initialQuery.folder}
+        initialSort={initialQuery.sort}
+      />
     </div>
   )
 }
