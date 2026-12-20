@@ -84,9 +84,13 @@
  *     build had pulled out from under it, and the audit read that broken page's
  *     floors as if the page were healthy. Same-origin failures now land on the
  *     entry as `firstPartyFailures` and fail that route, with a message that
- *     names which of the two causes it is. The Step 5 third-party allowlist is
- *     untouched and stays separate: a blocked `js.stripe.com` is the sandbox this
- *     audit runs in, not the storefront.
+ *     names which of the two causes it is. The one exception is a first-party
+ *     request the browser CANCELLED (net::ERR_ABORTED — an idle `?_rsc=` prefetch
+ *     the audit navigated away from): it answered nothing, it is the audit's own
+ *     footwork, and it is carried on the entry as `abortedFirstParty` and printed
+ *     instead of failing the route. Anything that ANSWERED badly still fails.
+ *     The Step 5 third-party allowlist is untouched and stays separate: a blocked
+ *     `js.stripe.com` is the sandbox this audit runs in, not the storefront.
  */
 import { mkdirSync } from "node:fs"
 import { pathToFileURL } from "node:url"
@@ -196,7 +200,8 @@ const ONLY = process.env.ROUTES ? process.env.ROUTES.split(",") : null
 // ENFORCED=home,pdp,cart overrides which routes fail the run on a floor miss,
 // so a page can be measured (REPORTED) before its phone pass and enforced after.
 const ENFORCED = new Set(
-  (process.env.ENFORCED || "home,pdp,cart,checkout-address,checkout-delivery,checkout-payment").split(",").map((s) => s.trim())
+  (process.env.ENFORCED ||
+    "home,pdp,store,cart,checkout-address,checkout-delivery,checkout-payment").split(",").map((s) => s.trim())
 )
 
 // The one width that pays for the live add-to-cart proof (see the PDP guards):
@@ -261,8 +266,16 @@ const emit = (entry) => {
     !!entry.firstPartyFailures?.length ||
     problems.length > 0
   const at = (v) => (v === undefined || v === null ? "n/a" : v)
+  const desktopHeights = entry.pageHeights
+    ? Object.entries(entry.pageHeights)
+        .map(([r, h]) => `${r}=${h}`)
+        .join(" ")
+    : null
+
   const bits = [
-    `PAGE HEIGHT ${at(entry.pageHeight)}px`,
+    entry.pageHeights
+      ? `PAGE HEIGHTS ${desktopHeights}`
+      : `PAGE HEIGHT ${at(entry.pageHeight)}px`,
     `doc ${at(entry.innerWidth)}/${at(entry.scrollWidth)}`,
     `min font ${at(entry.minFontSize)}px`,
   ]
@@ -279,6 +292,11 @@ const emit = (entry) => {
 
   if (entry.firstPartyFailures) {
     bits.push(`first-party failures ${entry.firstPartyFailures.length}`)
+  }
+
+  // Reported, never fatal: a cancelled App Router prefetch answered nothing.
+  if (entry.abortedFirstParty) {
+    bits.push(`cancelled prefetches ${entry.abortedFirstParty.length}`)
   }
 
   bits.push(`${problems.length} problems`)
@@ -462,7 +480,15 @@ const floorsInfo = async (page) => {
       // This is NOT a blanket exemption: `.ds-head` stays inside the leaf walk
       // above, so a section head under the 13px label floor still fails the run,
       // and `labelOnly` is recorded in the report so the number stays visible.
-      const labelOnly = el.classList.contains("ds-head")
+      // P7 Step 4 — the Archive card name is the design's `.nm` catalogue label
+      // (Plex Mono 700: 17px on desktop, 19px on the phone grid). It is an <h2>
+      // inside a bordered folder card, not a display heading, so the markup says
+      // so with `data-label` and the 24px display floor steps aside for it,
+      // exactly as `.ds-head` does. Not an exemption from the label floor: the
+      // walk above still fails that text under 13px, and the store guard below
+      // re-checks this one by name (>= 17px), so the number cannot drift.
+      const labelOnly =
+        el.classList.contains("ds-head") || el.dataset.label !== undefined
 
       headings.push({
         tag: el.tagName.toLowerCase(),
@@ -567,6 +593,411 @@ const treeInfo = async (page) => {
   })
 }
 
+/**
+ * P7 Step 4 — the Archive (/us/store) phone contract, in one pass. Every number
+ * it asserts defends a measurement taken off production before this step: chips
+ * 118x38 / 71x38 / 136x38, the SORT control a 251x16 button of 12px text, the
+ * CONFISCATED stamp spilling 6x10px out of its photo box, the section kicker and
+ * the card footer both at 11px, and a page 3,591px tall at 390px.
+ */
+const storeState = async (page) => {
+  return page.evaluate(() => {
+    const rect = (el) => {
+      const r = el.getBoundingClientRect()
+
+      return { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height) }
+    }
+    const q = (sel) => document.querySelector(sel)
+
+    const bar = q("[data-testid=archive-bar]")
+    const rail = q("[data-testid=archive-filters]")
+    const selectEl = q("[data-testid=archive-sort-select]")
+    const menu = q("[data-testid=archive-sort]")
+    const count = q("[data-testid=archive-count]")
+    const cardName = q("main h2[data-label=archive-card-name]")
+
+    return {
+      bar: bar
+        ? { ...rect(bar), pos: getComputedStyle(bar).position, cssTop: getComputedStyle(bar).top }
+        : null,
+      header: (() => {
+        const h = q("[data-testid=site-header]")
+
+        return h ? rect(h) : null
+      })(),
+      rail: rail
+        ? {
+            ...rect(rail),
+            overflowX: getComputedStyle(rail).overflowX,
+            chips: [...rail.querySelectorAll("button")].map((b) => ({
+              ...rect(b),
+              fs: +parseFloat(getComputedStyle(b).fontSize).toFixed(2),
+              text: (b.textContent || "").trim().slice(0, 16),
+            })),
+          }
+        : null,
+      select: selectEl
+        ? {
+            ...rect(selectEl),
+            fs: +parseFloat(getComputedStyle(selectEl).fontSize).toFixed(2),
+            display: getComputedStyle(selectEl).display,
+            options: selectEl.options.length,
+            // the order the select actually holds — the deep-link and tap
+            // proofs compare against this, not against what was clicked
+            value: selectEl.value,
+          }
+        : null,
+      menu: menu ? { ...rect(menu), display: getComputedStyle(menu).display } : null,
+      count: count ? (count.textContent || "").trim() : null,
+      cardName: cardName ? { fs: +parseFloat(getComputedStyle(cardName).fontSize).toFixed(2) } : null,
+
+      // P7 Step 4 — the three independent readings a filter tap has to agree
+      // with: what the address bar says, what the "N FILES" counter says, and
+      // what is actually standing in the grid. A highlighted chip proves nothing
+      // on its own — that is the check this step was missing.
+      url: (() => {
+        const u = new URL(window.location.href)
+        const params = {}
+
+        for (const [key, value] of u.searchParams.entries()) {
+          params[key] = value
+        }
+
+        return { path: u.pathname, search: u.search, params }
+      })(),
+      cards: [...document.querySelectorAll("[data-testid=archive-card]")].map((el) => ({
+        name: (el.querySelector("h2[data-label=archive-card-name]")?.textContent || "").trim(),
+        price: (el.querySelector("[data-testid=archive-price]")?.textContent || "").trim(),
+        stamp: (el.querySelector("[data-testid^=archive-stamp]")?.textContent || "").trim(),
+      })),
+      pressed: Object.fromEntries(
+        [...document.querySelectorAll("[data-testid=archive-chip-all], [data-testid=archive-chip-confiscated]")].map(
+          (el) => [
+            el.getAttribute("data-testid"),
+            el.getAttribute("aria-pressed") === "true",
+          ]
+        )
+      ),
+      clear: !!q("[data-testid=archive-clear]"),
+
+      stamps: [...document.querySelectorAll("[data-testid^=archive-stamp]")].map((el) => {
+        const pr = rect(el.parentElement)
+        const sr = rect(el)
+
+        return {
+          text: (el.textContent || "").trim().slice(0, 12),
+          // how far the stamp's box pokes out of the photo box, in px (0 = inside)
+          over: Math.max(
+            Math.round(pr.x - sr.x),
+            Math.round(sr.x + sr.w - (pr.x + pr.w)),
+            Math.round(pr.y - sr.y),
+            Math.round(sr.y + sr.h - (pr.y + pr.h)),
+            0
+          ),
+        }
+      }),
+    }
+  })
+}
+
+/**
+ * P7 Step 4 — the Archive's FILTER itself, driven with a real tap, plus the two
+ * deep-link checks. This exists because the static store checks above only ever
+ * LOOKED at the page: they proved the chips are 44px tall and that a file
+ * counter exists, and never once that tapping a chip does anything — which is
+ * exactly the class of bug a mobile pass creates when it rebuilds the row the
+ * filter lives in.
+ *
+ * A tap has to agree across three readings that cannot conspire with each other:
+ * the address bar, the "N FILES" counter, and the cards actually standing in the
+ * grid. The highlighted chip is deliberately not trusted with anything.
+ *
+ * Nothing here writes to the backend: no cart, no order, no keycap. It is safe
+ * to run against production, which is where these numbers matter.
+ */
+const storeFilterProof = async (page, base) => {
+  const problems = []
+  const steps = {}
+
+  const priceOf = (text) => {
+    const m = /\$\s*([\d,]+(?:\.\d+)?)/.exec(text || "")
+
+    return m ? parseFloat(m[1].replace(/,/g, "")) : null
+  }
+
+  // A missing control is a RESULT, not a crash. Without this wrapper a chip
+  // without its testid throws Playwright's 30s TimeoutError, the route records
+  // `error:` instead of a named problem, and every check after it is silently
+  // skipped — the same weakness the Step 5 crash taught about the report. Short
+  // timeouts here also keep a dead control from eating half a minute per step.
+  const step = async (label, fn) => {
+    try {
+      await fn()
+
+      return true
+    } catch (e) {
+      problems.push(`${label}: ${String(e.message).split("\n")[0]}`)
+
+      return false
+    }
+  }
+
+  const TAP_TIMEOUT = 4000
+  const confiscatedInBase = base.cards.filter((c) => c.stamp === "CONFISCATED").length
+  let filteredOk = false
+
+  // 1. TAP CONFISCATED (the out-of-stock folder).
+  filteredOk = await step("tapping CONFISCATED", async () => {
+    await page.getByTestId("archive-chip-confiscated").click({ timeout: TAP_TIMEOUT })
+    await page.waitForTimeout(350)
+
+    const s = await storeState(page)
+
+    steps.tapConfiscated = {
+      url: s.url.search || "(none)",
+      count: s.count,
+      cards: s.cards.map((c) => `${c.name}/${c.stamp}`),
+      pressed: s.pressed,
+    }
+
+    if (s.url.params.folder !== "confiscated") {
+      problems.push(
+        `a CONFISCATED tap left the address bar at "${s.url.search}" (want folder=confiscated)`
+      )
+    }
+
+    if (s.pressed["archive-chip-confiscated"] !== true) {
+      problems.push("after a CONFISCATED tap the chip does not report itself pressed")
+    }
+
+    if (s.pressed["archive-chip-all"] === true) {
+      problems.push("after a CONFISCATED tap ALL FILES still reports itself pressed")
+    }
+
+    if (s.cards.length !== confiscatedInBase) {
+      problems.push(
+        `the CONFISCATED folder shows ${s.cards.length} card(s); the unfiltered grid held ${confiscatedInBase} CONFISCATED stamp(s)`
+      )
+    }
+
+    if (s.cards.some((c) => c.stamp !== "CONFISCATED")) {
+      problems.push("the CONFISCATED folder is showing a card stamped AT LARGE")
+    }
+
+    const counted = parseInt(s.count ?? "", 10)
+
+    if (Number.isNaN(counted) || counted !== s.cards.length) {
+      problems.push(
+        `the filter row says "${s.count}" while ${s.cards.length} card(s) stand in the grid`
+      )
+    }
+
+    if (!s.clear) {
+      problems.push("filtered to a folder but no CLEAR control appeared on the phone")
+    }
+  })
+
+  // 2. TAP CLEAR (needs the state step 1 created).
+  if (filteredOk) {
+    await step("tapping CLEAR", async () => {
+      await page.getByTestId("archive-clear").click({ timeout: TAP_TIMEOUT })
+      await page.waitForTimeout(350)
+
+      const s = await storeState(page)
+
+      steps.tapClear = { url: s.url.search || "(none)", count: s.count, cards: s.cards.length }
+
+      if (s.url.params.folder !== undefined) {
+        problems.push(`CLEAR left folder=${s.url.params.folder} in the address bar`)
+      }
+
+      if (s.cards.length !== base.cards.length) {
+        problems.push(
+          `CLEAR returned ${s.cards.length} card(s), want the full ${base.cards.length}`
+        )
+      }
+
+      if (s.clear) {
+        problems.push("CLEAR is still offered while the archive is already on ALL FILES")
+      }
+    })
+  }
+
+  // 3. SORT, through the native <select> a thumb actually uses.
+  const sortedOk = await step("using the sort select", async () => {
+    const select = page.getByTestId("archive-sort-select")
+
+    await select.selectOption("price_asc", { timeout: TAP_TIMEOUT })
+    await page.waitForTimeout(350)
+
+    let s = await storeState(page)
+    const prices = s.cards.map((c) => priceOf(c.price)).filter((v) => v !== null)
+
+    steps.selectSort = {
+      url: s.url.search || "(none)",
+      value: s.select?.value ?? null,
+      prices: s.cards.map((c) => `${c.name}:${c.price}`),
+    }
+
+    if (s.url.params.sort !== "price_asc") {
+      problems.push(`sorting low to high left the address bar at "${s.url.search}"`)
+    }
+
+    if (s.select?.value !== "price_asc") {
+      problems.push(`the native sort select reads "${s.select?.value}", want price_asc`)
+    }
+
+    for (let i = 1; i < prices.length; i++) {
+      if (prices[i] < prices[i - 1]) {
+        problems.push(
+          `PRICE: LOW → HIGH is not ascending on the phone (card ${i} is $${prices[i]} after $${prices[i - 1]})`
+        )
+        break
+      }
+    }
+
+    // Back to the default order, which must take its param OFF the URL: the
+    // canonical archive link is `/us/store` with nothing on the end.
+    await select.selectOption("case_no", { timeout: TAP_TIMEOUT })
+    await page.waitForTimeout(350)
+
+    s = await storeState(page)
+
+    steps.resetSort = { url: s.url.search || "(none)" }
+
+    if (s.url.search !== "") {
+      problems.push(
+        `the default folder + order still carries a query string: "${s.url.search}"`
+      )
+    }
+  })
+
+  // 4. DEEP LINK, read out of the SERVER markup before hydration. This is the
+  // check that decides whether a sent link is worth sending: if the archive
+  // applied its own query string in an effect instead of in the server render,
+  // the HTML below still holds all six files and this fails HERE rather than
+  // flashing on somebody's phone. Independent of the taps above, so it runs even
+  // when a control is missing.
+  await step("the folder deep link", async () => {
+    const deep = await page.goto(`${BASE}/us/store?folder=confiscated&sort=price_asc`, {
+      waitUntil: "load",
+      timeout: 45000,
+    })
+
+    const html = deep ? await deep.text() : ""
+
+    const serverCards = (html.match(/data-testid="archive-card"/g) || []).length
+    const serverConfiscated = (html.match(/archive-stamp-confiscated/g) || []).length
+    const serverAtLarge = (html.match(/archive-stamp-at-large/g) || []).length
+
+    steps.deepLink = {
+      status: deep ? deep.status() : 0,
+      serverCards,
+      serverConfiscated,
+      serverAtLarge,
+    }
+
+    if (!deep || deep.status() >= 400) {
+      problems.push(`/us/store?folder=confiscated answered http ${deep ? deep.status() : 0}`)
+    }
+
+    if (serverCards !== confiscatedInBase) {
+      problems.push(
+        `the SERVER put ${serverCards} card(s) in the page for folder=confiscated, want ${confiscatedInBase} (the filter is applied after hydration, so a sent link repaints)`
+      )
+    }
+
+    if (serverAtLarge > 0) {
+      problems.push(
+        `the server page for folder=confiscated still contains ${serverAtLarge} AT LARGE stamp(s) — it painted the unfiltered grid`
+      )
+    }
+
+    const s = await storeState(page)
+
+    steps.deepLinkHydrated = {
+      count: s.count,
+      cards: s.cards.map((c) => c.name),
+      select: s.select?.value ?? null,
+      pressed: s.pressed,
+    }
+
+    if (s.select?.value !== "price_asc") {
+      problems.push(`the deep link's sort never reached the phone select (reads "${s.select?.value}")`)
+    }
+
+    if (s.pressed["archive-chip-confiscated"] !== true) {
+      problems.push("the deep link's folder is not the folder the chips report as open")
+    }
+  })
+
+  // 5. A PARAM THAT IS NOT A FOLDER. The address bar is a place people type, so
+  // a typo gets ALL FILES — never an empty grid, never a 404 — and the lie is
+  // then cleaned off the URL.
+  await step("unknown folder / sort params", async () => {
+    const bogus = await page.goto(`${BASE}/us/store?folder=not-a-folder&sort=sideways`, {
+      waitUntil: "load",
+      timeout: 45000,
+    })
+
+    const bogusHtml = bogus ? await bogus.text() : ""
+
+    steps.bogusParams = {
+      status: bogus ? bogus.status() : 0,
+      serverCards: (bogusHtml.match(/data-testid="archive-card"/g) || []).length,
+      emptyState: /No files in this folder/.test(bogusHtml),
+    }
+
+    if (!bogus || bogus.status() >= 400) {
+      problems.push(
+        `an unknown folder param answered http ${bogus ? bogus.status() : 0}; it must fall back to ALL FILES`
+      )
+    }
+
+    if (steps.bogusParams.serverCards !== base.cards.length) {
+      problems.push(
+        `?folder=not-a-folder served ${steps.bogusParams.serverCards} card(s) from the server, want the full ${base.cards.length}`
+      )
+    }
+
+    if (steps.bogusParams.emptyState) {
+      problems.push("?folder=not-a-folder painted the empty state instead of ALL FILES")
+    }
+
+    const s = await storeState(page)
+
+    steps.bogusParams.urlAfterHydration = s.url.search || "(none)"
+    steps.bogusParams.cardsAfterHydration = s.cards.length
+
+    if (s.url.search !== "") {
+      problems.push(
+        `the ignored params were left in the address bar ("${s.url.search}") while the page shows ALL FILES`
+      )
+    }
+
+    if (s.cards.length !== base.cards.length) {
+      problems.push(
+        `after hydration an unknown folder shows ${s.cards.length} card(s), want ${base.cards.length}`
+      )
+    }
+  })
+
+  // Back to the plain archive, so the chrome contract and the drawer screenshot
+  // that follow are taken on the default page, not on a filtered one.
+  // Settling matters: this proof navigates four times, and an App Router idle
+  // PREFETCH still in flight when the next step clicks gets counted as a
+  // first-party `requestfailed`. That is the audit firing on its own footwork —
+  // a red route you learn to ignore is worse than no guard — so the page is
+  // quieted before control is handed back.
+  await step("returning to /us/store", async () => {
+    await page.goto(`${BASE}/us/store`, { waitUntil: "load", timeout: 45000 })
+    await page.waitForLoadState("networkidle", { timeout: 8000 }).catch(() => {})
+    await page.waitForTimeout(400)
+  })
+
+  return { problems, steps, filteredOk, sortedOk }
+}
+
 const tapInfo = async (page) => {
   return page.evaluate(() => {
     const short = []
@@ -603,10 +1034,22 @@ const trackInfo = async (page) => {
     // Every track on the site shares the P7 scrolling contract, so one
     // selector covers them all (`.pdp-tape` = the PDP OFFICIAL RECORD strip,
     // `#pdp-exhibits-track` not needed — it carries .hp-track).
-    for (const track of document.querySelectorAll(".hp-track, .pdp-tape")) {
+    // P7 Step 4 — `.store-chips` is the Archive filter-chip row: below 640 it is
+    // a swipe rail on this same contract, and from 640 up globals.css puts
+    // `overflow-x: visible` and wrapping back on the very same element (that
+    // reset is what keeps the desktop renders byte-identical). So the rail is
+    // measured where it is a rail and reported as absent where it is a row —
+    // otherwise the 1280/1440 rows would fail it on "nothing to swipe".
+    for (const track of document.querySelectorAll(".hp-track, .pdp-tape, .store-chips")) {
+      const phoneOnlyRail =
+        // 1024px is this repo's `small:` handoff (tailwind.config.js screens
+        // map: sm 640 / md 900 / small 1024), which is where the archive markup
+        // stops being phone markup.
+        track.classList.contains("store-chips") && window.innerWidth >= 1024
+
       // At `small:` and up the phone tree is display:none, so its tracks are
       // zero-sized: measure nothing, and say so rather than failing the run.
-      if (track.clientWidth < 2) {
+      if (phoneOnlyRail || track.clientWidth < 2) {
         out.push({
           id: track.getAttribute("data-testid") || "(untitled track)",
           visible: false,
@@ -877,6 +1320,21 @@ for (const width of WIDTHS) {
     // funnel walk, which is the right attribution: the walk is part of measuring
     // this route, in this context.
     const firstPartyFailures = []
+    // P7 Step 4 (2026-12-19) — a first-party request that was CANCELLED is
+    // reported but does not fail the route, and the distinction is measured, not
+    // assumed. What the rule was built to catch is an origin that ANSWERED badly
+    // (a 400 chunk, a dead link), and those arrive on the `response` listener
+    // below with a status — they still fail, unchanged. A `requestfailed` with
+    // net::ERR_ABORTED answers nothing: the browser threw away a speculative
+    // App Router `?_rsc=` prefetch, usually because the audit itself navigated or
+    // opened the drawer. Measured on this very step: at 414 the archive filter
+    // proof navigates four times, and `/us/cart?_rsc=…` aborted in 2/2 runs with
+    // the proof and 0/2 with the proof disabled in an otherwise identical run;
+    // adding a settle before close made it 2 aborts, which is why the fix is the
+    // classification and not the waiting. Keeping these on the entry as
+    // `abortedFirstParty` means the number is still visible instead of hidden —
+    // a red route you have learned to ignore is worse than no guard at all.
+    const abortedFirstParty = []
 
     context.on("requestfailed", (req) => {
       const url = req.url()
@@ -885,10 +1343,16 @@ for (const width of WIDTHS) {
         return
       }
 
-      if (isFirstParty(url)) {
-        const status = `failed: ${req.failure()?.errorText || "unknown"}`
+      const errorText = req.failure()?.errorText || "unknown"
 
-        firstPartyFailures.push({ url: url.slice(0, 130), status })
+      if (isFirstParty(url)) {
+        if (errorText === "net::ERR_ABORTED") {
+          abortedFirstParty.push(url.slice(0, 130))
+
+          return
+        }
+
+        firstPartyFailures.push({ url: url.slice(0, 130), status: `failed: ${errorText}` })
         problems.push(
           `first-party requestfailed: ${url.slice(0, 130)} — ${firstPartyCause(url)}`
         )
@@ -967,6 +1431,7 @@ for (const width of WIDTHS) {
       const tracks = await trackInfo(page)
       const isHome = route.name === "home"
       const isPdp = route.name === "pdp"
+      const isStore = route.name === "store"
       const enforced = ENFORCED.has(route.name)
 
       entry.minFontSize = f.min
@@ -1046,6 +1511,176 @@ for (const width of WIDTHS) {
               taps.short[0]
             )}`
           )
+        }
+      }
+
+      if (isStore) {
+        const s = await storeState(page)
+
+        entry.store = s
+
+        // 1024px, not 640: every `small:` restoration in the archive markup
+        // (sticky bar off, custom sort menu back, 44px chip minimum off, phone
+        // select hidden) fires at `small:`, which means 1024 in this repo. The
+        // phone contract runs 320..1023, the same line the floors above use.
+        if (width < 1024) {
+          // The bar must exist and be pinned where the header stops. Measured:
+          // the header holds 0..57px at 320/390/414 (z-index 50), so the bar
+          // parks at 57px — higher and it hides under an opaque header, and if
+          // it is not sticky at all the folders walk off screen with the first
+          // screenful of cards.
+          if (!s.bar) {
+            problems.push("store: no filter bar on the archive")
+          } else if (s.bar.pos !== "sticky") {
+            problems.push(`store: filter bar position is ${s.bar.pos}, not sticky`)
+          } else if (s.header && Math.round(parseFloat(s.bar.cssTop)) !== s.header.h) {
+            // `top: 57px` is only right for as long as the header is 57px tall
+            // (measured at 320/390/414). Comparing the bar's own `top` against
+            // the header's measured height is the check that survives a header
+            // redesign; a hardcoded 57 in the guard would keep passing while the
+            // real page hid a few pixels of the row under the header.
+            problems.push(
+              `store: filter bar sticks at ${s.bar.cssTop} but the header is ${s.header.h}px tall`
+            )
+          }
+
+          // Chips: 44px tall, 13px label, inside a rail that actually scrolls.
+          // Production measured 118x38 / 71x38 / 136x38 in a wrapping row.
+          if (!s.rail) {
+            problems.push("store: no chip rail on the archive")
+          } else if (s.rail.overflowX !== "auto") {
+            problems.push(`store: chip rail overflow-x is ${s.rail.overflowX}, not a swipe rail`)
+          }
+
+          for (const chip of s.rail?.chips ?? []) {
+            if (chip.h < 43) {
+              problems.push(`store: chip "${chip.text}" is ${chip.h}px tall (want >= 44)`)
+            }
+
+            if (chip.fs < 12.5) {
+              problems.push(`store: chip "${chip.text}" label is ${chip.fs}px (want >= 13)`)
+            }
+          }
+
+          // Native <select> on the phone, custom menu off it. Before the step
+          // SORT was a 251x16 button of 12px text whose menu items were 15px
+          // tall: no thumb could be trusted to hit them, and the OS picker can.
+          if (!s.select || s.select.display === "none") {
+            problems.push("store: no native sort select on the phone archive")
+          } else {
+            if (s.select.h < 43) {
+              problems.push(`store: sort select is ${s.select.h}px tall (want >= 44)`)
+            }
+
+            if (s.select.fs < 12.5) {
+              problems.push(`store: sort select text is ${s.select.fs}px (want >= 13)`)
+            }
+
+            if (s.select.options < 5) {
+              problems.push(`store: the sort select offers ${s.select.options} of 5 orders`)
+            }
+          }
+
+          if (s.menu && s.menu.display !== "none") {
+            problems.push("store: the desktop sort menu is showing on a phone")
+          }
+
+          // A sticky row earns its pixels by saying what it filtered.
+          if (!s.count) {
+            problems.push("store: no match count in the filter row")
+          } else if (parseInt(s.count, 10) !== s.cards.length) {
+            // A sticky filter row earns its pixels by saying what it filtered —
+            // and what it says has to be true. Counting the cards in the grid is
+            // the only way to know the counter is not just a decoration that
+            // repeats the total every time.
+            problems.push(
+              `store: the filter row says "${s.count}" while ${s.cards.length} card(s) stand in the grid`
+            )
+          }
+
+          if (!s.cardName || s.cardName.fs < 16.5) {
+            problems.push(
+              `store: archive card name renders at ${s.cardName?.fs ?? "nothing"}px (want >= 17)`
+            )
+          }
+
+          // The stamp used to measure 6x10px outside the photo box. The design
+          // keeps it hanging off the corner on desktop, so this is a phone rule.
+          for (const stamp of s.stamps) {
+            if (stamp.over > 0) {
+              problems.push(
+                `store: the "${stamp.text}" stamp spills ${stamp.over}px out of its photo box`
+              )
+            }
+          }
+
+          // Sticky only counts if it survives scrolling: park mid-page, and the
+          // bar is still on screen, under (not inside) the header.
+          if (s.bar && s.header) {
+            await page.evaluate(() => window.scrollTo(0, 1800))
+
+            const moved = await page.evaluate(() => {
+              const b = document.querySelector("[data-testid=archive-bar]")?.getBoundingClientRect()
+              const h = document.querySelector("[data-testid=site-header]")?.getBoundingClientRect()
+
+              return {
+                y: b ? Math.round(b.y) : -1,
+                scroll: Math.round(window.scrollY),
+                gap: b && h ? Math.round(b.y - (h.y + h.height)) : -999,
+              }
+            })
+
+            entry.storeScrolled = moved
+
+            if (moved.scroll < 1200) {
+              problems.push(`store: the page only scrolled to ${moved.scroll}px`)
+            }
+
+            if (moved.y < 0 || moved.y > 140) {
+              problems.push(`store: the filter bar left the screen when scrolling (y=${moved.y})`)
+            }
+
+            if (moved.gap < -1) {
+              problems.push(`store: the filter bar overlaps the header by ${-moved.gap}px`)
+            }
+
+            // Stuck, the bar's top edge IS the header's bottom edge (measured:
+            // 57px for both at every phone width). Anything else is either a
+            // paper gap that cards flash through, or an overlap.
+            if (s.header && Math.abs(moved.y - s.header.h) > 2) {
+              problems.push(
+                `store: while stuck the bar sits at y=${moved.y}, want ${s.header.h}px`
+              )
+            }
+
+            await page.evaluate(() => window.scrollTo(0, 0))
+          }
+
+          // The filter itself, with real taps: one width only, the same rule the
+          // PDP uses for its add-to-cart proof (this is the width a real handset
+          // reports, and the checks navigate, so paying for them three times
+          // would buy nothing). It also writes nothing to the backend — no cart,
+          // no order — so it is safe against production.
+          if (width === PARITY_WIDTH && s.cards.length > 0) {
+            const proof = await storeFilterProof(page, s)
+
+            entry.storeFilter = proof.steps
+
+            for (const p of proof.problems) {
+              problems.push(p)
+            }
+          }
+        } else {
+          // `small:` and up: the desktop row must be exactly what it was — custom
+          // menu visible, phone select absent. This is the byte-identity promise
+          // written as a check, so a future phone-first class cannot leak.
+          if (s.menu && s.menu.display === "none") {
+            problems.push(`store: the desktop sort menu is missing at ${width}px`)
+          }
+
+          if (s.select && s.select.display !== "none") {
+            problems.push(`store: the phone sort select is showing at ${width}px`)
+          }
         }
       }
 
@@ -1264,7 +1899,28 @@ for (const width of WIDTHS) {
       entry.problems = problems
     }
 
-    report.push(entry)
+    // P7 Step 4 — the first-party DETAIL was being collected and then thrown
+    // away: the listeners above build this array and push a problem for each
+    // entry, but nothing attached it to the route, so the report could say a
+    // route failed on something same-origin without ever naming the URL or the
+    // status — the one number that turns a red route into a fixable bug (it is
+    // how `/us/customer-service` got named).
+    if (firstPartyFailures.length) {
+      entry.firstPartyFailures = firstPartyFailures
+    }
+
+    // Cancelled App Router prefetches, reported but not fatal (see the
+    // `requestfailed` listener above for the measurement behind the split).
+    if (abortedFirstParty.length) {
+      entry.abortedFirstParty = abortedFirstParty
+    }
+
+    // P7 harness debt, wired (2026-12-19): `emit` was defined and never called.
+    // `grep -n 'report.push'` found three call sites still pushing straight to
+    // the array, so the promised per-route printing was not actually happening —
+    // a run against production printed its verdict only at the very end, exactly
+    // the failure mode the Step 5 crash proved. Fixed by calling emit() here.
+    emit(entry)
     await context.close()
   }
 }
@@ -1286,6 +1942,7 @@ for (const width of [1440, 1280]) {
 
   const desktopProblems = []
   const imagesSettled = {}
+  const pageHeights = {}
 
   // The money-path routes need a cart that exists. One context serves every
   // route at this width, so a single walk to the DEEPEST step requested by this
@@ -1334,13 +1991,24 @@ for (const width of [1440, 1280]) {
     await page.screenshot({
       path: `${OUT}/${width}-${route.name}-desktop.png`,
     })
+
+    // PAGE HEIGHT on the desktop rows too, from the DOM. The pixel diff proves
+    // the desktop layout did not move; the height number is what proves WHY it
+    // did not move when a phone-only change lands in a shared component.
+    pageHeights[route.name] = await page.evaluate(() =>
+      Math.max(
+        document.documentElement.scrollHeight,
+        document.body.scrollHeight
+      )
+    )
   }
 
-  report.push({
+  emit({
     width,
     route: "desktop-screens",
     burgerVisible: "n/a",
     imagesSettled,
+    pageHeights,
     problems: desktopProblems,
   })
   await context.close()
