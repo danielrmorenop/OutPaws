@@ -21,6 +21,18 @@
   .fb / .ph / .st / .nm / .rw / .sk units of Archive.dc.html). Type sizes and
   gutters in the frames are TRUE 390 px scale — what you see is what ships.
 
+  STATUS (2026-12-19, evening): this is now an AFTER sheet as well as a
+  decision sheet. The build it describes shipped in two halves — the data half
+  (case-number SKUs, real stock, Big Smoke deliberately 0) is live on
+  outpaws.us from commit 541a33a; the phone pass and the URL state are on
+  master as of a4a5abc, and the deploy of that half is the open item. §17
+  carries the measured after-numbers, the places where the shipped result
+  differs from what this sheet proposed, and what is still not proven. The ten
+  ticks in §0 were built on the recommendation column because the owner said
+  build rather than wait — his tick now signs the result, not the plan.
+  Screenshots for the comparison are in reviews/p7-step4/ on this machine
+  (that folder is gitignored, so it is not in the repo).
+
   WHAT IS A MEASUREMENT AND WHAT IS NOT. Every number tagged "measured" was
   taken from https://outpaws.us with tools/mobile-check.mjs on 2026-12-19
   (ROUTES=store, WIDTHS=320,390,414). Numbers tagged "drawn" or "estimate" are
@@ -279,8 +291,8 @@
             y=357, <code>Toys</code> at x=160 y=357, <code>CONFISCATED</code> at
             x=32 <strong>y=404</strong> — two rows — and the sort control lands
             below them at y=464. Changing: one bar
-            <code>position: sticky</code> under the shipped header band (56 px,
-            the Step-3 measured value, re-checked at build time), so folder +
+            <code>position: sticky</code> under the shipped header band (<strong>57 px as re-checked at build
+            time</strong> at 320/390/414; Step 3 had drawn 56), so folder +
             sort stay reachable anywhere in a 3496 px page. Cost: the
             bar eats 60 px of viewport permanently, and it must sit under the
             drawer's <code>z-50</code> without breaking the Step-1 drawer checks.
@@ -1183,6 +1195,107 @@
         (<code>spec_*</code>) that makes the PDP's technical report thin. Also
         unchanged by this step: <code>product.metadata</code> stays empty, so the
         PDP's ALIAS line stays derived — the SKU fix is what makes it read right.
+      </div>
+
+      <h2>17 · AFTER — what actually shipped, measured</h2>
+      <div class="note">
+        <span class="flag">Read this against §13, not instead of it.</span> §13's
+        after column was arithmetic; this section is the harness. One place the
+        estimate was wrong: page height. Everything else held. Before/after must
+        be compared on the same data, and the data changed mid-step: §1–§13
+        measured <strong>production</strong> (3 chips: ALL FILES, TOYS,
+        CONFISCATED), the after run measures the <strong>dev seed</strong> (7
+        chips: five collections + ALL FILES + CONFISCATED). A production-versus-dev
+        height difference is a chip-row difference, not a layout one, so the
+        same-data pair is dev: <strong>390 px 3591 → 3599</strong>,
+        <strong>320 px 3417 → 3325</strong>. §13 said "height is roughly a wash";
+        the wash is confirmed, the 3390–3450 estimate is not.
+      </div>
+      <table>
+        <tr><th>measurement</th><th>320</th><th>390</th><th>414</th><th>floors</th></tr>
+        <tr>
+          <td>after the phone pass (dev seed, <code>RUN=step4-final2</code>)</td>
+          <td><strong>3325</strong></td><td><strong>3599</strong></td><td><strong>3681</strong></td>
+          <td>min font <strong>13 px</strong>, 18 tap targets <strong>0 short</strong>, element spill <strong>0</strong>, <code>scrollWidth === innerWidth</code> at every width</td>
+        </tr>
+        <tr>
+          <td>before the phone pass, same dev seed</td>
+          <td>3417</td><td>3591</td><td>—</td>
+          <td>min font 11 px, 6 internal spills (the stamp hanging outside its photo box)</td>
+        </tr>
+        <tr>
+          <td>production at the time §1 was measured (<code>541a33a</code>)</td>
+          <td>3227</td><td>3496</td><td>3605</td>
+          <td>min font 11 px, 15 taps with 4 short, spill 6 — the starting numbers this sheet was built on</td>
+        </tr>
+      </table>
+      <div class="note">
+        <span class="flag">Tier probe on this route</span> (§15 promised it; run
+        against the local build, six widths either side of every tier). There is
+        exactly one handoff, at 1024, and nothing in between drifts.
+      </div>
+      <table>
+        <tr><th>width</th><th>chips</th><th>filter bar</th><th>grid</th><th>card name</th><th>chip height</th><th>stamp</th><th>sort control</th></tr>
+        <tr><td>320 / 639</td><td>one rail (<code>overflow-x: auto</code>, no wrap)</td><td>sticky, <code>top: 57px</code></td><td>1 column</td><td>19 px</td><td>44</td><td>inside the photo box</td><td>phone field visible, desktop block hidden</td></tr>
+        <tr><td>640 / 899 / 900 / 1023</td><td>one rail</td><td>sticky, <code>top: 57px</code></td><td>1 column</td><td>19 px</td><td>44</td><td>inside</td><td>phone field</td></tr>
+        <tr><td>1024</td><td>back to a wrapping row (<code>overflow-x: visible</code>)</td><td>static</td><td>2 columns</td><td>17 px</td><td>38</td><td>outside, as drawn</td><td>desktop block, phone field hidden</td></tr>
+        <tr><td>1280 / 1440</td><td>wrapping row</td><td>static</td><td>2 / 3 columns</td><td>17 px</td><td>38</td><td>outside</td><td>desktop block</td></tr>
+      </table>
+      <div class="note">
+        <span class="flag">Desktop pixels.</span> <code>/us/store</code> at 1440
+        and at 1280 against the pre-pass baseline: <strong>0 changed pixels,
+        identical PNG hashes</strong>. An earlier comparison showed 59 px at both
+        widths and the crop named it: the header cart pill reading
+        <code>CART (1)</code> after a cart walk inside the same run. The
+        all-route byte-diff §15 item 7 asked for was <strong>not</strong> run —
+        you called that one fine — so the shared-CSS risk is bounded instead:
+        <code>grep -rln "store-bar\|store-chips" apps/storefront/src</code>
+        returns <code>modules/store/components/archive/index.tsx</code> and
+        <code>styles/globals.css</code>, and the desktop rows of the full sweep
+        pass on every route.
+      </div>
+      <div class="note">
+        <span class="flag">Two places the shipped result differs from this
+        sheet.</span> Both are yours to accept or send back.
+        <ol>
+          <li><strong>The count line.</strong> §10 proposed
+          <code>[N] of [M] files · showing 1–12</code>. What shipped is the short
+          form — <code>6 FILES</code> / <code>1 FILE</code> — at 13 px, and the
+          audit now fails the route if that number disagrees with the cards in
+          the grid. On a 6-card archive the long form is noise; it comes back if
+          the catalogue ever paginates.</li>
+          <li><strong>The URL form.</strong> §10 wrote
+          <code>/us/store?folder=confiscated&amp;sort=case_no</code>. What ships
+          writes <strong>no param for a default</strong>, so the shared address is
+          <code>/us/store?folder=confiscated</code> and a cleared archive has an
+          empty query string. That is what keeps the canonical page URL-stable and
+          what the reset check asserts.</li>
+        </ol>
+        And the part this sheet under-promised: the deep link is now answered by
+        the <strong>server</strong>, not by the client after hydration. Served
+        HTML for <code>?folder=confiscated</code> is 1 card / 1 CONFISCATED / 0 AT
+        LARGE; a bogus <code>?folder=not-a-folder&amp;sort=sideways</code> is 6
+        cards, no empty state, and the params are cleaned off the address bar. Run
+        the current audit against the pre-pass production image and it says the
+        old bug by name: <em>"the SERVER put 6 card(s) in the page for
+        folder=confiscated, want 1 (the filter is applied after hydration, so a
+        sent link repaints)"</em>.
+      </div>
+      <div class="note">
+        <span class="flag">Not proven, and I am not filing it as proven.</span>
+        <ol>
+          <li><strong>PULL MORE FILES</strong> still never renders on live data:
+          6 products against a page size of 12. The §15 plan was a throwaway
+          <code>PAGE_SIZE = 3</code> build to prove the row; that build was not
+          run. The button's markup is unchanged from the state that never
+          rendered, so this is an untested control rather than a regression.</li>
+          <li><strong>Production after-numbers</strong> are blank until the
+          deploy of <code>a4a5abc</code>: fill in the third table row from the
+          live re-run of <code>ROUTES=store</code> and the live screenshots in
+          <code>reviews/p7-step4-live/</code>.</li>
+          <li><strong>Item 7 of this step is your tick</strong>, not my claim. I
+          do not call Step 4 done until that happens.</li>
+        </ol>
       </div>
     </div>
   </body>
