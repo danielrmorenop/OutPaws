@@ -21,17 +21,18 @@
   .fb / .ph / .st / .nm / .rw / .sk units of Archive.dc.html). Type sizes and
   gutters in the frames are TRUE 390 px scale — what you see is what ships.
 
-  STATUS (2026-12-19, evening): this is now an AFTER sheet as well as a
-  decision sheet. The build it describes shipped in two halves — the data half
-  (case-number SKUs, real stock, Big Smoke deliberately 0) is live on
-  outpaws.us from commit 541a33a; the phone pass and the URL state are on
-  master as of a4a5abc, and the deploy of that half is the open item. §17
-  carries the measured after-numbers, the places where the shipped result
-  differs from what this sheet proposed, and what is still not proven. The ten
-  ticks in §0 were built on the recommendation column because the owner said
-  build rather than wait — his tick now signs the result, not the plan.
-  Screenshots for the comparison are in reviews/p7-step4/ on this machine
-  (that folder is gitignored, so it is not in the repo).
+  STATUS (2026-12-19, late): this is now an AFTER sheet as well as a decision
+  sheet, and both halves it describes are live on outpaws.us. The data half
+  (case-number SKUs, real stock, Big Smoke deliberately 0) shipped from commit
+  541a33a; the phone pass and the URL state shipped from d0b4309 and were
+  verified against the running container rather than against a local build —
+  §17's production row and the notes under it are those numbers, and the deploy
+  record (image digest, rollback tag, backup) is in TASKLOG.md. What is open is
+  the tick: the ten ticks in §0 were built on the recommendation column because
+  the owner said build rather than wait — his tick now signs the result, not the
+  plan. Screenshots for the comparison are in reviews/p7-step4/ (before and
+  after on the dev seed) and reviews/p7-step4-live/ (production, after the
+  deploy) on this machine; that folder is gitignored, so it is not in the repo.
 
   WHAT IS A MEASUREMENT AND WHAT IS NOT. Every number tagged "measured" was
   taken from https://outpaws.us with tools/mobile-check.mjs on 2026-12-19
@@ -1228,6 +1229,11 @@
           <td>3227</td><td>3496</td><td>3605</td>
           <td>min font 11 px, 15 taps with 4 short, spill 6 — the starting numbers this sheet was built on</td>
         </tr>
+        <tr>
+          <td><strong>after the phone pass, live on production</strong> (<code>d0b4309</code>, <code>RUN=step4-live</code>)</td>
+          <td><strong>3325</strong></td><td><strong>3599</strong></td><td><strong>3681</strong></td>
+          <td>min font <strong>13 px</strong>, 14 tap targets <strong>0 short</strong>, spill <strong>0</strong>. Same heights as the dev seed at all three widths; 14 taps instead of 18 because production has 3 chips and the dev seed 7</td>
+        </tr>
       </table>
       <div class="note">
         <span class="flag">Tier probe on this route</span> (§15 promised it; run
@@ -1246,13 +1252,34 @@
         and at 1280 against the pre-pass baseline: <strong>0 changed pixels,
         identical PNG hashes</strong>. An earlier comparison showed 59 px at both
         widths and the crop named it: the header cart pill reading
-        <code>CART (1)</code> after a cart walk inside the same run. The
+        <code>CART (1)</code> after a cart walk inside the same run. On
+        production it is also unchanged, and there the comparison is honest
+        because the data did not move: <code>/us/store</code> measured
+        <strong>1532 @ 1440 / 2971 @ 1280</strong> before the deploy
+        (<code>step4-prodcheck</code>, <code>step4-prodcheck2</code>) and the
+        same two numbers after it (<code>step4-live</code>). The
+        all-route byte-diff §15 item 7 asked for was <strong>not</strong> run —
+        you called that one fine — so the shared-CSS risk is bounded instead:
         all-route byte-diff §15 item 7 asked for was <strong>not</strong> run —
         you called that one fine — so the shared-CSS risk is bounded instead:
         <code>grep -rln "store-bar\|store-chips" apps/storefront/src</code>
         returns <code>modules/store/components/archive/index.tsx</code> and
         <code>styles/globals.css</code>, and the desktop rows of the full sweep
         pass on every route.
+      </div>
+      <div class="note">
+        <span class="flag">One guard changed after the live run, and it was the
+        harness that was wrong.</span> The live sweep at 414 flagged
+        <em>"track archive-filters has nothing to swipe"</em>. Production carries
+        three chips, and three chips measure <strong>345 px inside a 345 px
+        rail</strong> at 414 — they fit. A card carousel that cannot scroll is a
+        defect; a chip rail whose chips fit is the correct answer, so the check
+        now reads <code>if (!t.canScroll &amp;&amp; t.kind !== "chips")</code> and
+        every track reports its kind. Re-run both ways: production
+        <code>ROUTES=store</code> at 414 is <strong>0 problems</strong>, local
+        <code>ROUTES=store</code> at 320 / 390 / 414 is still
+        <strong>0 problems</strong> (3325 / 3599 / 3681). Nothing on the page
+        moved to make the number green.
       </div>
       <div class="note">
         <span class="flag">Two places the shipped result differs from this
@@ -1289,10 +1316,15 @@
           <code>PAGE_SIZE = 3</code> build to prove the row; that build was not
           run. The button's markup is unchanged from the state that never
           rendered, so this is an untested control rather than a regression.</li>
-          <li><strong>Production after-numbers</strong> are blank until the
-          deploy of <code>a4a5abc</code>: fill in the third table row from the
-          live re-run of <code>ROUTES=store</code> and the live screenshots in
-          <code>reviews/p7-step4-live/</code>.</li>
+          <li><strong>Production after-numbers</strong> are filled in: the row
+          above is the live re-run of the audit against
+          <code>https://outpaws.us</code>, screenshots in
+          <code>reviews/p7-step4-live/</code>. What the live sweep still fails is
+          the three <code>/us/account</code> rows — a <code>404</code> on
+          <code>/us/customer-service</code> (the dead footer link, now named by
+          the audit as a same-origin page that answered 400+), 12 px body text and
+          two taps under 44 px. All three are the prelaunch list you already
+          deferred, not this step.</li>
           <li><strong>Item 7 of this step is your tick</strong>, not my claim. I
           do not call Step 4 done until that happens.</li>
         </ol>
