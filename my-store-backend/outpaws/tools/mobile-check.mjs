@@ -819,6 +819,12 @@ const storeFilterProof = async (page, base) => {
 
   const TAP_TIMEOUT = 4000
   const confiscatedInBase = base.cards.filter((c) => c.stamp === "CONFISCATED").length
+  // P7 Step 10 — when the base grid is a slice (catalogue past one page), the
+  // stamps standing in it cannot bound the folder: confiscated files beyond
+  // the first page are not counted there. The counter read after the tap
+  // carries the truth in that case; this bound is only valid when the grid
+  // holds the whole set.
+  const baseSliced = !!base.pagination && base.pagination.w > 0 && base.pagination.h > 0
   let filteredOk = false
 
   // 1. TAP CONFISCATED (the out-of-stock folder).
@@ -849,7 +855,9 @@ const storeFilterProof = async (page, base) => {
       problems.push("after a CONFISCATED tap ALL FILES still reports itself pressed")
     }
 
-    if (s.cards.length !== confiscatedInBase) {
+    if (!baseSliced && s.cards.length !== confiscatedInBase) {
+      // (Step 10 note above — when the base grid is a slice this bound says
+      // nothing; the counter and the all-CONFISCATED checks below carry it.)
       problems.push(
         `the CONFISCATED folder shows ${s.cards.length} card(s); the unfiltered grid held ${confiscatedInBase} CONFISCATED stamp(s)`
       )
@@ -977,9 +985,17 @@ const storeFilterProof = async (page, base) => {
       buttonGone: gone,
     }
 
-    if (s1.cards.length !== before + 12) {
+    const countedTotal = parseInt(s0.count ?? "", 10)
+    // P7 Step 10 — the LAST page is partial: a 13-file catalogue adds 1, not
+    // 12, on its second page, and that is the correct behaviour. A proof that
+    // demands a full page at the tail proves the wrong thing; the page size
+    // caps the addition, the filtered total caps what is left.
+    if (
+      !Number.isNaN(countedTotal) &&
+      s1.cards.length !== Math.min(countedTotal, before + 12)
+    ) {
       problems.push(
-        `PULL MORE FILES added ${s1.cards.length - before} card(s); the page size is 12`
+        `PULL MORE FILES added ${s1.cards.length - before} card(s); a page adds at most 12, and the folder holds ${s1.count}`
       )
     }
 
@@ -1023,9 +1039,26 @@ const storeFilterProof = async (page, base) => {
       problems.push(`/us/store?folder=confiscated answered http ${deep ? deep.status() : 0}`)
     }
 
-    if (serverCards !== confiscatedInBase) {
+    // P7 Step 10 — same slice lesson as the tap above: when the base grid is
+    // a slice, confiscatedInBase undercounts the folder (confiscated files
+    // past the first page are not standing in it). The served page carries
+    // its own counter; the served cards must match what that counter says the
+    // folder holds, capped at one page. The AT LARGE check below still decides
+    // whether the counter is for the folder or for the whole grid. The comment
+    // strip is not cosmetic, and not a space-replace either: React serves the
+    // counter as `8<!-- --> FILE<!-- -->S` — the comments split the NUMBER and
+    // the WORD, so they are removed outright (`8 FILES` results).
+    const htmlForCounts = html.replace(/<!--[^>]*-->/g, "")
+    const serverCountMatch = /(\d+)\s+FILES/i.exec(htmlForCounts)
+    const serverCount = serverCountMatch ? parseInt(serverCountMatch[1], 10) : null
+    const expectedServerCards =
+      baseSliced && serverCount !== null
+        ? Math.min(serverCount, 12)
+        : confiscatedInBase
+
+    if (serverCards !== expectedServerCards) {
       problems.push(
-        `the SERVER put ${serverCards} card(s) in the page for folder=confiscated, want ${confiscatedInBase} (the filter is applied after hydration, so a sent link repaints)`
+        `the SERVER put ${serverCards} card(s) in the page for folder=confiscated, want ${expectedServerCards} (the filter is applied after hydration, so a sent link repaints)`
       )
     }
 
