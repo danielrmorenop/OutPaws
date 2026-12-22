@@ -1,7 +1,5 @@
 import React from "react"
 
-import UnderlineLink from "@modules/common/components/interactive-link"
-
 import AccountNav from "../components/account-nav"
 import { HttpTypes } from "@medusajs/types"
 
@@ -21,20 +19,15 @@ const AccountLayout: React.FC<AccountLayoutProps> = ({
           <div>{customer && <AccountNav customer={customer} />}</div>
           <div className="flex-1">{children}</div>
         </div>
-        <div className="flex flex-col small:flex-row items-end justify-between small:border-t border-gray-200 py-12 gap-8">
-          <div>
-            <h3 className="text-xl-semi mb-4">Got questions?</h3>
-            <span className="txt-medium">
-              You can find frequently asked questions and answers on our
-              customer service page.
-            </span>
-          </div>
-          <div>
-            <UnderlineLink href="/customer-service">
-              Customer Service
-            </UnderlineLink>
-          </div>
-        </div>
+        {/* The stock "Got questions? / Customer Service" footer block went with
+            its `/customer-service` link: the route never existed (404 at every
+            phone width — the mobile audit's one failing check, named by Next's
+            footer-link prefetch), and there is no support channel to honestly
+            point at — no email provider, no wired form, no FAQ content in the
+            app. The zine's FORM OP-9 statement form is a static placeholder
+            (its SUBMIT button has no wiring), so linking it here would advertise
+            a channel that cannot receive a statement. A questions affordance
+            comes back with the step that wires a real support channel. */}
       </div>
     </div>
   )
