@@ -1795,8 +1795,17 @@ for (const width of WIDTHS) {
           // Native <select> on the phone, custom menu off it. Before the step
           // SORT was a 251x16 button of 12px text whose menu items were 15px
           // tall: no thumb could be trusted to hit them, and the OS picker can.
-          if (!s.select || s.select.display === "none") {
-            problems.push("store: no native sort select on the phone archive")
+          //
+          // Step 9 — both these checks read EFFECTIVE VISIBILITY (the rect),
+          // not the element's own computed display. The phone select row is
+          // hidden on desktop by its PARENT's `small:hidden`, and
+          // getComputedStyle(select).display never reads "none" for such an
+          // element — it stays "inline-block" with a 0x0 rect, so the
+          // display-based reading failed the desktop rows against a page that
+          // was correct. The guard was the bug, same family as the Step 4
+          // chip-rail and first-party-failure fixes.
+          if (!s.select || s.select.w === 0 || s.select.h === 0) {
+            problems.push("store: no native sort select visible on the phone archive")
           } else {
             if (s.select.h < 43) {
               problems.push(`store: sort select is ${s.select.h}px tall (want >= 44)`)
@@ -1811,7 +1820,7 @@ for (const width of WIDTHS) {
             }
           }
 
-          if (s.menu && s.menu.display !== "none") {
+          if (s.menu && (s.menu.w > 0 || s.menu.h > 0)) {
             problems.push("store: the desktop sort menu is showing on a phone")
           }
 
@@ -1904,11 +1913,13 @@ for (const width of WIDTHS) {
           // `small:` and up: the desktop row must be exactly what it was — custom
           // menu visible, phone select absent. This is the byte-identity promise
           // written as a check, so a future phone-first class cannot leak.
-          if (s.menu && s.menu.display === "none") {
+          // Rect-based effective visibility for both (the Step 9 note above):
+          // the select's own display never reads "none" even when hidden.
+          if (s.menu && (s.menu.w === 0 || s.menu.h === 0)) {
             problems.push(`store: the desktop sort menu is missing at ${width}px`)
           }
 
-          if (s.select && s.select.display !== "none") {
+          if (s.select && (s.select.w > 0 || s.select.h > 0)) {
             problems.push(`store: the phone sort select is showing at ${width}px`)
           }
         }
