@@ -29,6 +29,22 @@
  * overlay is NOT carried over: it is a zine-page design flourish, and the
  * contact page keeps the same palette without the noise layer.
  *
+ * Owner screenshot pass (2026-12-22, three fixes): (1) the eyebrow was the
+ * zine's "§ 03 — The Intel Hub" label carried over — this page's first
+ * section, relabeled "§ 01 — The Contact Hub" per the owner, and the band
+ * gained pt-10 so it no longer sits flush against the header ("it barely
+ * fits"); (2) the stamp button's 44px stencil text overflowed its stretched
+ * border box on phones (flex-col stretch made the button container-width
+ * while the text was wider — the T of STATEMENT spilled the border); the
+ * responsive size + self-center fixes it and the stamp look is unchanged
+ * at sm and up; (3) the form's text now rides the ruled-paper background —
+ * the owner's "nice to have": 36px rhythm (leading-[2.25rem] text blocks,
+ * zeroed margins, 72px fields, 180px textarea, py-9 padding) with the rule
+ * phase shifted so baselines land on the lines. The h3 steps 36/42px to a
+ * uniform 30px because a 42px heading does not fit a 36px grid; the owner's
+ * lines win over the heading's size, and the size is one edit away if he
+ * misses it. Everything here is measured on screenshots, not guessed.
+ *
  * House pattern: RSC, page-frame column, stencil H1 32px, eyebrow and
  * section rules in the zine voice, body at the 16px token, taps at 44px.
  */
@@ -101,9 +117,13 @@ export default function ContactPage() {
     >
       <div className="page-frame w-full">
         {/* Header band — house pattern: zine eyebrow at the 13px floor,
-            stencil display H1 at 32px. */}
-        <span className="block text-[0.8125rem] font-medium uppercase tracking-[0.24em] text-zine-cobalt">
-          § 03 — The Intel Hub
+            stencil display H1 at 32px. Owner screenshot pass (2026-12-22):
+            the eyebrow was the zine's section label carried over verbatim;
+            this page's first section is § 01 and the owner named it —
+            "§ 01 — The Contact Hub" — and the band gained pt-10 so it no
+            longer sits flush against the header ("it barely fits"). */}
+        <span className="block pt-10 text-[0.8125rem] font-medium uppercase tracking-[0.24em] text-zine-cobalt">
+          § 01 — The Contact Hub
         </span>
         <h1 className="mt-6 font-stencil text-[2rem] leading-[1.05] tracking-[0.01em] uppercase">
           Contact Us
@@ -153,24 +173,41 @@ export default function ContactPage() {
             reply promise — "we'll get back to everyone within 48 hrs" — and
             the page carries it as "We reply to everyone within 48 hours."
             Calendar hours, the owner's wording; if the promise ever becomes
-            business days, that is a new owner decision, not an edit here. */}
+            business days, that is a new owner decision, not an edit here.
+
+            THE RULED PAPER (owner's nice-to-have, screenshot pass
+            2026-12-22): the background draws a rule every 36px
+            (repeating-linear-gradient). The form rides that grid: py-9
+            (36px) padding, every text block at leading-[2.25rem] (36px),
+            every margin zeroed, fields at 72px, the textarea at 180px —
+            every block a multiple of 36px, so the rhythm holds at any
+            width. The rule phase is shifted (background-position-y: -14px)
+            so the 35-36px band lands at ~21px, where a 13-16px glyph's
+            baseline sits in a 36px line — baselines on the lines, not
+            floating between them. The dark border-b-2 underlines stay:
+            they mark the field's extent; the blue rule is the writing
+            line the text rides. */}
         <section className="mx-auto mt-16 w-full max-w-[56.25rem]">
-          <div className="relative border-[1.5px] border-zine-ink bg-zine-white px-8 py-10 shadow-[4px_6px_0_rgba(59,38,22,0.2)] [background-image:repeating-linear-gradient(transparent_0_35px,rgba(63,95,152,0.22)_35px_36px)] sm:px-12">
+          <div className="relative border-[1.5px] border-zine-ink bg-zine-white px-8 py-9 shadow-[4px_6px_0_rgba(59,38,22,0.2)] [background-image:repeating-linear-gradient(transparent_0_35px,rgba(63,95,152,0.22)_35px_36px)] [background-position-y:-14px] sm:px-12">
             {/* paperclip (design: 40×108, top right, grey #7d8187 → ink at 50%) */}
             <svg width="40" height="108" viewBox="0 0 40 110" className="absolute -top-11 right-12 text-zine-ink/50" aria-hidden="true">
               <path d="M12 30V84a8 8 0 0 0 16 0V20a12 12 0 0 0-24 0V86a16 16 0 0 0 32 0V40" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
             </svg>
 
-            <p className="text-sm font-bold tracking-[0.18em]">
+            <p className="leading-[2.25rem] text-sm font-bold tracking-[0.18em]">
               FORM OP-9 — OFFICIAL STATEMENT
             </p>
-            <h3 className="my-6 font-serif text-4xl leading-[1.1] font-bold sm:text-[2.625rem]">
+            {/* The h3 rides the grid too: a uniform 30px at 36px line-height
+                (the design's 36/42px steps off the grid at every width).
+                "Got a question?" may wrap at 320 — either way the lines
+                below stay on the rules. */}
+            <h3 className="font-serif text-[1.875rem] leading-[2.25rem] font-bold">
               Got a question?{" "}
               <i className="font-medium text-zine-cobalt">Or a worry?</i>
             </h3>
 
             <form>
-              <label htmlFor="contact-nm" className="mb-1 block text-[0.8125rem] font-medium tracking-[0.16em] uppercase text-[#6b5440]">
+              <label htmlFor="contact-nm" className="block leading-[2.25rem] text-[0.8125rem] font-medium tracking-[0.16em] uppercase text-[#6b5440]">
                 Name of witness
               </label>
               <input
@@ -178,10 +215,10 @@ export default function ContactPage() {
                 type="text"
                 placeholder="[YOUR NAME]"
                 data-testid="contact-name-input"
-                className="mb-[1.375rem] w-full border-0 border-b-2 border-zine-ink bg-white/60 px-1.5 py-2 text-base font-medium focus:outline focus:outline-3 focus:outline-offset-2 focus:outline-zine-cobalt"
+                className="h-[4.5rem] w-full border-0 border-b-2 border-zine-ink bg-white/60 px-1.5 text-base font-medium focus:outline focus:outline-3 focus:outline-offset-2 focus:outline-zine-cobalt"
               />
 
-              <label htmlFor="contact-em" className="mb-1 block text-[0.8125rem] font-medium tracking-[0.16em] uppercase text-[#6b5440]">
+              <label htmlFor="contact-em" className="block leading-[2.25rem] text-[0.8125rem] font-medium tracking-[0.16em] uppercase text-[#6b5440]">
                 Contact address
               </label>
               <input
@@ -189,31 +226,35 @@ export default function ContactPage() {
                 type="email"
                 placeholder="[YOUR EMAIL]"
                 data-testid="contact-email-input"
-                className="mb-[1.375rem] w-full border-0 border-b-2 border-zine-ink bg-white/60 px-1.5 py-2 text-base font-medium focus:outline focus:outline-3 focus:outline-offset-2 focus:outline-zine-cobalt"
+                className="h-[4.5rem] w-full border-0 border-b-2 border-zine-ink bg-white/60 px-1.5 text-base font-medium focus:outline focus:outline-3 focus:outline-offset-2 focus:outline-zine-cobalt"
               />
 
-              <span className="mb-2 block text-[0.8125rem] font-medium tracking-[0.16em] uppercase text-[#6b5440]">
+              <span className="block leading-[2.25rem] text-[0.8125rem] font-medium tracking-[0.16em] uppercase text-[#6b5440]">
                 Nature of statement
               </span>
-              <div className="mb-[1.375rem] flex flex-wrap gap-x-[1.375rem] leading-[2.25rem]">
-                <label className="mr-[1.375rem] whitespace-nowrap text-sm font-medium">
-                  <input type="radio" name="contact-topic" defaultChecked className="mr-2" />
+              {/* One 36px row per radio pair at any width — the flex-wrap
+                  container reflows, but every row is exactly one rule tall,
+                  so the rhythm holds whether it stacks two-up (phones) or
+                  runs four-across (desktop). */}
+              <div className="flex flex-wrap gap-x-[1.375rem] gap-y-0">
+                <label className="mr-[1.375rem] flex h-[2.25rem] items-center gap-2 whitespace-nowrap text-sm font-medium">
+                  <input type="radio" name="contact-topic" defaultChecked />
                   QUESTION
                 </label>
-                <label className="mr-[1.375rem] whitespace-nowrap text-sm font-medium">
-                  <input type="radio" name="contact-topic" className="mr-2" />
+                <label className="mr-[1.375rem] flex h-[2.25rem] items-center gap-2 whitespace-nowrap text-sm font-medium">
+                  <input type="radio" name="contact-topic" />
                   WORRY
                 </label>
-                <label className="mr-[1.375rem] whitespace-nowrap text-sm font-medium">
-                  <input type="radio" name="contact-topic" className="mr-2" />
+                <label className="mr-[1.375rem] flex h-[2.25rem] items-center gap-2 whitespace-nowrap text-sm font-medium">
+                  <input type="radio" name="contact-topic" />
                   ORDER ISSUE
                 </label>
-                <label className="whitespace-nowrap text-sm font-medium">
-                  <input type="radio" name="contact-topic" className="mr-2" />
+                <label className="flex h-[2.25rem] items-center gap-2 whitespace-nowrap text-sm font-medium">
+                  <input type="radio" name="contact-topic" />
                   WHOLESALE
                 </label>
               </div>
-              <label htmlFor="contact-tx" className="mb-1 block text-[0.8125rem] font-medium tracking-[0.16em] uppercase text-[#6b5440]">
+              <label htmlFor="contact-tx" className="block leading-[2.25rem] text-[0.8125rem] font-medium tracking-[0.16em] uppercase text-[#6b5440]">
                 Statement
               </label>
               <textarea
@@ -221,26 +262,34 @@ export default function ContactPage() {
                 rows={5}
                 placeholder="[STATE YOUR CASE]"
                 data-testid="contact-statement-input"
-                className="resize-none border-2 border-zine-ink bg-white/60 px-1.5 py-2 text-base font-medium focus:outline focus:outline-3 focus:outline-offset-2 focus:outline-zine-cobalt"
+                className="h-[11.25rem] resize-none border-2 border-zine-ink bg-white/60 px-1.5 leading-[2.25rem] text-base font-medium focus:outline focus:outline-3 focus:outline-offset-2 focus:outline-zine-cobalt"
               />
 
-              <div className="mt-5 flex flex-col gap-x-8 gap-y-4 sm:flex-row sm:items-center sm:justify-between">
-                {/* The reply line carries the 16px READING token, not the 13px
-                    mono floor: it is a <p>, and the harness reads <p> as
-                    reading copy (the sweep caught this at 13px on all three
-                    phone widths — ENFORCED route). The zine's verbatim 12px
-                    steps to the floor it must actually live at. */}
-                <p className="max-w-[21.25rem] text-base leading-[1.7]">
+              {/* The reply line carries the 16px READING token, not the 13px
+                  mono floor: it is a <p>, and the harness reads <p> as
+                  reading copy (the step-contact sweep caught this at 13px on
+                  all three phone widths — ENFORCED route). It rides the
+                  ruled grid like every other text block (leading-[2.25rem]);
+                  the mt-5 gap is gone — the rhythm places it. */}
+              <div className="flex flex-col gap-x-8 gap-y-4 sm:flex-row sm:items-center sm:justify-between">
+                <p className="max-w-[21.25rem] text-base leading-[2.25rem]">
                   All statements are read by a human. We reply to everyone
                   within 48 hours.
                 </p>
                 {/* FLAG: no zine red token exists (zine group: paper/ink/cobalt/white);
                     the design's stamp red #B5382B is applied as arbitrary classes
-                    (MASTERPLAN allows arbitrary values for un-tokened colors). */}
+                    (MASTERPLAN allows arbitrary values for un-tokened colors).
+                    Owner screenshot pass (2026-12-22): the 44px stencil text
+                    overflowed the button's stretched border box on phones —
+                    in flex-col the button stretches to container width while
+                    the text is wider, so the T of STATEMENT spilled the
+                    border. self-center sizes the stamp to its text on phones;
+                    the 44px size returns at sm+ where there is room. The
+                    -rotate-3 stamp tilt is unchanged. */}
                 <button
                   type="button"
                   data-testid="contact-submit-button"
-                  className="shrink-0 -rotate-3 border-[0.4375rem] border-double border-[#B5382B] px-7 py-3.5 text-center font-stencil text-[2.75rem] leading-none tracking-[0.04em] text-[#B5382B]/90 hover:bg-[#B5382B]/10 active:scale-[0.97] active:-rotate-6"
+                  className="shrink-0 self-center -rotate-3 border-[0.4375rem] border-double border-[#B5382B] px-5 py-3.5 text-center font-stencil text-[1.75rem] leading-none tracking-[0.04em] text-[#B5382B]/90 hover:bg-[#B5382B]/10 active:scale-[0.97] active:-rotate-6 sm:self-auto sm:px-7 sm:text-[2.75rem]"
                 >
                   SUBMIT
                   <br />
