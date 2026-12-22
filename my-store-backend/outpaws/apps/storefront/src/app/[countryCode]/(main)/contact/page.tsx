@@ -14,9 +14,12 @@
  *
  * EXTRACTION, not rewrite: the cards and the form carry over from
  * (main)/zine/page.tsx verbatim, placeholders and all — the @[HANDLE]
- * handles, the `#` card links, the "[TIMEFRAME]" bracket, and the static
- * SUBMIT button (type="button", no backend wiring; form integration is a
- * later task, per the zine's own FLAG, which moved here with the form).
+ * handles, the `#` card links, and the static SUBMIT button (type="button",
+ * no backend wiring; form integration is a later task, per the zine's own
+ * FLAG, which moved here with the form). The design's "[TIMEFRAME]" bracket
+ * is the ONE placeholder that got filled (2026-12-22): the owner set the
+ * reply promise — "we'll get back to everyone within 48 hrs" — and the form
+ * now carries it as "We reply to everyone within 48 hours."
  * The phone floors bite (this route joins the harness ENFORCED set), so
  * the blocks' sub-floor type steps up to the floors: the 11px mono labels
  * and the 12px captions become the 13px mono floor; the inputs were
@@ -145,9 +148,12 @@ export default function ContactPage() {
             renamed contact-* (the zine's page no longer carries the form),
             labels and the reply line lifted to the 13px floor. FLAG (carried
             over): "SUBMIT STATEMENT" is type="button" — no backend wiring
-            yet; form integration belongs to a later task. The "[TIMEFRAME]"
-            bracket is the design's own placeholder for the owner's reply
-            promise — do not fill it until the owner sets a real one. */}
+            yet; form integration belongs to a later task. The design's
+            "[TIMEFRAME]" bracket is FILLED (2026-12-22): the owner set the
+            reply promise — "we'll get back to everyone within 48 hrs" — and
+            the page carries it as "We reply to everyone within 48 hours."
+            Calendar hours, the owner's wording; if the promise ever becomes
+            business days, that is a new owner decision, not an edit here. */}
         <section className="mx-auto mt-16 w-full max-w-[56.25rem]">
           <div className="relative border-[1.5px] border-zine-ink bg-zine-white px-8 py-10 shadow-[4px_6px_0_rgba(59,38,22,0.2)] [background-image:repeating-linear-gradient(transparent_0_35px,rgba(63,95,152,0.22)_35px_36px)] sm:px-12">
             {/* paperclip (design: 40×108, top right, grey #7d8187 → ink at 50%) */}
@@ -225,8 +231,8 @@ export default function ContactPage() {
                     phone widths — ENFORCED route). The zine's verbatim 12px
                     steps to the floor it must actually live at. */}
                 <p className="max-w-[21.25rem] text-base leading-[1.7]">
-                  All statements are read by a human. Replies within
-                  [TIMEFRAME].
+                  All statements are read by a human. We reply to everyone
+                  within 48 hours.
                 </p>
                 {/* FLAG: no zine red token exists (zine group: paper/ink/cobalt/white);
                     the design's stamp red #B5382B is applied as arbitrary classes
