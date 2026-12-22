@@ -35,9 +35,18 @@ import LocalizedClientLink from "@modules/common/components/localized-client-lin
  * real handle yet, so it is not given a countryCode prefix), EMAIL THE ZINE →
  * `/zine` (placeholder target). Both hover to `zine-cobalt`.
  *
- * FLAG: "SHIPS FROM MIAMI" and both link targets are placeholders pending
- * confirmation. No other links added (legal links to be decided later — the flex
- * row is structured so more items/links can be appended).
+ * FLAG: "SHIPS FROM MIAMI" is now CONFIRMED by the owner (2026-12-22, the
+ * shipping-policy commission), and the legal links below are real pages.
+ * INSTAGRAM and EMAIL THE ZINE remain placeholders pending their own steps.
+ *
+ * Legal links ADDED 2026-12-22 (owner-commissioned, the step that gave the
+ * register's dropped /content/* links something real to point at): a third
+ * group — PRIVACY / TERMS / SHIPPING — appended with the structure this file's
+ * own FLAG predicted ("the flex row is structured so more items/links can be
+ * appended"). Same phone contract as the other links: 13px type, 44px tap
+ * rows (`min-h-11 py-3`), and at `small:` the group goes `display: contents`
+ * back into the desktop row, which gains the three items — a commissioned
+ * desktop change, recorded in TASKLOG, not an accident.
  */
 export default function ZineFooter() {
   return (
@@ -95,6 +104,45 @@ export default function ZineFooter() {
               className="min-h-11 whitespace-nowrap py-3 hover:text-zine-cobalt small:min-h-0 small:py-0"
             >
               EMAIL THE ZINE
+            </LocalizedClientLink>
+          </span>
+        </div>
+
+        {/* Legal links — owner-commissioned 2026-12-22. Third group, same
+            contract as the second: the inter-group separator exists only where
+            the groups share a line (`small:` and up); below that the line
+            break IS the separator. The first item carries no welded "/" (the
+            separator before it does the job), and every link keeps the 44px
+            phone tap floor with `min-h-11 py-3`. */}
+        <span aria-hidden="true" className="hidden small:inline">
+          /
+        </span>
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 leading-[1.5] small:contents">
+          <LocalizedClientLink
+            href="/content/privacy-policy"
+            data-testid="footer-privacy"
+            className="min-h-11 whitespace-nowrap py-3 hover:text-zine-cobalt small:min-h-0 small:py-0"
+          >
+            PRIVACY
+          </LocalizedClientLink>
+          <span className="flex items-center gap-x-2 whitespace-nowrap">
+            <span aria-hidden="true">/</span>
+            <LocalizedClientLink
+              href="/content/terms-of-use"
+              data-testid="footer-terms"
+              className="min-h-11 whitespace-nowrap py-3 hover:text-zine-cobalt small:min-h-0 small:py-0"
+            >
+              TERMS
+            </LocalizedClientLink>
+          </span>
+          <span className="flex items-center gap-x-2 whitespace-nowrap">
+            <span aria-hidden="true">/</span>
+            <LocalizedClientLink
+              href="/content/shipping-policy"
+              data-testid="footer-shipping"
+              className="min-h-11 whitespace-nowrap py-3 hover:text-zine-cobalt small:min-h-0 small:py-0"
+            >
+              SHIPPING
             </LocalizedClientLink>
           </span>
         </div>

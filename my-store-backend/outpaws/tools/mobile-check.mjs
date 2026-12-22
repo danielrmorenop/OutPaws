@@ -224,7 +224,7 @@ const ONLY = process.env.ROUTES ? process.env.ROUTES.split(",") : null
 // so a page can be measured (REPORTED) before its phone pass and enforced after.
 const ENFORCED = new Set(
   (process.env.ENFORCED ||
-    "home,pdp,store,cart,checkout-address,checkout-delivery,checkout-payment,account,account-overview,account-orders,account-addresses,account-profile,order-details,order-confirmed").split(",").map((s) => s.trim())
+    "home,pdp,store,cart,checkout-address,checkout-delivery,checkout-payment,account,account-overview,account-orders,account-addresses,account-profile,order-details,order-confirmed,privacy-policy,terms-of-use,shipping-policy").split(",").map((s) => s.trim())
 // P7 Step 6 adds `account`: the login/register views had their phone pass
 // (14 px body token on the 12 px lines, 44 px tap boxes on the two text
 // buttons), so the floors bite there now instead of merely reporting.
@@ -289,6 +289,15 @@ const ROUTES = [
   // what a guest checkout actually hits. The template renders regardless of
   // Medusa status, so this is the real landing case, not a faked completion.
   { path: "/us/order/order_01MADWZKVJWJYBZHYNG4WYC7RZ/confirmed", name: "order-confirmed" },
+  // Legal-pages commission (2026-12-22) — the three new /content/* pages join
+  // the sweep as PUBLIC routes built to the floors from the start (stencil H1
+  // 32px, body 16px, 13px mono labels, 44px contact taps), so they are
+  // ENFORCED like the rebuilt routes. The first-party guard also makes these
+  // rows the proof the wiring resolves: a footer/register/PDP link pointing
+  // at a missing page 400s as first-party on the route that carries it.
+  { path: "/us/content/privacy-policy", name: "privacy-policy" },
+  { path: "/us/content/terms-of-use", name: "terms-of-use" },
+  { path: "/us/content/shipping-policy", name: "shipping-policy" },
 ]
 
 // How far each route's cart has to be pushed, in funnel order.

@@ -7,6 +7,7 @@ import { addToCart } from "@lib/data/cart"
 import { caseNumber } from "@lib/util/case-number"
 import { getProductPrice } from "@lib/util/get-product-price"
 import { HttpTypes } from "@medusajs/types"
+import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import Photo from "@modules/common/components/photo"
 import { clx } from "@modules/common/components/ui"
 
@@ -428,8 +429,9 @@ export default function PdpBuybox({
 
       {/* Custody line (design PDP.dc.html line 70) — sentence case, 12px,
           1.7 leading, on TWO lines: the custody sentence, then the
-          "Shipping & returns" link. "Shipping & returns" is a # placeholder;
-          the starter's full accordion below is where the real wording lands.
+          "Shipping & returns" pointed at a `#` placeholder until the
+          legal-pages commission (2026-12-22): it now links the real Shipping
+          Policy page (owner's call: the label stays "Shipping & returns").
           P7: 13px on phones (floor), and the link's hit box is raised to 46px
           with padding + the same negative margin, so the line of type does not
           move — it was the only tap target under the floor on this page.
@@ -448,12 +450,17 @@ export default function PdpBuybox({
       <p className="mt-6 font-plex text-[0.8125rem] leading-[1.7] text-dossier-ink-soft small:text-xs small:leading-[1.7]">
         Press to take custody. Ships in a plain brown sleeve.
         <br />
-        <a
-          href="#"
+        {/* Owner decision (2026-12-22 legal-pages commission): the
+            starter's `#` placeholder now points at the real Shipping Policy
+            page; the label keeps "Shipping & returns" per his call. href
+            swap moves no pixels — same element, same classes, same text. */}
+        <LocalizedClientLink
+          href="/content/shipping-policy"
+          data-testid="pdp-shipping-link"
           className="-my-3 inline-block py-3 text-dossier-navy underline underline-offset-2 small:inline small:my-0 small:py-0"
         >
           Shipping &amp; returns
-        </a>
+        </LocalizedClientLink>
       </p>
 
       {/* P7 Step 3 — the phone action bar (owner's "so super col" call). Fixed

@@ -2,6 +2,7 @@
 
 import { useActionState } from "react"
 import Input from "@modules/common/components/input"
+import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { LOGIN_VIEW } from "@modules/account/templates/login-template"
 import ErrorMessage from "@modules/checkout/components/error-message"
 import { SubmitButton } from "@modules/checkout/components/submit-button"
@@ -80,18 +81,37 @@ const Register = ({ setCurrentView }: Props) => {
           error={message?.state === "error" ? message.error : null}
           data-testid="register-error"
         />
-        {/* P7 Step 6 — phone floors, same move as login: 12 px line to the 14 px
-            body token. P7 Step 9 — the two /content/* starter links
-            (privacy-policy, terms-of-use) point at pages that do not exist
-            (404, the same family as the customer-service, /contact and
-            returns-promise drops), and inventing legal copy would be
-            dishonest. Both links and the agreement sentence that leaned on
-            them are gone; the sentence now states only what is true — account
-            creation stores the profile in this site's database. Real legal
-            pages are owed before launch either way. */}
+        {/* Legal links — Step 9's history, now completed. Step 9 dropped the
+            two /content/* starter links because the pages they pointed at did
+            not exist (404, the same family as the customer-service and
+            /contact drops), and inventing legal copy would be dishonest. The
+            owner commissioned real drafts on 2026-12-22, reviewed and approved
+            them BEFORE this wiring, and the pages now exist at
+            /content/privacy-policy and /content/terms-of-use — the same route
+            shape the starter links used, so the references restore as-is.
+            The data sentence stays exactly as Step 9 worded it (it is true),
+            and the links join it. Both links carry inline-block + padding so
+            their tap boxes clear the 44 px floor on this ENFORCED route — the
+            Step 7 inline-anchor-rect lesson. */}
         <span className="text-center text-ui-fg-base text-base-regular mt-6">
           By creating an account, your name, email and phone number are stored
-          in this site&apos;s database so your orders can be linked to you.
+          in this site&apos;s database so your orders can be linked to you.{" "}
+          <LocalizedClientLink
+            href="/content/privacy-policy"
+            data-testid="register-privacy-link"
+            className="underline inline-block py-2.5"
+          >
+            Privacy Policy
+          </LocalizedClientLink>{" "}
+          and{" "}
+          <LocalizedClientLink
+            href="/content/terms-of-use"
+            data-testid="register-terms-link"
+            className="underline inline-block py-2.5"
+          >
+            Terms of Use
+          </LocalizedClientLink>
+          .
         </span>
         <SubmitButton className="w-full mt-6" data-testid="register-button">
           Join

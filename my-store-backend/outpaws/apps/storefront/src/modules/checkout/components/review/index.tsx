@@ -55,8 +55,15 @@ const Review = ({ cart }: { cart: HttpTypes.StoreCart }) => {
       {isOpen && previousStepsCompleted && (
         <>
           <p className="font-plex text-base leading-[1.7] text-dossier-ink">
-            Executing the transfer means you have read and accepted our terms of
-            sale, our returns policy and our privacy notice, and that the details
+            {/* Owner-chosen wording (2026-12-22 legal-pages commission): the
+                sentence now names the three policies that EXIST as real pages
+                (/content/privacy-policy, /content/terms-of-use,
+                /content/shipping-policy) instead of the starter's phantom
+                "returns policy". Left unlinked on purpose: this is an ENFORCED
+                checkout route, and inline prose links measure under the 44 px
+                tap floor — the footer and the pages themselves carry the links. */}
+            Executing the transfer means you have read and accepted our Privacy
+            Policy, Terms of Use and Shipping Policy, and that the details
             above are right. The case file is then filed and the sleeve is
             booked out of the locker.
           </p>
