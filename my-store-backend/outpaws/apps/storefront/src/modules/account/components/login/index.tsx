@@ -17,13 +17,18 @@ const Login = ({ setCurrentView }: Props) => {
       className="max-w-sm w-full flex flex-col items-center"
       data-testid="login-page"
     >
-      <h1 className="text-large-semi uppercase mb-6">Welcome back</h1>
-      <p className="text-center text-base-regular text-ui-fg-base mb-8">
+      {/* P7 Step 6 — enforced floors: the H1 joins the display stencil family
+          at 32 px (the floor is 28; cart's bag title sets the precedent), and
+          the reading copy goes to the 16 px body the rebuilt pages carry. */}
+      <h1 className="font-stencil text-[2rem] leading-[1.05] tracking-[0.01em] uppercase mb-6">
+        Welcome back
+      </h1>
+      <p className="text-center text-base text-ui-fg-base mb-8">
         Sign in to access an enhanced shopping experience.
       </p>
       {message?.state === "verification_required" && (
         <div
-          className="w-full mb-6 text-center text-base-regular text-ui-fg-base bg-ui-bg-subtle border border-ui-border-base rounded-rounded p-4"
+          className="w-full mb-6 text-center text-base text-ui-fg-base bg-ui-bg-subtle border border-ui-border-base rounded-rounded p-4"
           data-testid="login-verification-message"
         >
           We sent a verification link to <strong>{message.email}</strong>.
@@ -58,11 +63,15 @@ const Login = ({ setCurrentView }: Props) => {
           Sign in
         </SubmitButton>
       </form>
-      <span className="text-center text-ui-fg-base text-small-regular mt-6">
+      {/* P7 Step 6 — phone floors: the 12 px (text-small-regular) line was the
+          account page's sub-floor type and its `Join us` button a 20 px tap.
+          Both go to the 14 px body token, and the button carries py-2.5 so its
+          box clears the 44 px tap floor (24 px line + 20 px padding). */}
+      <span className="text-center text-ui-fg-base text-base-regular mt-6">
         Not a member?{" "}
         <button
           onClick={() => setCurrentView(LOGIN_VIEW.REGISTER)}
-          className="underline"
+          className="underline inline-block py-2.5"
           data-testid="register-button"
         >
           Join us

@@ -201,7 +201,10 @@ const ONLY = process.env.ROUTES ? process.env.ROUTES.split(",") : null
 // so a page can be measured (REPORTED) before its phone pass and enforced after.
 const ENFORCED = new Set(
   (process.env.ENFORCED ||
-    "home,pdp,store,cart,checkout-address,checkout-delivery,checkout-payment").split(",").map((s) => s.trim())
+    "home,pdp,store,cart,checkout-address,checkout-delivery,checkout-payment,account").split(",").map((s) => s.trim())
+// P7 Step 6 adds `account`: the login/register views had their phone pass
+// (14 px body token on the 12 px lines, 44 px tap boxes on the two text
+// buttons), so the floors bite there now instead of merely reporting.
 )
 
 // The one width that pays for the live add-to-cart proof (see the PDP guards):
