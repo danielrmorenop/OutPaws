@@ -17,6 +17,8 @@ import MobileNav, { MobileNavLink } from "../mobile-nav"
  * Links (P3.1 decisions): The Stash → /store (the catalogue page),
  * Zine → /zine, Stockists → # (placeholder), Cart → /cart, logo → home.
  * ACCOUNT is an added link (the designs have no login link) — FLAGGED.
+ * CONTACT is an added link too (2026-12-22 contact-us commission) — FLAGGED,
+ * same convention; it carries the same mono style as the nav.
  * (Follow-up: "Shop" was removed from the nav — only "The Stash" is listed.)
  */
 
@@ -27,6 +29,8 @@ const navLinks: MobileNavLink[] = [
   { label: "The Stash", href: "/store", activeOn: "/store" },
   { label: "Zine", href: "/zine", activeOn: "/zine" },
   { label: "Stockists", href: "#", activeOn: "/stockists" },
+  // Added 2026-12-22 (contact-us commission): /contact is a real route now.
+  { label: "Contact", href: "/contact", activeOn: "/contact" },
   // FLAG: added — not present in the design; mono style kept identical to the nav.
   { label: "Account", href: "/account", activeOn: "/account" },
 ]
@@ -38,6 +42,9 @@ const navOffsets = [
   "translate-y-0",
   "translate-y-[1.5rem]",
   "translate-y-[0.375rem]",
+  // Contact (added 2026-12-22) continues the design's stagger rhythm;
+  // Account keeps the offset it shipped with.
+  "translate-y-[0.9375rem]",
   "translate-y-[0.625rem]",
 ]
 

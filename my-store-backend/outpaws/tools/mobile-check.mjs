@@ -224,7 +224,7 @@ const ONLY = process.env.ROUTES ? process.env.ROUTES.split(",") : null
 // so a page can be measured (REPORTED) before its phone pass and enforced after.
 const ENFORCED = new Set(
   (process.env.ENFORCED ||
-    "home,pdp,store,cart,checkout-address,checkout-delivery,checkout-payment,account,account-overview,account-orders,account-addresses,account-profile,order-details,order-confirmed,privacy-policy,terms-of-use,shipping-policy").split(",").map((s) => s.trim())
+    "home,pdp,store,cart,checkout-address,checkout-delivery,checkout-payment,account,account-overview,account-orders,account-addresses,account-profile,order-details,order-confirmed,privacy-policy,terms-of-use,shipping-policy,contact").split(",").map((s) => s.trim())
 // P7 Step 6 adds `account`: the login/register views had their phone pass
 // (14 px body token on the 12 px lines, 44 px tap boxes on the two text
 // buttons), so the floors bite there now instead of merely reporting.
@@ -298,6 +298,11 @@ const ROUTES = [
   { path: "/us/content/privacy-policy", name: "privacy-policy" },
   { path: "/us/content/terms-of-use", name: "terms-of-use" },
   { path: "/us/content/shipping-policy", name: "shipping-policy" },
+  // Contact-us commission (2026-12-22) — the /contact page (Intel Hub channel
+  // cards + FORM OP-9, extracted from the zine) joins the sweep as a PUBLIC
+  // route built to the floors from the start (13px labels/captions, 16px body,
+  // stencil H1 32px, 44px taps), so it is ENFORCED like the rebuilt routes.
+  { path: "/us/contact", name: "contact" },
 ]
 
 // How far each route's cart has to be pushed, in funnel order.

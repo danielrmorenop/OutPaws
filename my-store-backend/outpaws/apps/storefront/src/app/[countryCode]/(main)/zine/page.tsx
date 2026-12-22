@@ -13,17 +13,20 @@
  * Sections (design order):
  *  § 01 — The Manifesto (big Bodoni statement, editors sign-off, origin line)
  *  § 02 — The Zine (tilted 35mm flash-photograph placeholders + "Caught.")
- *  § 03 — The Intel Hub (4 channel cards)
- *  Form OP-9 — Official Statement (static statement form)
- *  Bureau footer line
+ *
+ * (The design's § 03 Intel Hub — the four social channel cards — and the
+ * Form OP-9 statement form MOVED to the /contact page on 2026-12-22, the
+ * contact-us commission: the owner asked for them on their own page, linked
+ * in the menu on desktop and mobile. Their placeholders and flags moved with
+ * them and live in that page's comments. The owner said the zine page itself
+ * is a later visit.)
  *
  * FLAGS (static placeholders, per the design's own brackets):
- *  - Social handles are @[HANDLE]; card links are `#` placeholders.
- *  - "SUBMIT STATEMENT" is type="button" — no backend wiring yet
- *    (form integration belongs to a later P3/P4 task).
  *  - Photo frames now carry the real dog photos (public/img; originals in
  *    the repo-root /img folder) — the design's bracket captions survive as
  *    the placeholder-path text only.
+ *  - (The social-handle and SUBMIT-STATEMENT flags moved to /contact with
+ *    the blocks they describe.)
  */
 
 import Photo from "@modules/common/components/photo"
@@ -31,54 +34,6 @@ import Photo from "@modules/common/components/photo"
 export const metadata = {
   title: "OutPaws — Manifesto & Intel",
 }
-
-const channelCards = [
-  {
-    label: "Channel 01",
-    name: "INSTAGRAM",
-    handle: "@[HANDLE]",
-    icon: (
-      <svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="2.6" aria-hidden="true">
-        <rect x="4" y="4" width="24" height="24" rx="7" />
-        <circle cx="16" cy="16" r="5.5" />
-        <circle cx="23.5" cy="8.5" r="1.2" fill="currentColor" />
-      </svg>
-    ),
-  },
-  {
-    label: "Channel 02",
-    name: "TIKTOK",
-    handle: "@[HANDLE]",
-    icon: (
-      <svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true">
-        <path d="M18 5v15a5 5 0 1 1-5-5" />
-        <path d="M18 5c1 4 4 6 8 6" />
-      </svg>
-    ),
-  },
-  {
-    label: "Channel 03",
-    name: "YOUTUBE",
-    handle: "@[HANDLE]",
-    icon: (
-      <svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinejoin="round" aria-hidden="true">
-        <rect x="3" y="7" width="26" height="18" rx="5" />
-        <path d="M13 12v8l7-4z" fill="currentColor" />
-      </svg>
-    ),
-  },
-  {
-    label: "Channel 04",
-    name: "THE ZINE (EMAIL)",
-    handle: "[SIGN-UP]",
-    icon: (
-      <svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinejoin="round" aria-hidden="true">
-        <rect x="3" y="7" width="26" height="18" rx="3" />
-        <path d="M4 9l12 9 12-9" />
-      </svg>
-    ),
-  },
-]
 
 /* Real photos (public/img, originals in the repo-root /img folder) drop
  * into the design's six flash slots. `alt` describes the ACTUAL photo
@@ -180,120 +135,6 @@ export default function ZinePage() {
         </p>
       </section>
 
-      {/* § 03 — THE INTEL HUB */}
-      <section className="mt-24">
-        <div className="mb-7 flex items-center gap-4 font-bold text-sm tracking-[0.22em] uppercase">
-          § 03 — The Intel Hub
-          <span aria-hidden="true" className="flex-1 border-b-[1.5px] border-zine-ink" />
-        </div>
-        <div className="grid gap-[1.375rem] sm:grid-cols-2 lg:grid-cols-4">
-          {channelCards.map((card) => (
-            <a
-              key={card.label}
-              href="#"
-              className="block border-[1.5px] border-zine-ink bg-zine-white p-[1.375rem] hover:bg-[#EFE8D3]"
-            >
-              <span className="mb-1 block text-[0.6875rem] font-medium tracking-[0.16em] uppercase text-[#6b5440]">
-                {card.label}
-              </span>
-              <span className="my-3 flex size-16 items-center justify-center rounded-full border-[3px] border-zine-cobalt text-zine-cobalt">
-                {card.icon}
-              </span>
-              <b className="block text-[0.9375rem]">{card.name}</b>
-              <span className="mt-1 block text-xs">{card.handle}</span>
-            </a>
-          ))}
-        </div>
-      </section>
-
-      {/* FORM OP-9 — OFFICIAL STATEMENT */}
-      <section className="mx-auto mt-20 w-full max-w-[56.25rem]">
-        <div className="relative border-[1.5px] border-zine-ink bg-zine-white px-8 py-10 shadow-[4px_6px_0_rgba(59,38,22,0.2)] [background-image:repeating-linear-gradient(transparent_0_35px,rgba(63,95,152,0.22)_35px_36px)] sm:px-12">
-          {/* paperclip (design: 40×108, top right, grey #7d8187 → ink at 50%) */}
-          <svg width="40" height="108" viewBox="0 0 40 110" className="absolute -top-11 right-12 text-zine-ink/50" aria-hidden="true">
-            <path d="M12 30V84a8 8 0 0 0 16 0V20a12 12 0 0 0-24 0V86a16 16 0 0 0 32 0V40" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
-          </svg>
-
-          <p className="text-sm font-bold tracking-[0.18em]">
-            FORM OP-9 — OFFICIAL STATEMENT
-          </p>
-          <h3 className="my-6 font-serif text-4xl leading-[1.1] font-bold sm:text-[2.625rem]">
-            Got a question?{" "}
-            <i className="font-medium text-zine-cobalt">Or a worry?</i>
-          </h3>
-
-          <form>
-            <label htmlFor="zine-nm" className="mb-1 block text-[0.6875rem] font-medium tracking-[0.16em] uppercase text-[#6b5440]">
-              Name of witness
-            </label>
-            <input
-              id="zine-nm"
-              type="text"
-              placeholder="[YOUR NAME]"
-              className="mb-[1.375rem] w-full border-0 border-b-2 border-zine-ink bg-white/60 px-1.5 py-2 text-base font-medium focus:outline focus:outline-3 focus:outline-offset-2 focus:outline-zine-cobalt"
-            />
-
-            <label htmlFor="zine-em" className="mb-1 block text-[0.6875rem] font-medium tracking-[0.16em] uppercase text-[#6b5440]">
-              Contact address
-            </label>
-            <input
-              id="zine-em"
-              type="email"
-              placeholder="[YOUR EMAIL]"
-              className="mb-[1.375rem] w-full border-0 border-b-2 border-zine-ink bg-white/60 px-1.5 py-2 text-base font-medium focus:outline focus:outline-3 focus:outline-offset-2 focus:outline-zine-cobalt"
-            />
-
-            <span className="mb-2 block text-[0.6875rem] font-medium tracking-[0.16em] uppercase text-[#6b5440]">
-              Nature of statement
-            </span>
-            <div className="mb-[1.375rem] flex flex-wrap gap-x-[1.375rem] leading-[2.25rem]">
-              <label className="mr-[1.375rem] whitespace-nowrap text-sm font-medium">
-                <input type="radio" name="zine-topic" defaultChecked className="mr-2" />
-                QUESTION
-              </label>
-              <label className="mr-[1.375rem] whitespace-nowrap text-sm font-medium">
-                <input type="radio" name="zine-topic" className="mr-2" />
-                WORRY
-              </label>
-              <label className="mr-[1.375rem] whitespace-nowrap text-sm font-medium">
-                <input type="radio" name="zine-topic" className="mr-2" />
-                ORDER ISSUE
-              </label>
-              <label className="whitespace-nowrap text-sm font-medium">
-                <input type="radio" name="zine-topic" className="mr-2" />
-                WHOLESALE
-              </label>
-            </div>
-            <label htmlFor="zine-tx" className="mb-1 block text-[0.6875rem] font-medium tracking-[0.16em] uppercase text-[#6b5440]">
-              Statement
-            </label>
-            <textarea
-              id="zine-tx"
-              rows={5}
-              placeholder="[STATE YOUR CASE]"
-              className="resize-none border-2 border-zine-ink bg-white/60 px-1.5 py-2 text-base font-medium focus:outline focus:outline-3 focus:outline-offset-2 focus:outline-zine-cobalt"
-            />
-
-            <div className="mt-5 flex flex-col gap-x-8 gap-y-4 sm:flex-row sm:items-center sm:justify-between">
-              <p className="max-w-[21.25rem] text-xs leading-[1.7]">
-                All statements are read by a human. Replies within
-                [TIMEFRAME].
-              </p>
-              {/* FLAG: no zine red token exists (zine group: paper/ink/cobalt/white);
-                  the design's stamp red #B5382B is applied as arbitrary classes
-                  (MASTERPLAN allows arbitrary values for un-tokened colors). */}
-              <button
-                type="button"
-                className="shrink-0 -rotate-3 border-[0.4375rem] border-double border-[#B5382B] px-7 py-3.5 text-center font-stencil text-[2.75rem] leading-none tracking-[0.04em] text-[#B5382B]/90 hover:bg-[#B5382B]/10 active:scale-[0.97] active:-rotate-6"
-              >
-                SUBMIT
-                <br />
-                STATEMENT
-              </button>
-            </div>
-          </form>
-        </div>
-      </section>
       </div>
 
       {/* Paper grain (design: full-page feTurbulence overlay, 9% multiply) */}

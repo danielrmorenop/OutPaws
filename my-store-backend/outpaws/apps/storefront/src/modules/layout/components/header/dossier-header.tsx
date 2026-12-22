@@ -23,13 +23,17 @@ import MobileNav, { MobileNavLink } from "../mobile-nav"
  *
  * Links (P3.1 decisions): The Stash → /store (the catalogue page),
  * Zine → /zine, Cart → /cart, logo → home. ACCOUNT is an added link (the
- * designs have no login link) — FLAGGED.
+ * designs have no login link) — FLAGGED. CONTACT is an added link too
+ * (2026-12-22 contact-us commission) — FLAGGED, same convention.
  * (Follow-up: "Shop" was removed from the nav — only "The Stash" is listed.)
  */
 
 const links: MobileNavLink[] = [
   { label: "The Stash", href: "/store", activeOn: "/store" },
   { label: "Zine", href: "/zine", activeOn: "/zine" },
+  // Added 2026-12-22 (contact-us commission): the Contact page is now a
+  // real route (/contact) — the starter's dead link's destination, finally.
+  { label: "Contact", href: "/contact", activeOn: "/contact" },
   // FLAG: added — not present in the design; same mono style as the nav.
   { label: "Account", href: "/account", activeOn: "/account" },
 ]
