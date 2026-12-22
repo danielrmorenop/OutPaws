@@ -675,6 +675,10 @@ const storeState = async (page) => {
     const rail = q("[data-testid=archive-filters]")
     const selectEl = q("[data-testid=archive-sort-select]")
     const menu = q("[data-testid=archive-sort]")
+    // P7 Step 10 — the pagination control. Measured like the rest: effective
+    // visibility is the rect (the Step 9 lesson), and the row's count check
+    // reads this to know whether the grid is a slice of the filtered total.
+    const pullMore = q("[data-testid=archive-pull-more]")
     const count = q("[data-testid=archive-count]")
     const cardName = q("main h2[data-label=archive-card-name]")
 
@@ -710,6 +714,9 @@ const storeState = async (page) => {
           }
         : null,
       menu: menu ? { ...rect(menu), display: getComputedStyle(menu).display } : null,
+      pagination: pullMore
+        ? { ...rect(pullMore), fs: +parseFloat(getComputedStyle(pullMore).fontSize).toFixed(2) }
+        : null,
       count: count ? (count.textContent || "").trim() : null,
       cardName: cardName ? { fs: +parseFloat(getComputedStyle(cardName).fontSize).toFixed(2) } : null,
 
@@ -936,6 +943,53 @@ const storeFilterProof = async (page, base) => {
     if (s.url.search !== "") {
       problems.push(
         `the default folder + order still carries a query string: "${s.url.search}"`
+      )
+    }
+  })
+
+  // 3b. PULL MORE FILES — pagination, proven with a real tap (P7 Step 10).
+  // The catalogue is 6 products against a page size of 12 today, so on a
+  // 6-product run this step records itself skipped and fails nothing; on a
+  // catalogue past 12 the button renders and the tap has to do the thing the
+  // spec sheet says it does: add one page of cards and stand down when the
+  // last page lands. The page size is restated here on purpose — a pagination
+  // proof that guesses the page size proves nothing.
+  await step("pulling more files", async () => {
+    const s0 = await storeState(page)
+
+    if (!s0.pagination || s0.pagination.w === 0 || s0.pagination.h === 0) {
+      steps.pullMore = { skipped: "no page pending — catalogue is within one page" }
+      return
+    }
+
+    const before = s0.cards.length
+    const pullBtn = page.getByTestId("archive-pull-more")
+    await pullBtn.click({ timeout: TAP_TIMEOUT })
+    await page.waitForTimeout(350)
+
+    const s1 = await storeState(page)
+    const gone = (await pullBtn.count()) === 0 || !s1.pagination || s1.pagination.w === 0
+
+    steps.pullMore = {
+      before,
+      after: s1.cards.length,
+      count: s1.count,
+      buttonGone: gone,
+    }
+
+    if (s1.cards.length !== before + 12) {
+      problems.push(
+        `PULL MORE FILES added ${s1.cards.length - before} card(s); the page size is 12`
+      )
+    }
+
+    if (!gone) {
+      problems.push("the PULL MORE FILES button is still offered after the last page")
+    }
+
+    if (s1.count !== s0.count) {
+      problems.push(
+        `the filter row moved during pagination: "${s0.count}" -> "${s1.count}" (the counter is the filtered total, not a page counter)`
       )
     }
   })
@@ -1827,14 +1881,28 @@ for (const width of WIDTHS) {
           // A sticky row earns its pixels by saying what it filtered.
           if (!s.count) {
             problems.push("store: no match count in the filter row")
-          } else if (parseInt(s.count, 10) !== s.cards.length) {
+          } else {
             // A sticky filter row earns its pixels by saying what it filtered —
             // and what it says has to be true. Counting the cards in the grid is
             // the only way to know the counter is not just a decoration that
-            // repeats the total every time.
-            problems.push(
-              `store: the filter row says "${s.count}" while ${s.cards.length} card(s) stand in the grid`
-            )
+            // repeats the total every time. P7 Step 10 — with a catalogue past
+            // one page the grid is a SLICE: the counter reads the filtered total
+            // and the grid holds the first page while the PULL MORE control
+            // stands by, so the equality only holds when no page is pending.
+            // The proof step below taps the button and re-counts.
+            const counted = parseInt(s.count, 10)
+            const pending = s.pagination && s.pagination.w > 0 && s.pagination.h > 0
+            if (pending) {
+              if (counted <= s.cards.length) {
+                problems.push(
+                  `store: the filter row says "${s.count}" with a pending page but only ${s.cards.length} card(s) stand in the grid`
+                )
+              }
+            } else if (counted !== s.cards.length) {
+              problems.push(
+                `store: the filter row says "${s.count}" while ${s.cards.length} card(s) stand in the grid`
+              )
+            }
           }
 
           if (!s.cardName || s.cardName.fs < 16.5) {
