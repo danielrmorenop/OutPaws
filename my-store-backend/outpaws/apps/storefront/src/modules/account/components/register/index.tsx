@@ -5,7 +5,6 @@ import Input from "@modules/common/components/input"
 import { LOGIN_VIEW } from "@modules/account/templates/login-template"
 import ErrorMessage from "@modules/checkout/components/error-message"
 import { SubmitButton } from "@modules/checkout/components/submit-button"
-import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { signup } from "@lib/data/customer"
 
 type Props = {
@@ -82,24 +81,17 @@ const Register = ({ setCurrentView }: Props) => {
           data-testid="register-error"
         />
         {/* P7 Step 6 — phone floors, same move as login: 12 px line to the 14 px
-            body token. The /content/* links inside stay as-is for now: they are
-            the next task's 404 loose ends. */}
+            body token. P7 Step 9 — the two /content/* starter links
+            (privacy-policy, terms-of-use) point at pages that do not exist
+            (404, the same family as the customer-service, /contact and
+            returns-promise drops), and inventing legal copy would be
+            dishonest. Both links and the agreement sentence that leaned on
+            them are gone; the sentence now states only what is true — account
+            creation stores the profile in this site's database. Real legal
+            pages are owed before launch either way. */}
         <span className="text-center text-ui-fg-base text-base-regular mt-6">
-          By creating an account, you agree to Medusa Store&apos;s{" "}
-          <LocalizedClientLink
-            href="/content/privacy-policy"
-            className="underline"
-          >
-            Privacy Policy
-          </LocalizedClientLink>{" "}
-          and{" "}
-          <LocalizedClientLink
-            href="/content/terms-of-use"
-            className="underline"
-          >
-            Terms of Use
-          </LocalizedClientLink>
-          .
+          By creating an account, your name, email and phone number are stored
+          in this site&apos;s database so your orders can be linked to you.
         </span>
         <SubmitButton className="w-full mt-6" data-testid="register-button">
           Join
