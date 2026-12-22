@@ -1080,7 +1080,7 @@
         <tr><td>a dead <code>?folder=</code> id (collection deleted after the link was shared)</td><td>n/a</td><td>degrades to <code>all files</code> + the count line, never an empty grid</td></tr>
         <tr><td>what am I looking at</td><td>the intro's <code>[6] files on record</code> and nothing else</td><td><code>[N] of [M] files · showing 1–12</code> at 13 px, under the sticky bar</td></tr>
         <tr><td>how do I get out of a filter</td><td>find the <code>ALL FILES</code> chip, which on a track may be scrolled off</td><td>a <code>CLEAR</code> control that only exists when a filter is on</td></tr>
-        <tr><td><code>PULL MORE FILES ↓</code></td><td><code>px-7 py-3.5</code> at 13 px; never renders live (6 products, page size 12)</td><td>44 px row, same 13 px, plus the remaining count — proven on a throwaway build with <code>PAGE_SIZE = 3</code> (§1's box) and reverted before commit</td></tr>
+        <tr><td><code>PULL MORE FILES ↓</code></td><td><code>px-7 py-3.5</code> at 13 px; never renders live (6 products, page size 12)</td><td>44 px row, same 13 px, plus the remaining count — <strong>untested</strong>: the throwaway <code>PAGE_SIZE = 3</code> build from §15's plan was never run (see §17's not-proven list); with 6 products against a page size of 12 the button never renders, on any data</td></tr>
         <tr><td>empty state</td><td><code>No files in this folder — try another.</code> at 14 px</td><td>13 px floor respected, and now reachable for real once Big Smoke is the only <code>CONFISCATED</code> file</td></tr>
       </table>
 
@@ -1260,8 +1260,6 @@
         same two numbers after it (<code>step4-live</code>). The
         all-route byte-diff §15 item 7 asked for was <strong>not</strong> run —
         you called that one fine — so the shared-CSS risk is bounded instead:
-        all-route byte-diff §15 item 7 asked for was <strong>not</strong> run —
-        you called that one fine — so the shared-CSS risk is bounded instead:
         <code>grep -rln "store-bar\|store-chips" apps/storefront/src</code>
         returns <code>modules/store/components/archive/index.tsx</code> and
         <code>styles/globals.css</code>, and the desktop rows of the full sweep
@@ -1315,7 +1313,12 @@
           6 products against a page size of 12. The §15 plan was a throwaway
           <code>PAGE_SIZE = 3</code> build to prove the row; that build was not
           run. The button's markup is unchanged from the state that never
-          rendered, so this is an untested control rather than a regression.</li>
+          rendered, so this is an untested control rather than a regression.
+          The code path is sound by inspection (<code>index.tsx</code>: the
+          button renders only while <code>visible &lt; filtered.length</code>
+          and each tap adds <code>PAGE_SIZE</code>), so the honest re-test is
+          one live audit run <strong>after the catalogue passes 12 products</strong>
+          — the owner expects to launch with more than 6.</li>
           <li><strong>Production after-numbers</strong> are filled in: the row
           above is the live re-run of the audit against
           <code>https://outpaws.us</code>, screenshots in
