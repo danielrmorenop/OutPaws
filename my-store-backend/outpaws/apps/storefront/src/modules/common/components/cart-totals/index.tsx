@@ -12,6 +12,11 @@ type CartTotalsProps = {
     item_subtotal?: number | null
     shipping_subtotal?: number | null
     discount_subtotal?: number | null
+    // P7 Step 8 integration fix: the order pages pass a StoreOrder, whose
+    // discount field is `discount_total` — the starter read only
+    // `discount_subtotal` (a Cart field), so the Discount row never rendered
+    // for orders. Carts still pass `discount_subtotal` and are unaffected.
+    discount_total?: number | null
   }
 }
 
@@ -23,7 +28,10 @@ const CartTotals: React.FC<CartTotalsProps> = ({ totals }) => {
     item_subtotal,
     shipping_subtotal,
     discount_subtotal,
+    discount_total,
   } = totals
+
+  const discount = discount_subtotal ?? discount_total
 
   return (
     <div>
@@ -40,17 +48,17 @@ const CartTotals: React.FC<CartTotalsProps> = ({ totals }) => {
             {convertToLocale({ amount: shipping_subtotal ?? 0, currency_code })}
           </span>
         </div>
-        {!!discount_subtotal && (
+        {!!discount && (
           <div className="flex items-center justify-between">
             <span>Discount</span>
             <span
               className="text-ui-fg-interactive"
               data-testid="cart-discount"
-              data-value={discount_subtotal || 0}
+              data-value={discount || 0}
             >
               -{" "}
               {convertToLocale({
-                amount: discount_subtotal ?? 0,
+                amount: discount ?? 0,
                 currency_code,
               })}
             </span>

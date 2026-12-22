@@ -224,7 +224,7 @@ const ONLY = process.env.ROUTES ? process.env.ROUTES.split(",") : null
 // so a page can be measured (REPORTED) before its phone pass and enforced after.
 const ENFORCED = new Set(
   (process.env.ENFORCED ||
-    "home,pdp,store,cart,checkout-address,checkout-delivery,checkout-payment,account,account-overview,account-orders,account-addresses,account-profile").split(",").map((s) => s.trim())
+    "home,pdp,store,cart,checkout-address,checkout-delivery,checkout-payment,account,account-overview,account-orders,account-addresses,account-profile,order-details,order-confirmed").split(",").map((s) => s.trim())
 // P7 Step 6 adds `account`: the login/register views had their phone pass
 // (14 px body token on the 12 px lines, 44 px tap boxes on the two text
 // buttons), so the floors bite there now instead of merely reporting.
@@ -232,6 +232,13 @@ const ENFORCED = new Set(
 // addresses / profile) to the same enforced floor set — 16 px reading copy,
 // 28 px H1, 44 px taps, 13 px everything else — the set the other rebuilt
 // routes already live under. The unauthenticated `account` row is unchanged.
+// P7 Step 8 adds the two post-purchase views — order-details (the order detail
+// inside the account dashboard) and order-confirmed (the landing a customer
+// reaches after checkout) — to the same enforced floor set. Both are walked
+// against the seeded order order_01MADWZKVJWJYBZHYNG4WYC7RZ (display #1),
+// which is "pending" under pp_system_default — nothing is charged and no
+// payment is ever captured, so "pending" is the correct state, not a faked
+// completion.
 )
 
 // The one width that pays for the live add-to-cart proof (see the PDP guards):
@@ -267,6 +274,21 @@ const ROUTES = [
   { path: "/us/account/orders", name: "account-orders", auth: true },
   { path: "/us/account/addresses", name: "account-addresses", auth: true },
   { path: "/us/account/profile", name: "account-profile", auth: true },
+  // P7 Step 8 — the post-purchase pass. order-details lives inside the account
+  // dashboard, so it rides the ONE authenticated session (`auth: true`, the
+  // same `_medusa_jwt` injection the four account views above use; without a
+  // customer the account layout renders the login view, not the dashboard).
+  // It is walked against the seeded order, which is "pending" under
+  // pp_system_default — that is the correct state, not a faked completion.
+  { path: "/us/account/orders/details/order_01MADWZKVJWJYBZHYNG4WYC7RZ", name: "order-details", auth: true },
+  // order-confirmed is the landing a customer reaches after checkout. It is a
+  // PUBLIC route, not behind the account dashboard, and the dev backend's order
+  // retrieval answers WITHOUT a customer token (verified: the page renders the
+  // same OrderCompletedTemplate for a guest and for the owner — HTTP 200, no
+  // redirect, for the "pending" seeded order), so it is walked unauthenticated:
+  // what a guest checkout actually hits. The template renders regardless of
+  // Medusa status, so this is the real landing case, not a faked completion.
+  { path: "/us/order/order_01MADWZKVJWJYBZHYNG4WYC7RZ/confirmed", name: "order-confirmed" },
 ]
 
 // How far each route's cart has to be pushed, in funnel order.

@@ -293,7 +293,7 @@ export default function MobileNav({
 
       {open && (
         <div
-          style={{ top: band?.[1] ?? 0, height: "100vh" }}
+          style={{ top: band?.[1] ?? 0, height: "100dvh" }}
           className="fixed inset-x-0 z-50 small:hidden"
           data-testid="mobile-nav-layer"
         >

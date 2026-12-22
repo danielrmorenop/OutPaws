@@ -14,7 +14,7 @@ export default function CheckoutLayout({
   children: React.ReactNode
 }) {
   return (
-    <div className="w-full bg-dossier-paper relative small:min-h-screen">
+    <div className="w-full bg-dossier-paper relative small:min-h-dvh">
       <header className="overflow-x-clip border-b border-dossier-ink bg-dossier-paper text-dossier-ink">
         <nav className="page-frame flex h-14 items-center justify-between gap-x-6">
           <LocalizedClientLink

@@ -8,7 +8,9 @@ type Props = {
 }
 export const metadata: Metadata = {
   title: "Order Confirmed",
-  description: "You purchase was successful",
+  /* typo fix only (P7 Step 8): "You purchase" -> "Your purchase". The order
+     is recorded at checkout; nothing is promised by this metadata. */
+  description: "Your purchase was successful",
 }
 
 export default async function OrderConfirmedPage(props: Props) {
