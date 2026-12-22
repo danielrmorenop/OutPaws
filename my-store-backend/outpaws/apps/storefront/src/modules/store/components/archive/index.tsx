@@ -399,10 +399,17 @@ export default function Archive({
           {/* PULL MORE FILES ↓ */}
           {visible < filtered.length && (
             <div className="mt-[3.5rem] flex justify-center">
+              {/* P7 Step 10 — the testid is the audit's handle on this control,
+                  and `min-h-11` puts the button on the 44 px tap floor before
+                  it can ever paint: the catalogue is 6 products against a page
+                  size of 12, so the button renders nowhere today and this is a
+                  zero-visual-change fix — when the catalogue passes 12 it goes
+                  live at the floor, measured, not hoped. */}
               <button
                 type="button"
+                data-testid="archive-pull-more"
                 onClick={() => setVisible((v) => v + PAGE_SIZE)}
-                className="border-[1.5px] border-dossier-ink bg-dossier-card px-7 py-3.5 font-plex text-[0.8125rem] font-bold tracking-[0.1em] uppercase hover:bg-dossier-band active:translate-y-[0.125rem]"
+                className="min-h-11 border-[1.5px] border-dossier-ink bg-dossier-card px-7 py-3.5 font-plex text-[0.8125rem] font-bold tracking-[0.1em] uppercase hover:bg-dossier-band active:translate-y-[0.125rem]"
               >
                 PULL MORE FILES ↓
               </button>
