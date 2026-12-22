@@ -2023,3 +2023,15 @@ Home and PDP held their Step 2/3 numbers in the same run (min font 13, 0 short t
 **Production data.** No new writes beyond the deploy itself.
 
 **Hand-off.** The contact page now matches the owner's screenshot notes: eyebrow § 01 Contact Hub with padding, stamp fits, form text rides the rules. If he misses the big heading (30px vs the design's 36/42px), that is one edit away — the file comment records the trade. The contact-us open list is unchanged: real social handles, form backend wiring, the account overview questions block (stays dropped until the form is wired), the footer's EMAIL THE ZINE target, and everything step-legal left open.
+
+## Storefront image cleanup — owner-instructed, scoped deletion — 2026-12-22 (14:59–15:02 ET)
+
+**Scope.** The owner: "can we remove all but the current, and the 1 previous storefront build from disk?" The standing rule is "no `docker image prune` on this host — ever" — that rule is about blind pruning; this is a scoped, owner-instructed deletion by explicit image id, so it is permitted. Inspected first (read-only), verified the running container and the rollback, then deleted.
+
+**What was removed.** Six storefront images, by explicit full id (no patterns): `399daf059dd1` (step-legal, `1296da9`), `6adc41fed3ed` (`acc71c7`), `87b7cebbc401` (`b1d9c0f`), `cb8e8d2c8111` (contact-us, `132a463`), `d6005cd8dfb4` (`92833c8`), `febff8ff8ca5` (step-10, `eda0d61`) — each answered "Deleted:". **Kept**: `35981a85312c` — the current build (tags: `latest`, `sha-7b23e68…`) — and `7a0e188ba4c2` — the one-previous build and the rollback target (tags: `rollback-pre-screenfix`, `sha-fdc7327…`). The backend image (`e1d83cafb847`) was NOT touched — the owner said storefront.
+
+**Verification.** Before removal: the running container was on `35981a85312c`, and `docker ps -a` showed no other container referencing any storefront image. After removal: only the two kept images remain (four tags total); the storefront container **healthy**; all five stack containers healthy; the live site answers on every route (`/us/store` `/us/contact` `/us/zine` `/us/cart` **200**; `/us/` → 308, the usual trailing-slash redirect). **Disk: 2 G free (94 %) → 14 G free (51 %)** — the day's five-deploy churn is gone.
+
+**Record note.** The `sha-*` provenance-anchor precedent for OLD builds ends here — the commit→image mapping for the six deleted deploys stays in this TASKLOG (that is the durable record; the images were only ever pointers to it). The "no prune" standing rule stands: this was a scoped deletion by explicit id under owner instruction, not a prune. If the owner ever wants the same for the backend image, that is a separate scoped ask (it carries `rollback-20261118` + `latest`).
+
+**Hand-off.** Disk has headroom again (14 G free, 51 %). The rollback path is unchanged: `docker tag ghcr.io/danielrmorenop/storefront:rollback-pre-screenfix ghcr.io/danielrmorenop/storefront:latest && cd ~/OutPaws/deploy && docker compose up -d storefront` still works — the one-previous build is intact.
