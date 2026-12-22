@@ -91,6 +91,29 @@
  *     instead of failing the route. Anything that ANSWERED badly still fails.
  *     The Step 5 third-party allowlist is untouched and stays separate: a blocked
  *     `js.stripe.com` is the sandbox this audit runs in, not the storefront.
+ *
+ * P7 Step 7 — the logged-in account views join the sweep. Four routes
+ * (account-overview /us/account, account-orders /us/account/orders,
+ * account-addresses /us/account/addresses, account-profile /us/account/profile)
+ * are added to ROUTES and to the ENFORCED default, on the same floor set as the
+ * other rebuilt routes (16 px reading copy, 28 px H1, 44 px taps, 13 px
+ * everything else). The pre-existing unauthenticated `account` row is untouched.
+ *
+ * These routes need a session, so `establishAuth` runs ONCE per run before the
+ * sweep and only when an auth route is in scope: it drives the REAL login form
+ * (fill, submit, prove the dashboard rendered — the account nav only exists once
+ * a customer is resolved), and if the customer does not exist it creates them
+ * through the REAL signup form and logs in again (signup tolerates an existing
+ * identity, so it is idempotent). The captured `_medusa_jwt` is injected into
+ * each auth route's OWN fresh BrowserContext — "share that context" means share
+ * the authenticated SESSION, not one literal context, because one shared context
+ * would smear console/request failures across the per-route report this harness
+ * exists to keep clean. The desktop rows inject the same cookie once per width.
+ *
+ * Dev seeding for these views (one completed order + two addresses for
+ * review@example.com) is done out-of-band with a deterministic Store API script
+ * against the emailpass auth endpoint — never by writing rows into Postgres, and
+ * never against production.
  */
 import { mkdirSync } from "node:fs"
 import { pathToFileURL } from "node:url"
@@ -201,10 +224,14 @@ const ONLY = process.env.ROUTES ? process.env.ROUTES.split(",") : null
 // so a page can be measured (REPORTED) before its phone pass and enforced after.
 const ENFORCED = new Set(
   (process.env.ENFORCED ||
-    "home,pdp,store,cart,checkout-address,checkout-delivery,checkout-payment,account").split(",").map((s) => s.trim())
+    "home,pdp,store,cart,checkout-address,checkout-delivery,checkout-payment,account,account-overview,account-orders,account-addresses,account-profile").split(",").map((s) => s.trim())
 // P7 Step 6 adds `account`: the login/register views had their phone pass
 // (14 px body token on the 12 px lines, 44 px tap boxes on the two text
 // buttons), so the floors bite there now instead of merely reporting.
+// P7 Step 7 adds the four logged-in account views (overview / orders /
+// addresses / profile) to the same enforced floor set — 16 px reading copy,
+// 28 px H1, 44 px taps, 13 px everything else — the set the other rebuilt
+// routes already live under. The unauthenticated `account` row is unchanged.
 )
 
 // The one width that pays for the live add-to-cart proof (see the PDP guards):
@@ -230,6 +257,16 @@ const ROUTES = [
   { path: "/us/checkout?step=payment", name: "checkout-payment", walk: "payment", chrome: false },
   { path: "/us/zine", name: "zine" },
   { path: "/us/account", name: "account" },
+  // P7 Step 7 — the logged-in account views, walked in the ONE authenticated
+  // context this run establishes (see `establishAuth` before the sweep). The
+  // existing `account` row above is the UNAUTHENTICATED login view and is left
+  // exactly as it was; these four share the path family but carry `auth: true`
+  // so the route loop injects the `_medusa_jwt` cookie captured by the single
+  // login. Same floor set as the other rebuilt routes (ENFORCED below).
+  { path: "/us/account", name: "account-overview", auth: true },
+  { path: "/us/account/orders", name: "account-orders", auth: true },
+  { path: "/us/account/addresses", name: "account-addresses", auth: true },
+  { path: "/us/account/profile", name: "account-profile", auth: true },
 ]
 
 // How far each route's cart has to be pushed, in funnel order.
@@ -1286,7 +1323,109 @@ const walkCheckout = async (page, step) => {
   }
 }
 
+/**
+ * P7 Step 7 — the ONE authenticated session this run shares.
+ *
+ * The logged-in account views (overview / orders / addresses / profile) all
+ * render from the `_medusa_jwt` cookie the storefront sets on a successful
+ * login (src/lib/data/cookies.ts). This establishes that session ONCE per run
+ * through the REAL login form — fill the fields, submit, and prove the
+ * dashboard rendered, not the login view: the account nav (`account-nav` on
+ * desktop, `mobile-account-nav` on the phone) only exists once the layout
+ * resolved a customer, and one of the two is in the DOM at every width, so
+ * that marker says logged-in without guessing.
+ *
+ * Idempotent by design: if the customer does not exist, the login lands on an
+ * error and the REAL signup form (`/us/account` -> the "Join us" register view)
+ * creates them, then we log in again. The signup action itself tolerates an
+ * existing identity ("Identity with email already exists" is caught and
+ * treated as OK in src/lib/data/customer.ts), so re-running never duplicates.
+ *
+ * "Share that context" is honoured as share the authenticated SESSION: the
+ * captured cookie is injected into each authenticated route's OWN fresh
+ * BrowserContext in the sweep below. One literal context shared across routes
+ * would smear console/request failures across the per-route report, which is
+ * exactly the isolation this harness is built to keep.
+ */
+const AUTH_EMAIL = process.env.AUTH_EMAIL || "review@example.com"
+const AUTH_PASSWORD = process.env.AUTH_PASSWORD || "Outpaws1!"
+
+const isDashboard = () =>
+  !!document.querySelector("[data-testid='account-nav'], [data-testid='mobile-account-nav']")
+
+const establishAuth = async () => {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } })
+  const page = await ctx.newPage()
+  const notes = []
+
+  // Attempt 1 — the real login form.
+  await page.goto(`${BASE}/us/account`, { waitUntil: "load", timeout: 45000 })
+  await page.waitForTimeout(400)
+  await page.fill("[data-testid='email-input']", AUTH_EMAIL)
+  await page.fill("[data-testid='password-input']", AUTH_PASSWORD)
+  await page.click("[data-testid='sign-in-button']")
+  await page.waitForTimeout(3000)
+  await page.goto(`${BASE}/us/account`, { waitUntil: "load", timeout: 45000 })
+  await page.waitForTimeout(600)
+  let up = await page.evaluate(isDashboard)
+
+  // Attempt 2 (idempotent) — the customer does not exist: create them through
+  // the real signup form, then log in. On the login view `register-button` is
+  // the "Join us" toggle; once the register view is up the SAME testid is the
+  // "Join" submit (the two views are exclusive), so the selector drives both in
+  // sequence. Signup's completeLogin creates the customer record and re-logs in
+  // to obtain a customer-bound token, so the cookie that follows is valid.
+  if (!up) {
+    notes.push("login did not reach the dashboard; attempting the real signup form")
+    await page.goto(`${BASE}/us/account`, { waitUntil: "load", timeout: 45000 })
+    await page.waitForTimeout(400)
+    await page.click("[data-testid='register-button']")
+    await page.waitForSelector("[data-testid='first-name-input']", { timeout: 10000 })
+    await page.fill("[data-testid='first-name-input']", "Review")
+    await page.fill("[data-testid='last-name-input']", "Owner")
+    await page.fill("[data-testid='email-input']", AUTH_EMAIL)
+    await page.fill("[data-testid='phone-input']", "3055550100")
+    await page.fill("[data-testid='password-input']", AUTH_PASSWORD)
+    await page.click("[data-testid='register-button']")
+    await page.waitForTimeout(3500)
+    await page.goto(`${BASE}/us/account`, { waitUntil: "load", timeout: 45000 })
+    await page.waitForTimeout(600)
+    up = await page.evaluate(isDashboard)
+    if (!up) notes.push("signup + login still did not reach the dashboard")
+  }
+
+  const jwt = (await ctx.cookies()).find((c) => c.name === "_medusa_jwt")
+  await ctx.close()
+
+  return { token: jwt?.value ?? null, dashboard: up, notes }
+}
+
 const ROUTES_CHECKED = ONLY ? ROUTES.filter((r) => ONLY.includes(r.name)) : ROUTES
+
+// P7 Step 7 — establish the ONE authenticated session before the sweep, and
+// only when the run actually walks an authenticated route. The captured
+// `_medusa_jwt` is injected into each auth route's fresh context (and into the
+// desktop context), so this is one login for the whole run, not one per route.
+const NEEDS_AUTH = ROUTES_CHECKED.some((r) => r.auth)
+let authToken = null
+let authNotes = []
+
+if (NEEDS_AUTH) {
+  const auth = await establishAuth()
+
+  authToken = auth.token
+  authNotes = auth.notes
+
+  console.log(
+    `\n[auth] ${authToken ? "AUTHENTICATED" : "NOT authenticated"} as ${AUTH_EMAIL} — dashboard=${auth.dashboard}${authNotes.length ? ` (${authNotes.join("; ")})` : ""}`
+  )
+
+  if (!authToken) {
+    console.log(
+      "[auth] no _medusa_jwt captured — the authenticated routes will report this instead of measuring a dashboard"
+    )
+  }
+}
 
 for (const width of WIDTHS) {
   for (const route of ROUTES_CHECKED) {
@@ -1297,7 +1436,29 @@ for (const width of WIDTHS) {
       hasTouch: width < 500,
       ...(/mobile/i.test(process.env.DEVICE || "") ? devices["iPhone 13"] : {}),
     })
+    // P7 Step 7 — the authenticated routes share the ONE session logged in with
+    // above: inject the captured `_medusa_jwt` so the route renders the
+    // dashboard, not the login view. Every route still gets its own fresh
+    // context, so the per-route problem isolation is untouched.
+    if (route.auth && authToken) {
+      await context.addCookies([
+        {
+          name: "_medusa_jwt",
+          value: authToken,
+          domain: new URL(BASE).hostname,
+          path: "/",
+          httpOnly: true,
+          sameSite: "Lax",
+        },
+      ])
+    }
     const problems = []
+
+    if (route.auth && !authToken) {
+      problems.push(
+        "authenticated route walked with no established session — login and the signup fallback both failed to reach the dashboard"
+      )
+    }
 
     context.on("console", (msg) => {
       if (msg.type() === "error") {
@@ -1985,6 +2146,21 @@ for (const width of [1440, 1280]) {
   const context = await browser.newContext({
     viewport: { width, height: 900 },
   })
+  // P7 Step 7 — the desktop rows walk the authenticated routes too, so they
+  // need the same ONE session. This context serves every route at the width,
+  // so the cookie is injected once here rather than per route.
+  if (NEEDS_AUTH && authToken) {
+    await context.addCookies([
+      {
+        name: "_medusa_jwt",
+        value: authToken,
+        domain: new URL(BASE).hostname,
+        path: "/",
+        httpOnly: true,
+        sameSite: "Lax",
+      },
+    ])
+  }
   const page = await context.newPage()
 
   const desktopProblems = []

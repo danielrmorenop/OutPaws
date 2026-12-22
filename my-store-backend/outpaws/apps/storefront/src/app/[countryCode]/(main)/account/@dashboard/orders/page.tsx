@@ -21,10 +21,16 @@ export default async function Orders() {
   return (
     <div className="w-full" data-testid="orders-page-wrapper">
       <div className="mb-8 flex flex-col gap-y-4">
-        <h1 className="text-2xl-semi">Orders</h1>
-        <p className="text-base-regular">
-          View your previous orders and their status. You can also create
-          returns or exchanges for your orders if needed.
+        {/* P7 Step 7 — the H1 joins the display stencil family at 32 px (the
+            floor is 28; Step 6 set this pattern on login/register), and the
+            intro copy drops the starter's returns/exchanges promise: no
+            returns feature exists, so the page promises only what is true.
+            Body copy sits on the 16 px reading floor. */}
+        <h1 className="font-stencil text-[2rem] leading-[1.05] tracking-[0.01em] uppercase">
+          Orders
+        </h1>
+        <p className="text-large-regular">
+          View your orders and their status.
         </p>
       </div>
       <div>

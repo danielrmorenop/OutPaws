@@ -13,7 +13,7 @@ import StateSelect from "@modules/checkout/components/state-select"
 import { SubmitButton } from "@modules/checkout/components/submit-button"
 import Input from "@modules/common/components/input"
 import Modal from "@modules/common/components/modal"
-import { Button, Heading, Text, clx } from "@modules/common/components/ui"
+import { Button, Heading, clx } from "@modules/common/components/ui"
 import Spinner from "@modules/common/icons/spinner"
 import React, { useActionState, useEffect, useState } from "react"
 
@@ -63,31 +63,43 @@ const EditAddress: React.FC<EditAddressProps> = ({
 
   return (
     <>
+      {/* P7 Step 7 — the card takes the Step 5 `.ds-card` skin (ink border,
+          card fill, offset shadow) instead of the starter gray border. The
+          name/company/lines were 12–13px starter Inter; the Edit/Remove
+          buttons were bare `<button>`s at 12px with ~20px taps. Now mono
+          16px data rows and 44px dossier Buttons. */}
       <div
         className={clx(
-          "border rounded-rounded p-5 min-h-[220px] h-full w-full flex flex-col justify-between transition-colors",
+          "ds-card flex flex-col justify-between min-h-[220px] h-full w-full transition-colors",
           {
-            "border-gray-900": isActive,
+            "border-dossier-navy": isActive,
           }
         )}
         data-testid="address-container"
       >
         <div className="flex flex-col">
-          <Heading
-            className="text-left text-base-semi"
+          {/* Card name = the design's `.nm` catalogue label (Step 4 archive
+              precedent): mono bold uppercase, 19px on the phone grid / 17px
+              at desktop, and `data-label` so the harness's 24px display-H2
+              floor steps aside for a label inside a bordered record card —
+              the same exemption `.ds-head` gets. The 13px label floor still
+              applies and 17px clears it with room. */}
+          <h2
+            data-label="address-card-name"
+            className="font-plex text-[1.1875rem] font-bold tracking-[0.06em] uppercase small:text-[1.0625rem] text-dossier-ink text-left"
             data-testid="address-name"
           >
             {address.first_name} {address.last_name}
-          </Heading>
+          </h2>
           {address.company && (
-            <Text
-              className="txt-compact-small text-ui-fg-base"
+            <p
+              className="font-plex text-[0.8125rem] text-dossier-ink-soft"
               data-testid="address-company"
             >
               {address.company}
-            </Text>
+            </p>
           )}
-          <Text className="flex flex-col text-left text-base-regular mt-2">
+          <div className="flex flex-col text-left font-plex text-[1rem] text-dossier-ink mt-2">
             <span data-testid="address-address">
               {address.address_1}
               {address.address_2 && <span>, {address.address_2}</span>}
@@ -99,31 +111,40 @@ const EditAddress: React.FC<EditAddressProps> = ({
               {address.province && `${stateLabel(address.province)}, `}
               {address.country_code?.toUpperCase()}
             </span>
-          </Text>
+          </div>
         </div>
-        <div className="flex items-center gap-x-4">
-          <button
-            className="text-small-regular text-ui-fg-base flex items-center gap-x-2"
+        <div className="flex items-center gap-x-4 mt-3">
+          <Button
+            variant="transparent"
+            size="small"
+            className="gap-x-2"
             onClick={open}
             data-testid="address-edit-button"
           >
             <Edit />
             Edit
-          </button>
-          <button
-            className="text-small-regular text-ui-fg-base flex items-center gap-x-2"
+          </Button>
+          <Button
+            variant="transparent"
+            size="small"
+            className="gap-x-2"
             onClick={removeAddress}
             data-testid="address-delete-button"
           >
             {removing ? <Spinner /> : <Trash />}
             Remove
-          </button>
+          </Button>
         </div>
       </div>
 
       <Modal isOpen={state} close={close} data-testid="edit-address-modal">
         <Modal.Title>
-          <Heading className="mb-2">Edit address</Heading>
+          {/* Display voice, the Step 6 stencil pattern scaled to the dialog.
+              The shared Modal skin (white panel, 20px close X) is outside
+              this file set — flagged to the orchestrator separately. */}
+          <Heading className="mb-2 font-stencil !text-[1.75rem] leading-[1.05] tracking-[0.01em] uppercase text-dossier-ink">
+            Edit address
+          </Heading>
         </Modal.Title>
         <form action={formAction}>
           <input type="hidden" name="addressId" value={address.id} />
@@ -211,8 +232,10 @@ const EditAddress: React.FC<EditAddressProps> = ({
                 data-testid="phone-input"
               />
             </div>
+            {/* 12px rose-500 -> 16px dossier stamp; backend error strings
+                run long and must stay readable. */}
             {formState.error && (
-              <div className="text-rose-500 text-small-regular py-2">
+              <div className="font-plex text-base font-medium text-dossier-stamp py-2">
                 {formState.error}
               </div>
             )}
@@ -223,7 +246,6 @@ const EditAddress: React.FC<EditAddressProps> = ({
                 type="reset"
                 variant="secondary"
                 onClick={close}
-                className="h-10"
                 data-testid="cancel-button"
               >
                 Cancel

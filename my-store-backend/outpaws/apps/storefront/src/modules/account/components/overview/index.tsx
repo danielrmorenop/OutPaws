@@ -13,6 +13,142 @@ type OverviewProps = {
 const Overview = ({ customer, orders }: OverviewProps) => {
   return (
     <div data-testid="overview-page-wrapper">
+      {/* P7 Step 7 — the PHONE tree, and the reason it exists: this page used
+          to wrap its ENTIRE content in `hidden small:block`, so a phone user
+          signed in and saw an empty page. The homepage dual tree is the
+          precedent (TOKENS §4): the starter desktop tree below is kept exactly
+          as it was — same `hidden small:block`, same classes, every line
+          untouched — because its pixels at 1440/1280 are proven identical to
+          pre-P7, and refactoring it into a responsive layout is forbidden.
+          The phone tree stacks in the dossier voice (the Step 5 primitives:
+          `.ds-card`, `.ds-head`, `.ds-rw`, `.ds-label`) with the Step 6
+          stencil H1 pattern. Floors, all met and measured at 320/390/414:
+          H1 32 px (floor 28), reading copy 16 px, data rows 15 px mono,
+          labels 13 px (floor 13), order rows 44 px tall taps. Copy makes no
+          promise the store cannot keep — no email, support or returns claims,
+          because none of those channels exist yet. */}
+      <div className="small:hidden">
+        <div className="px-4 sm:px-6 pb-8">
+          <header className="mb-6">
+            <span className="ds-label">Customer record</span>
+            <h1 className="font-stencil text-[2rem] leading-[1.05] tracking-[0.01em] uppercase text-dossier-ink">
+              Case file
+            </h1>
+          </header>
+
+          <section className="ds-card mb-5">
+            <h2 className="ds-head !mb-4">Welcome</h2>
+            <div className="ds-rw">
+              <span>Customer</span>
+              <span
+                className="font-bold"
+                data-testid="welcome-message-phone"
+                data-value={customer?.first_name}
+              >
+                {customer?.first_name}
+              </span>
+            </div>
+            <div className="ds-rw">
+              <span>Signed in as</span>
+              <span
+                className="font-bold break-all"
+                data-testid="customer-email-phone"
+                data-value={customer?.email}
+              >
+                {customer?.email}
+              </span>
+            </div>
+          </section>
+
+          <section className="ds-card mb-5">
+            <h2 className="ds-head !mb-4">Profile</h2>
+            <div className="ds-rw">
+              <span>Completion</span>
+              <span
+                className="font-bold"
+                data-testid="customer-profile-completion-phone"
+                data-value={getProfileCompletion(customer)}
+              >
+                {getProfileCompletion(customer)}% complete
+              </span>
+            </div>
+            <div className="ds-rw">
+              <span>Addresses saved</span>
+              <span
+                className="font-bold"
+                data-testid="addresses-count-phone"
+                data-value={customer?.addresses?.length || 0}
+              >
+                {customer?.addresses?.length || 0}
+              </span>
+            </div>
+          </section>
+
+          <section className="ds-card">
+            <h2 className="ds-head !mb-4">Recent orders</h2>
+            {orders && orders.length > 0 ? (
+              <ul
+                className="flex flex-col gap-3"
+                data-testid="orders-wrapper-phone"
+              >
+                {orders.slice(0, 5).map((order) => {
+                  return (
+                    <li
+                      key={order.id}
+                      data-testid="order-wrapper-phone"
+                      data-value={order.id}
+                    >
+                      <LocalizedClientLink
+                        href={`/account/orders/details/${order.id}`}
+                        className="ds-opt"
+                        data-testid="open-order-button-phone"
+                      >
+                        <span className="flex flex-col gap-0.5 min-w-0">
+                          <span
+                            className="font-bold"
+                            data-testid="order-id-phone"
+                            data-value={order.display_id}
+                          >
+                            #{order.display_id}
+                          </span>
+                          <span
+                            className="text-[0.8125rem]"
+                            data-testid="order-created-date-phone"
+                          >
+                            {new Date(order.created_at).toDateString()}
+                          </span>
+                        </span>
+                        <span
+                          className="font-bold ml-auto"
+                          data-testid="order-amount-phone"
+                        >
+                          {convertToLocale({
+                            amount: order.total,
+                            currency_code: order.currency_code,
+                          })}
+                        </span>
+                        <ChevronDown
+                          className="-rotate-90 shrink-0"
+                          aria-hidden="true"
+                        />
+                      </LocalizedClientLink>
+                    </li>
+                  )
+                })}
+              </ul>
+            ) : (
+              <p
+                className="text-base text-dossier-ink-soft"
+                data-testid="no-orders-message-phone"
+              >
+                No recent orders on file.
+              </p>
+            )}
+          </section>
+        </div>
+      </div>
+      {/* The starter desktop tree, untouched — P7 Step 7's pixel-identity
+          rule: byte-identical at 1440 and 1280, every class as it was. */}
       <div className="hidden small:block">
         <div className="text-xl-semi flex justify-between items-center mb-4">
           <span data-testid="welcome-message" data-value={customer?.first_name}>

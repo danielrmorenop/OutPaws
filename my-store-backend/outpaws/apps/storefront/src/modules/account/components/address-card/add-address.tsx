@@ -47,18 +47,28 @@ const AddAddress = ({
 
   return (
     <>
+      {/* P7 Step 7 — the trigger was a starter gray-bordered box; it takes
+          the `.ds-card` skin so the add tile reads as part of the same
+          record set as the saved-address cards. */}
       <button
-        className="border border-ui-border-base rounded-rounded p-5 min-h-[220px] h-full w-full flex flex-col justify-between"
+        className="ds-card flex flex-col justify-between min-h-[220px] h-full w-full transition-colors hover:bg-dossier-band"
         onClick={open}
         data-testid="add-address-button"
       >
-        <span className="text-base-semi">New address</span>
-        <Plus />
+        <span className="font-plex font-bold text-[1rem] uppercase tracking-[0.12em] text-dossier-ink text-left">
+          New address
+        </span>
+        <Plus className="text-dossier-ink" />
       </button>
 
       <Modal isOpen={state} close={close} data-testid="add-address-modal">
         <Modal.Title>
-          <Heading className="mb-2">Add address</Heading>
+          {/* Display voice, the Step 6 stencil pattern scaled to the dialog.
+              The shared Modal skin (white panel, 20px close X) is outside
+              this file set — flagged to the orchestrator separately. */}
+          <Heading className="mb-2 font-stencil !text-[1.75rem] leading-[1.05] tracking-[0.01em] uppercase text-dossier-ink">
+            Add address
+          </Heading>
         </Modal.Title>
         <form action={formAction}>
           <Modal.Body>
@@ -135,9 +145,10 @@ const AddAddress = ({
                 data-testid="phone-input"
               />
             </div>
+            {/* 12px rose-500 -> 16px dossier stamp. */}
             {formState.error && (
               <div
-                className="text-rose-500 text-small-regular py-2"
+                className="font-plex text-base font-medium text-dossier-stamp py-2"
                 data-testid="address-error"
               >
                 {formState.error}
@@ -150,7 +161,6 @@ const AddAddress = ({
                 type="reset"
                 variant="secondary"
                 onClick={close}
-                className="h-10"
                 data-testid="cancel-button"
               >
                 Cancel

@@ -65,7 +65,16 @@ const Modal = ({
                     "max-w-xl": size === "medium",
                     "max-w-3xl": size === "large",
                     "bg-transparent shadow-none": search,
-                    "bg-white shadow-xl border rounded-rounded": !search,
+                    /* P7 Step 7 shared-chrome pass (integrator): the panel was
+                       the starter white skin (bg-white shadow-xl border
+                       rounded-rounded) wrapping the dossier card INSIDE the
+                       address modals — white on white. Paper background +
+                       1.5px ink border + the ds-card shadow depth, squared
+                       corners like the site's cards. This Modal is used ONLY
+                       by the two address modals (grep-proven), so cart,
+                       checkout and every other route render byte-identically. */
+                    "bg-dossier-paper border-[1.5px] border-dossier-ink shadow-[0.1875rem_0.3125rem_0_rgba(59,38,22,0.18)]":
+                      !search,
                   }
                 )}
               >
@@ -86,7 +95,14 @@ const Title: React.FC<{ children: React.ReactNode }> = ({ children }) => {
     <Dialog.Title className="flex items-center justify-between">
       <div className="text-large-semi">{children}</div>
       <div>
-        <button onClick={close} data-testid="close-modal-button">
+        {/* P7 Step 7: the close X was a 20×20 tap — the one short target
+            inside both address modals after the forms pass. 44×44 box, icon
+            unchanged (the Step 2/3 tap-floor pattern). */}
+        <button
+          onClick={close}
+          data-testid="close-modal-button"
+          className="inline-flex min-h-11 min-w-11 items-center justify-center"
+        >
           <X size={20} />
         </button>
       </div>
@@ -96,7 +112,11 @@ const Title: React.FC<{ children: React.ReactNode }> = ({ children }) => {
 
 const Description: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   return (
-    <Dialog.Description className="flex text-small-regular text-ui-fg-base items-center justify-center pt-2 pb-4 h-full">
+    /* P7 Step 7: Description had no consumer in this pass (the address
+       modals use Title/Body/Footer only) but it carried the 12 px
+       text-small-regular; put it on the 16 px reading floor so a future
+       consumer inherits the floor, not the starter. */
+    <Dialog.Description className="flex text-base text-ui-fg-base items-center justify-center pt-2 pb-4 h-full">
       {children}
     </Dialog.Description>
   )

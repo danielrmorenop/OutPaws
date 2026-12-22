@@ -11,9 +11,11 @@ export const metadata: Metadata = {
 export default function VerifyAccountPage() {
   return (
     <div className="w-full flex justify-center px-8 py-12">
+      {/* P7 Step 7 — fallback voice aligned with the component's 16px
+          dossier ink copy while the Suspense boundary resolves. */}
       <Suspense
         fallback={
-          <p className="text-base-regular text-ui-fg-base">
+          <p className="text-base text-dossier-ink">
             Verifying your email...
           </p>
         }

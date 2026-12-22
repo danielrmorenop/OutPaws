@@ -28,9 +28,16 @@ const AccountNav = ({
     <div>
       <div className="small:hidden" data-testid="mobile-account-nav">
         {route !== `/${countryCode}/account` ? (
+          /* P7 Step 7: the back-link was the phone chrome's only type/tap miss
+             (12 px text-small-regular, py-2 → 36 px box) and account-nav
+             belongs to no step's file set — fixed here as the integrator's
+             shared-chrome pass. Mono eyebrow at the 13 px floor, 44 px box
+             via min-h-11 (the Step 2/3 tap-floor pattern), ink-soft is the
+             dossier muted-label shade. Mobile-only: the whole tree sits
+             inside `small:hidden`, so desktop renders byte-identically. */
           <LocalizedClientLink
             href="/account"
-            className="flex items-center gap-x-2 text-small-regular py-2"
+            className="inline-flex min-h-11 items-center gap-x-2 font-plex text-[13px] uppercase tracking-[0.14em] text-dossier-ink-soft"
             data-testid="account-main-link"
           >
             <>
